@@ -9,17 +9,14 @@ interface EmptyStateProps {
 
 export default function EmptyState({ icon, title, description, action }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center justify-center py-20 text-center px-4">
-      <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-5 text-gray-300">
+    <div className="card-outline flex flex-col items-center justify-center px-6 py-16 text-center">
+      <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-rose text-majorelle">
         {icon}
       </div>
-      <h3 className="text-xl font-bold text-gray-700 mb-2">{title}</h3>
-      <p className="text-gray-400 font-light max-w-sm mb-6">{description}</p>
+      <h3 className="display-3 mb-2">{title}</h3>
+      <p className="mb-6 max-w-sm text-ink-soft">{description}</p>
       {action && (
-        <Link
-          href={action.href}
-          className="clay-gradient text-white px-8 py-3 rounded-2xl font-bold shadow hover:shadow-lg transition-all text-sm"
-        >
+        <Link href={action.href} className="btn btn-outline">
           {action.label}
         </Link>
       )}

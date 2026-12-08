@@ -1,107 +1,93 @@
 import Link from "next/link";
-import { Mail, Phone, MapPin, Gift } from "lucide-react";
+import { Mail, Phone } from "lucide-react";
+import { LogoMark } from "@/components/brand/Logo";
+import { SUPPORT } from "@/lib/site";
 
-const PLATFORM_LINKS = [
-  { href: "/search",       label: "Rechercher un logement" },
-  { href: "/publish",      label: "Publier une annonce" },
-  { href: "/how-it-works", label: "Comment ça marche" },
-  { href: "/guarantees",   label: "Nos garanties" },
-  { href: "/hosts",        label: "Espace propriétaires" },
-];
-
-const LEGAL_LINKS = [
-  { href: "/legal/terms",            label: "Conditions d'utilisation" },
-  { href: "/legal/privacy",          label: "Politique de confidentialité" },
-  { href: "/legal/cookies",          label: "Politique de cookies" },
-  { href: "/legal/mentions-legales", label: "Mentions légales" },
-  { href: "/legal/charte-hotes",     label: "Charte des hôtes" },
+const COLUMNS = [
+  {
+    title: "Bayt-Talib",
+    links: [
+      { href: "/how-it-works", label: "Comment ça marche" },
+      { href: "/guarantees", label: "Nos garanties" },
+      { href: "/help", label: "Centre d'aide" },
+      { href: "/search", label: "Tous les logements" },
+    ],
+  },
+  {
+    title: "Étudiants",
+    links: [
+      { href: "/search", label: "Trouver un logement" },
+      { href: "/dashboard/bookings", label: "Mes demandes" },
+      { href: "/dashboard/favorites", label: "Mes favoris" },
+      { href: "/guarantees", label: "La garantie Bayt-Talib" },
+    ],
+  },
+  {
+    title: "Propriétaires",
+    links: [
+      { href: "/publish", label: "Publier une annonce" },
+      { href: "/hosts", label: "Espace propriétaires" },
+      { href: "/legal/charte-hotes", label: "Charte des hôtes" },
+    ],
+  },
+  {
+    title: "Légal",
+    links: [
+      { href: "/legal/terms", label: "Conditions d'utilisation" },
+      { href: "/legal/privacy", label: "Confidentialité" },
+      { href: "/legal/cookies", label: "Cookies" },
+      { href: "/legal/mentions-legales", label: "Mentions légales" },
+    ],
+  },
 ];
 
 export default function Footer() {
   return (
-    <footer className="bg-white border-t border-gray-200" aria-label="Pied de page">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
-
-          {/* Col 1 — Brand */}
-          <div>
-            <Link href="/" className="flex items-center mb-4" aria-label="Bayt-Talib — Accueil">
-              <span className="font-display text-xl font-bold tracking-tight text-gray-900">
-                Bayt-Talib
-              </span>
-            </Link>
-            <p className="text-gray-600 text-sm leading-relaxed mb-4">
-              La première plateforme dédiée au logement étudiant au Maroc.
-            </p>
-            <div className="inline-flex items-center gap-1.5 bg-accent-100 text-accent-700 text-xs font-semibold px-3 py-1.5 rounded-full border border-accent-100">
-              <Gift className="w-3.5 h-3.5" aria-hidden="true" />
-              100% Gratuit — 0% commission
+    <footer className="bg-sand" aria-label="Pied de page">
+      <div className="container-page py-16">
+        <div className="grid grid-cols-2 gap-x-8 gap-y-10 md:grid-cols-3 lg:grid-cols-5">
+          {COLUMNS.map((col) => (
+            <div key={col.title}>
+              <h2 className="mb-4 text-xs font-medium uppercase tracking-[0.08em] text-ink">{col.title}</h2>
+              <ul className="space-y-3">
+                {col.links.map(({ href, label }) => (
+                  <li key={href + label}>
+                    <Link href={href} className="text-sm text-ink hover:underline hover:underline-offset-4">
+                      {label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </div>
-          </div>
+          ))}
 
-          {/* Col 2 — Plateforme */}
-          <div>
-            <h3 className="text-xs font-bold text-gray-900 uppercase tracking-widest mb-4">Plateforme</h3>
-            <ul className="space-y-3">
-              {PLATFORM_LINKS.map(({ href, label }) => (
-                <li key={href}>
-                  <Link href={href} className="text-sm text-gray-600 hover:text-brand-600 transition-colors">
-                    {label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Col 3 — Légal */}
-          <div>
-            <h3 className="text-xs font-bold text-gray-900 uppercase tracking-widest mb-4">Légal</h3>
-            <ul className="space-y-3">
-              {LEGAL_LINKS.map(({ href, label }) => (
-                <li key={href}>
-                  <Link href={href} className="text-sm text-gray-600 hover:text-brand-600 transition-colors">
-                    {label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Col 4 — Contact */}
-          <div>
-            <h3 className="text-xs font-bold text-gray-900 uppercase tracking-widest mb-4">Support & Contact</h3>
-            <p className="text-sm font-semibold text-gray-700 mb-3">SEDDIK HAJJIMI</p>
-            <ul className="space-y-3">
-              <li className="flex items-start gap-2 text-sm text-gray-600">
-                <Mail className="w-4 h-4 text-gray-400 mt-0.5 shrink-0" aria-hidden="true" />
-                <a href="mailto:sehajjimi@gmail.com" className="hover:text-brand-600 transition-colors">
-                  sehajjimi@gmail.com
+          <div className="col-span-2 md:col-span-1">
+            <h2 className="mb-4 text-xs font-medium uppercase tracking-[0.08em] text-ink">Support</h2>
+            <p className="mb-3 text-sm text-ink">{SUPPORT.name}</p>
+            <ul className="space-y-3 text-sm">
+              <li>
+                <a href={`mailto:${SUPPORT.email}`} className="inline-flex items-center gap-2 hover:underline hover:underline-offset-4">
+                  <Mail className="h-4 w-4 text-ink-soft" aria-hidden="true" /> {SUPPORT.email}
                 </a>
               </li>
-              <li className="flex items-start gap-2 text-sm text-gray-600">
-                <Phone className="w-4 h-4 text-gray-400 mt-0.5 shrink-0" aria-hidden="true" />
-                <a href="tel:+212694488595" className="hover:text-brand-600 transition-colors">
-                  +212 694-488595
+              <li>
+                <a href={SUPPORT.phoneHref} className="inline-flex items-center gap-2 hover:underline hover:underline-offset-4">
+                  <Phone className="h-4 w-4 text-ink-soft" aria-hidden="true" /> {SUPPORT.phone}
                 </a>
               </li>
-              <li className="flex items-start gap-2 text-sm text-gray-600">
-                <MapPin className="w-4 h-4 text-gray-400 mt-0.5 shrink-0" aria-hidden="true" />
-                <span>Maroc</span>
-              </li>
-              <li className="text-xs text-gray-400 pl-6">Lun–Sam, 9h–19h</li>
+              <li className="text-ink-soft">{SUPPORT.hours}</li>
             </ul>
           </div>
         </div>
-      </div>
 
-      {/* Bottom bar */}
-      <div className="border-t border-gray-100">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <p className="text-xs text-gray-500">
-            © 2026 Bayt-Talib — Tous droits réservés
+        <div className="mt-14 flex flex-col gap-4 border-t border-sand-200 pt-6 text-sm sm:flex-row sm:items-center sm:justify-between">
+          <p className="flex items-center gap-2">
+            <LogoMark className="h-6 w-6" />
+            ©2026 Bayt-Talib — Tous droits réservés
           </p>
-          <p className="text-xs text-gray-400">
-            Conforme WCAG AA · Données protégées au Maroc
+          <p className="flex items-center gap-3 text-ink-soft">
+            <span>Pensé au Maroc, pour les étudiants</span>
+            <span lang="ar" dir="rtl" className="font-arabic text-base text-majorelle">بيت الطالب</span>
           </p>
         </div>
       </div>

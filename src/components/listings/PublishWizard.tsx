@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { createListing } from "@/lib/actions/listings";
 import { MOROCCO_CITIES } from "@/lib/moroccoCities";
+import { formatMAD } from "@/lib/listingFormat";
 import MediaUploadStep from "@/components/listings/MediaUploadStep";
 
 /* ── Types ─────────────────────────────────────────────────────── */
@@ -84,8 +85,8 @@ export default function PublishWizard() {
   const [images, setImages] = useState<string[]>([]);
   const [videos, setVideos] = useState<string[]>([]);
 
-  const inputCls = "w-full px-4 py-2.5 rounded-xl border border-gray-300 text-sm text-gray-800 bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-100 outline-none transition-all placeholder-gray-400";
-  const labelCls = "block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5";
+  const inputCls = "w-full px-4 py-2.5 rounded-xl border border-line text-sm text-ink bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-100 outline-none transition-all placeholder:text-ink-soft";
+  const labelCls = "block text-xs font-semibold text-ink-soft uppercase tracking-wider mb-1.5";
 
   const toggleItem = (cat: "amenities" | "safetyFeatures" | "houseRules", val: string) => {
     setFormData((prev) => ({
@@ -149,17 +150,17 @@ export default function PublishWizard() {
   };
 
   return (
-    <div className="bg-white rounded-2xl ring-1 ring-gray-200 overflow-hidden">
+    <div className="bg-white rounded-2xl ring-1 ring-line-soft overflow-hidden">
 
       {/* Progress bar */}
-      <div className="border-b border-gray-100 px-8 py-5">
+      <div className="border-b border-line-soft px-8 py-5">
         <div className="flex items-center justify-between mb-3">
-          <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
+          <span className="text-xs font-semibold text-ink-soft uppercase tracking-wider">
             Étape {step} sur {STEPS.length}
           </span>
-          <span className="text-xs font-medium text-gray-700">{STEPS[step - 1]}</span>
+          <span className="text-xs font-medium text-ink">{STEPS[step - 1]}</span>
         </div>
-        <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
+        <div className="h-1.5 bg-cloud rounded-full overflow-hidden">
           <div
             className="h-full brand-gradient rounded-full transition-all duration-500"
             style={{ width: `${(step / STEPS.length) * 100}%` }}
@@ -174,8 +175,8 @@ export default function PublishWizard() {
           {step === 1 && (
             <motion.div key="s1" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="space-y-6">
               <div>
-                <h2 className="text-xl font-semibold text-gray-900 mb-1">Quel est votre situation ?</h2>
-                <p className="text-gray-600 text-sm">Choisissez le scénario qui correspond à votre cas.</p>
+                <h2 className="text-xl font-semibold text-ink mb-1">Quel est votre situation ?</h2>
+                <p className="text-ink-soft text-sm">Choisissez le scénario qui correspond à votre cas.</p>
               </div>
 
               <div className="space-y-3">
@@ -187,24 +188,24 @@ export default function PublishWizard() {
                     className={`w-full text-left p-5 rounded-xl border-2 transition-all ${
                       listingType === sc.id
                         ? "border-brand-500 bg-brand-50"
-                        : "border-gray-200 hover:border-gray-300 hover:bg-gray-50"
+                        : "border-line-soft hover:border-line hover:bg-cloud"
                     }`}
                   >
                     <div className="flex items-start gap-4">
                       <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                        listingType === sc.id ? "bg-brand-100 text-brand-600" : "bg-gray-100 text-gray-500"
+                        listingType === sc.id ? "bg-brand-100 text-brand-600" : "bg-cloud text-ink-soft"
                       }`}>
                         {sc.icon}
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-0.5">
-                          <span className="font-semibold text-gray-900 text-sm">{sc.title}</span>
-                          <span className="text-[10px] font-bold bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full uppercase tracking-wider">
+                          <span className="font-semibold text-ink text-sm">{sc.title}</span>
+                          <span className="text-[10px] font-bold bg-cloud text-ink-soft px-2 py-0.5 rounded-full uppercase tracking-wider">
                             {sc.badge}
                           </span>
                         </div>
                         <div className="text-xs text-brand-600 font-medium mb-1">{sc.subtitle}</div>
-                        <p className="text-xs text-gray-500 leading-relaxed">{sc.desc}</p>
+                        <p className="text-xs text-ink-soft leading-relaxed">{sc.desc}</p>
                       </div>
                       {listingType === sc.id && (
                         <CheckCircle className="w-5 h-5 text-brand-600 shrink-0 mt-0.5" />
@@ -227,12 +228,12 @@ export default function PublishWizard() {
           {/* ── Step 2: Details ── */}
           {step === 2 && (
             <motion.div key="s2" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="space-y-6">
-              <button onClick={() => setStep(1)} className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-brand-600 font-medium">
+              <button onClick={() => setStep(1)} className="flex items-center gap-1.5 text-sm text-ink-soft hover:text-brand-600 font-medium">
                 <ArrowLeft className="w-4 h-4" /> Retour
               </button>
               <div>
-                <h2 className="text-xl font-semibold text-gray-900 mb-1">Détails de votre logement</h2>
-                <p className="text-gray-600 text-sm">Plus vos informations sont précises, plus vous aurez de réponses.</p>
+                <h2 className="text-xl font-semibold text-ink mb-1">Détails de votre logement</h2>
+                <p className="text-ink-soft text-sm">Plus vos informations sont précises, plus vous aurez de réponses.</p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
@@ -256,7 +257,7 @@ export default function PublishWizard() {
                       <button key={t.id} type="button"
                         onClick={() => setFormData((p) => ({ ...p, type: t.id }))}
                         className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
-                          formData.type === t.id ? "border-brand-500 bg-brand-50 text-brand-600" : "border-gray-200 text-gray-600 hover:border-gray-300"
+                          formData.type === t.id ? "border-brand-500 bg-brand-50 text-brand-600" : "border-line-soft text-ink-soft hover:border-line"
                         }`}>
                         {t.label}
                       </button>
@@ -279,7 +280,7 @@ export default function PublishWizard() {
 
                 <div>
                   <label className={labelCls} htmlFor="neighborhood">
-                    Quartier <span className="text-red-500">*</span>
+                    Quartier <span className="text-danger">*</span>
                   </label>
                   <input id="neighborhood" type="text" name="neighborhood" value={formData.neighborhood}
                     onChange={handleInput} placeholder="ex : Maârif, Agdal" className={inputCls} required />
@@ -294,7 +295,7 @@ export default function PublishWizard() {
                 <div className="sm:col-span-2">
                   <label className={labelCls} htmlFor="mapsLink">
                     <MapPin className="w-3.5 h-3.5 inline mr-1" />
-                    Lien Google Maps du logement <span className="text-red-500">*</span>
+                    Lien Google Maps du logement <span className="text-danger">*</span>
                   </label>
                   <input
                     id="mapsLink"
@@ -305,7 +306,7 @@ export default function PublishWizard() {
                     placeholder="https://maps.app.goo.gl/..."
                     className={inputCls}
                   />
-                  <p className="text-[11px] text-gray-400 mt-1.5 leading-relaxed">
+                  <p className="text-[11px] text-ink-soft mt-1.5 leading-relaxed">
                     Ouvrez Google Maps, cherchez votre adresse, cliquez sur &quot;Partager&quot; puis copiez le lien.
                   </p>
                 </div>
@@ -345,7 +346,7 @@ export default function PublishWizard() {
                 <div className="flex flex-wrap gap-2">
                   {["Wifi", "Ascenseur", "Cuisine", "Bureau", "Climatisation", "Machine à laver", "Parking", "Gardien"].map((am) => (
                     <label key={am} className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border cursor-pointer text-xs font-medium transition-all ${
-                      formData.amenities.includes(am) ? "border-brand-500 bg-brand-50 text-brand-700" : "border-gray-200 text-gray-600 hover:border-gray-300"
+                      formData.amenities.includes(am) ? "border-brand-500 bg-brand-50 text-brand-700" : "border-line-soft text-ink-soft hover:border-line"
                     }`}>
                       <input type="checkbox" checked={formData.amenities.includes(am)}
                         onChange={() => toggleItem("amenities", am)} className="sr-only" />
@@ -360,7 +361,7 @@ export default function PublishWizard() {
                 <div className="flex flex-wrap gap-2">
                   {["Non-fumeur", "Pas d'animaux", "Pas de fêtes", "Femmes uniquement", "Visites parents autorisées"].map((r) => (
                     <label key={r} className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border cursor-pointer text-xs font-medium transition-all ${
-                      formData.houseRules.includes(r) ? "border-brand-500 bg-brand-50 text-brand-700" : "border-gray-200 text-gray-600 hover:border-gray-300"
+                      formData.houseRules.includes(r) ? "border-brand-500 bg-brand-50 text-brand-700" : "border-line-soft text-ink-soft hover:border-line"
                     }`}>
                       <input type="checkbox" checked={formData.houseRules.includes(r)}
                         onChange={() => toggleItem("houseRules", r)} className="sr-only" />
@@ -380,12 +381,12 @@ export default function PublishWizard() {
           {/* ── Step 3: Media ── */}
           {step === 3 && (
             <motion.div key="s3" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="space-y-6">
-              <button onClick={() => setStep(2)} className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-brand-600 font-medium">
+              <button onClick={() => setStep(2)} className="flex items-center gap-1.5 text-sm text-ink-soft hover:text-brand-600 font-medium">
                 <ArrowLeft className="w-4 h-4" /> Retour
               </button>
               <div>
-                <h2 className="text-xl font-semibold text-gray-900 mb-1">Photos &amp; Vidéo</h2>
-                <p className="text-gray-600 text-sm">
+                <h2 className="text-xl font-semibold text-ink mb-1">Photos &amp; Vidéo</h2>
+                <p className="text-ink-soft text-sm">
                   Minimum <strong>2 photos</strong> et <strong>1 vidéo</strong> requis pour publier.
                 </p>
               </div>
@@ -398,7 +399,7 @@ export default function PublishWizard() {
               />
 
               {error && (
-                <p className="text-sm text-danger bg-red-50 border border-red-100 rounded-xl px-4 py-3">{error}</p>
+                <p className="text-sm text-danger bg-rose-50 border border-danger/20 rounded-xl px-4 py-3">{error}</p>
               )}
 
               <button
@@ -417,53 +418,53 @@ export default function PublishWizard() {
           {/* ── Step 4: Review & Publish / Success ── */}
           {step === 4 && !success && (
             <motion.div key="s4" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="space-y-6">
-              <button onClick={() => setStep(3)} className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-brand-600 font-medium">
+              <button onClick={() => setStep(3)} className="flex items-center gap-1.5 text-sm text-ink-soft hover:text-brand-600 font-medium">
                 <ArrowLeft className="w-4 h-4" /> Retour
               </button>
               <div>
-                <h2 className="text-xl font-semibold text-gray-900 mb-1">Vérification &amp; Publication</h2>
-                <p className="text-gray-600 text-sm">Relisez les informations avant de publier.</p>
+                <h2 className="text-xl font-semibold text-ink mb-1">Vérification &amp; Publication</h2>
+                <p className="text-ink-soft text-sm">Relisez les informations avant de publier.</p>
               </div>
 
               <div className="bg-surface rounded-xl p-6 space-y-3 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-gray-500">Scénario</span>
-                  <span className="font-medium text-gray-900">
+                  <span className="text-ink-soft">Scénario</span>
+                  <span className="font-medium text-ink">
                     {SCENARIOS.find((s) => s.id === listingType)?.subtitle}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-500">Titre</span>
-                  <span className="font-medium text-gray-900 text-right max-w-[60%] truncate">{formData.title || "—"}</span>
+                  <span className="text-ink-soft">Titre</span>
+                  <span className="font-medium text-ink text-right max-w-[60%] truncate">{formData.title || "—"}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-500">Ville / Quartier</span>
-                  <span className="font-medium text-gray-900">{formData.city}{formData.neighborhood ? `, ${formData.neighborhood}` : ""}</span>
+                  <span className="text-ink-soft">Ville / Quartier</span>
+                  <span className="font-medium text-ink">{formData.city}{formData.neighborhood ? `, ${formData.neighborhood}` : ""}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-500">Lien Maps</span>
-                  <span className="font-medium text-gray-900 text-right max-w-[60%] truncate text-xs">{formData.mapsLink || "—"}</span>
+                  <span className="text-ink-soft">Lien Maps</span>
+                  <span className="font-medium text-ink text-right max-w-[60%] truncate text-xs">{formData.mapsLink || "—"}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-500">Loyer</span>
-                  <span className="font-medium text-gray-900">{formData.price.toLocaleString()} MAD/mois</span>
+                  <span className="text-ink-soft">Loyer</span>
+                  <span className="font-medium text-ink">{formatMAD(formData.price)}/mois</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-500">Médias</span>
-                  <span className="font-medium text-gray-900">{images.length} photo(s) · {videos.length} vidéo(s)</span>
+                  <span className="text-ink-soft">Médias</span>
+                  <span className="font-medium text-ink">{images.length} photo(s) · {videos.length} vidéo(s)</span>
                 </div>
               </div>
 
               <div className="bg-accent-50 border border-accent-100 rounded-xl p-4 flex items-start gap-3">
                 <ShieldCheck className="w-5 h-5 text-accent-600 shrink-0 mt-0.5" />
-                <p className="text-sm text-gray-700">
+                <p className="text-sm text-ink">
                   Publication <strong>100% gratuite</strong>. Notre équipe vérifiera votre annonce
                   sous 24h. Aucun frais, aucune commission.
                 </p>
               </div>
 
               {error && (
-                <p className="text-sm text-danger bg-red-50 border border-red-100 rounded-xl px-4 py-3">{error}</p>
+                <p className="text-sm text-danger bg-rose-50 border border-danger/20 rounded-xl px-4 py-3">{error}</p>
               )}
 
               <button
@@ -482,8 +483,8 @@ export default function PublishWizard() {
               <div className="w-20 h-20 brand-gradient rounded-full flex items-center justify-center mx-auto mb-6">
                 <CheckCircle className="w-10 h-10 text-white" />
               </div>
-              <h2 className="text-2xl font-semibold text-gray-900 mb-3">Annonce publiée !</h2>
-              <p className="text-gray-600 text-sm mb-8 max-w-sm mx-auto">
+              <h2 className="text-2xl font-semibold text-ink mb-3">Annonce publiée !</h2>
+              <p className="text-ink-soft text-sm mb-8 max-w-sm mx-auto">
                 Votre annonce est en cours de vérification. Elle sera visible par les étudiants
                 sous 24h. Vous serez notifié par email.
               </p>
@@ -491,7 +492,7 @@ export default function PublishWizard() {
                 <a href="/dashboard" className="px-6 py-2.5 brand-gradient text-white text-sm font-semibold rounded-xl hover:shadow-md transition-shadow">
                   Tableau de bord
                 </a>
-                <a href="/search" className="px-6 py-2.5 border border-gray-200 text-gray-700 text-sm font-medium rounded-xl hover:bg-gray-50 transition-colors">
+                <a href="/search" className="px-6 py-2.5 border border-line-soft text-ink text-sm font-medium rounded-xl hover:bg-cloud transition-colors">
                   Voir les annonces
                 </a>
               </div>

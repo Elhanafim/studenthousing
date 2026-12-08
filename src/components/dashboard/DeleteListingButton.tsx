@@ -21,17 +21,17 @@ export default function DeleteListingButton({ listingId }: { listingId: string }
   if (confirmOpen) {
     return (
       <div className="flex items-center gap-2">
-        <span className="text-xs text-gray-500">Confirmer ?</span>
+        <span className="text-xs text-ink-soft">Confirmer ?</span>
         <button
           onClick={handleDelete}
           disabled={loading}
-          className="text-xs text-red-500 font-bold hover:underline disabled:opacity-50"
+          className="text-xs text-danger font-bold hover:underline disabled:opacity-50"
         >
           {loading ? "..." : "Supprimer"}
         </button>
         <button
           onClick={() => setConfirmOpen(false)}
-          className="text-xs text-gray-400 hover:underline"
+          className="text-xs text-ink-soft hover:underline"
         >
           Annuler
         </button>
@@ -42,7 +42,7 @@ export default function DeleteListingButton({ listingId }: { listingId: string }
   return (
     <button
       onClick={() => setConfirmOpen(true)}
-      className="flex items-center gap-1 text-xs text-gray-400 hover:text-red-500 transition-colors"
+      className="flex items-center gap-1 text-xs text-ink-soft hover:text-danger transition-colors"
     >
       <Trash2 className="w-3.5 h-3.5" /> Supprimer
     </button>

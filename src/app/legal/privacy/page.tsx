@@ -8,12 +8,12 @@ export const metadata: Metadata = {
 export default function PrivacyPage() {
   return (
     <div className="max-w-3xl mx-auto px-4 py-16">
-      <h1 className="text-3xl font-semibold text-gray-900 mb-2">Politique de confidentialité</h1>
-      <p className="text-gray-500 text-sm mb-10">Dernière mise à jour : 13 avril 2026</p>
+      <h1 className="text-3xl font-semibold text-ink mb-2">Politique de confidentialité</h1>
+      <p className="text-ink-soft text-sm mb-10">Dernière mise à jour : 13 avril 2026</p>
 
-      <div className="prose prose-gray max-w-none space-y-8 text-gray-700 text-sm leading-relaxed">
+      <div className="prose prose-gray max-w-none space-y-8 text-ink text-sm leading-relaxed">
         <section>
-          <h2 className="text-lg font-semibold text-gray-900 mb-3">1. Responsable du traitement</h2>
+          <h2 className="text-lg font-semibold text-ink mb-3">1. Responsable du traitement</h2>
           <p>
             Bayt-Talib, plateforme opérée depuis Casablanca, Maroc, est responsable du traitement des données
             personnelles collectées via ce site. Contact : <a href="mailto:privacy@studenthome.ma" className="text-brand-600 hover:underline">privacy@studenthome.ma</a>
@@ -21,7 +21,7 @@ export default function PrivacyPage() {
         </section>
 
         <section>
-          <h2 className="text-lg font-semibold text-gray-900 mb-3">2. Données collectées</h2>
+          <h2 className="text-lg font-semibold text-ink mb-3">2. Données collectées</h2>
           <p>Nous collectons les données suivantes :</p>
           <ul className="list-disc ml-5 mt-2 space-y-1">
             <li>Informations d&apos;identification (nom, prénom, email, téléphone)</li>
@@ -33,7 +33,7 @@ export default function PrivacyPage() {
         </section>
 
         <section>
-          <h2 className="text-lg font-semibold text-gray-900 mb-3">3. Finalités du traitement</h2>
+          <h2 className="text-lg font-semibold text-ink mb-3">3. Finalités du traitement</h2>
           <p>Vos données sont traitées pour :</p>
           <ul className="list-disc ml-5 mt-2 space-y-1">
             <li>La création et la gestion de votre compte</li>
@@ -45,17 +45,17 @@ export default function PrivacyPage() {
         </section>
 
         <section>
-          <h2 className="text-lg font-semibold text-gray-900 mb-3">4. Base légale</h2>
+          <h2 className="text-lg font-semibold text-ink mb-3">4. Base légale</h2>
           <p>Le traitement est fondé sur votre consentement explicite lors de l&apos;inscription, ou sur l&apos;exécution du contrat de service entre vous et Bayt-Talib.</p>
         </section>
 
         <section>
-          <h2 className="text-lg font-semibold text-gray-900 mb-3">5. Conservation des données</h2>
+          <h2 className="text-lg font-semibold text-ink mb-3">5. Conservation des données</h2>
           <p>Vos données sont conservées pendant la durée de votre compte actif, plus une période de 3 ans après sa fermeture, conformément aux obligations légales marocaines.</p>
         </section>
 
         <section>
-          <h2 className="text-lg font-semibold text-gray-900 mb-3">6. Vos droits</h2>
+          <h2 className="text-lg font-semibold text-ink mb-3">6. Vos droits</h2>
           <p>Conformément à la loi 09-08 relative à la protection des personnes physiques à l&apos;égard du traitement des données à caractère personnel, vous disposez des droits suivants :</p>
           <ul className="list-disc ml-5 mt-2 space-y-1">
             <li>Droit d&apos;accès à vos données</li>
@@ -68,12 +68,12 @@ export default function PrivacyPage() {
         </section>
 
         <section>
-          <h2 className="text-lg font-semibold text-gray-900 mb-3">7. Partage avec des tiers</h2>
+          <h2 className="text-lg font-semibold text-ink mb-3">7. Partage avec des tiers</h2>
           <p>Nous ne vendons jamais vos données. Elles peuvent être partagées uniquement avec nos prestataires techniques (hébergement, envoi d&apos;emails) dans le cadre strict de la fourniture du service.</p>
         </section>
 
         <section>
-          <h2 className="text-lg font-semibold text-gray-900 mb-3">8. Sécurité</h2>
+          <h2 className="text-lg font-semibold text-ink mb-3">8. Sécurité</h2>
           <p>Nous mettons en œuvre des mesures techniques appropriées (chiffrement, accès restreint, audit régulier) pour protéger vos données contre tout accès non autorisé.</p>
         </section>
       </div>

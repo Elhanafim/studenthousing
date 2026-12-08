@@ -119,20 +119,20 @@ export default function CreateListingWizard() {
   };
 
   const inputCls =
-    "w-full p-4 rounded-2xl border border-gray-100 bg-gray-50 focus:bg-white focus:ring-4 focus:ring-accent/10 outline-none transition-all";
-  const labelCls = "text-xs font-bold text-gray-500 uppercase tracking-wider mb-1 block";
+    "w-full p-4 rounded-2xl border border-line-soft bg-cloud focus:bg-white focus:ring-4 focus:ring-accent/10 outline-none transition-all";
+  const labelCls = "text-xs font-bold text-ink-soft uppercase tracking-wider mb-1 block";
 
   return (
     <div className="max-w-4xl mx-auto p-1 bg-white md:p-8 md:bg-transparent">
-      <div className="md:glass rounded-[3rem] p-8 md:p-12 shadow-2xl">
+      <div className="md:glass rounded-3xl p-8 md:p-12 shadow-[var(--shadow-card)]">
         {/* Stepper */}
         <div className="hidden md:flex justify-between mb-16 relative">
-          <div className="absolute top-1/2 left-0 w-full h-0.5 bg-gray-100 -translate-y-1/2 z-0" />
+          <div className="absolute top-1/2 left-0 w-full h-0.5 bg-cloud -translate-y-1/2 z-0" />
           {[1, 2, 3, 4, 5, 6].map((s) => (
             <div
               key={s}
               className={`w-12 h-12 rounded-full flex items-center justify-center relative z-10 transition-all duration-500 ${
-                step >= s ? "clay-gradient text-white" : "bg-white text-gray-400 border border-gray-100"
+                step >= s ? "clay-gradient text-white" : "bg-white text-ink-soft border border-line-soft"
               }`}
             >
               {step > s || success ? <CheckCircle className="w-6 h-6" /> : <span className="text-sm font-bold">{s}</span>}
@@ -148,7 +148,7 @@ export default function CreateListingWizard() {
                 <div className="w-12 h-12 bg-accent/10 rounded-2xl flex items-center justify-center text-accent"><Building /></div>
                 <div>
                   <h2 className="text-3xl font-bold text-primary">Informations de base</h2>
-                  <p className="text-gray-400 font-light">Où se situe votre propriété ?</p>
+                  <p className="text-ink-soft font-light">Où se situe votre propriété ?</p>
                 </div>
               </div>
 
@@ -160,8 +160,8 @@ export default function CreateListingWizard() {
 
                 <div className="col-span-1 md:col-span-2 space-y-2">
                   <label className={labelCls}>
-                    Description <span className="text-red-500">*</span>{" "}
-                    <span className="text-gray-400 normal-case font-normal">(50 caractères minimum)</span>
+                    Description <span className="text-danger">*</span>{" "}
+                    <span className="text-ink-soft normal-case font-normal">(50 caractères minimum)</span>
                   </label>
                   <textarea
                     name="description"
@@ -173,17 +173,17 @@ export default function CreateListingWizard() {
                     placeholder="Décrivez votre logement : ambiance, atouts, proximité des universités... (minimum 50 caractères)"
                     className={`${inputCls} resize-none`}
                   />
-                  <p className={`text-xs ${formData.description.length < 50 ? "text-amber-600" : "text-accent-600"}`}>
+                  <p className={`text-xs ${formData.description.length < 50 ? "text-warning" : "text-accent-600"}`}>
                     {formData.description.length}/50 caractères minimum
                   </p>
                   {formData.description.length > 0 && formData.description.length < 50 && (
-                    <p className="text-xs text-red-500">La description est trop courte.</p>
+                    <p className="text-xs text-danger">La description est trop courte.</p>
                   )}
                 </div>
 
                 <div className="col-span-1 md:col-span-2 space-y-2">
                   <label className={labelCls}>
-                    Lien Google Maps de votre logement <span className="text-red-500">*</span>
+                    Lien Google Maps de votre logement <span className="text-danger">*</span>
                   </label>
                   <input
                     type="url"
@@ -195,7 +195,7 @@ export default function CreateListingWizard() {
                     className={inputCls}
                   />
                   {formData.mapsLink && !/^https?:\/\//.test(formData.mapsLink) && (
-                    <p className="text-xs text-red-500">Veuillez saisir une URL valide (commençant par http:// ou https://).</p>
+                    <p className="text-xs text-danger">Veuillez saisir une URL valide (commençant par http:// ou https://).</p>
                   )}
                 </div>
 
@@ -208,7 +208,7 @@ export default function CreateListingWizard() {
                         type="button"
                         onClick={() => setFormData((p) => ({ ...p, type: t.id }))}
                         className={`p-3 rounded-2xl border-2 text-sm font-bold transition-all ${
-                          formData.type === t.id ? "border-accent bg-accent/5 text-accent" : "border-gray-100 bg-gray-50 text-gray-500 hover:border-accent/30"
+                          formData.type === t.id ? "border-accent bg-accent/5 text-accent" : "border-line-soft bg-cloud text-ink-soft hover:border-accent/30"
                         }`}
                       >
                         {t.label}
@@ -246,12 +246,12 @@ export default function CreateListingWizard() {
           {/* ── Step 2 : Property Details ── */}
           {step === 2 && (
             <motion.div key="s2" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="space-y-8">
-              <button onClick={prevStep} className="text-gray-400 flex items-center gap-2 font-bold text-sm hover:text-accent"><ArrowLeft className="w-4 h-4" /> Retour</button>
+              <button onClick={prevStep} className="text-ink-soft flex items-center gap-2 font-bold text-sm hover:text-accent"><ArrowLeft className="w-4 h-4" /> Retour</button>
               <div className="flex items-center gap-4">
                 <div className="w-12 h-12 bg-accent/10 rounded-2xl flex items-center justify-center text-accent"><Home /></div>
                 <div>
                   <h2 className="text-3xl font-bold text-primary">Détails de la propriété</h2>
-                  <p className="text-gray-400 font-light">Parlez-nous de l&apos;espace.</p>
+                  <p className="text-ink-soft font-light">Parlez-nous de l&apos;espace.</p>
                 </div>
               </div>
 
@@ -272,9 +272,9 @@ export default function CreateListingWizard() {
                 <label className={`${labelCls} mb-3`}>Équipements</label>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   {["Wifi", "Ascenseur", "Cuisine", "Bureau", "Climatisation", "Machine à laver", "Parking", "Gardien"].map((am) => (
-                    <label key={am} className={`flex items-center gap-3 p-4 rounded-2xl border cursor-pointer transition-all ${formData.amenities.includes(am) ? "border-accent bg-accent/5" : "border-gray-50 bg-gray-50 hover:border-accent/30"}`}>
+                    <label key={am} className={`flex items-center gap-3 p-4 rounded-2xl border cursor-pointer transition-all ${formData.amenities.includes(am) ? "border-accent bg-accent/5" : "border-line-soft bg-cloud hover:border-accent/30"}`}>
                       <input type="checkbox" checked={formData.amenities.includes(am)} onChange={() => toggleItem("amenities", am)} className="w-5 h-5 accent-accent" />
-                      <span className="text-sm font-medium text-gray-600">{am}</span>
+                      <span className="text-sm font-medium text-ink-soft">{am}</span>
                     </label>
                   ))}
                 </div>
@@ -289,17 +289,17 @@ export default function CreateListingWizard() {
           {/* ── Step 3 : Pricing & Availability ── */}
           {step === 3 && (
             <motion.div key="s3" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="space-y-8">
-              <button onClick={prevStep} className="text-gray-400 flex items-center gap-2 font-bold text-sm hover:text-accent"><ArrowLeft className="w-4 h-4" /> Retour</button>
+              <button onClick={prevStep} className="text-ink-soft flex items-center gap-2 font-bold text-sm hover:text-accent"><ArrowLeft className="w-4 h-4" /> Retour</button>
               <div className="flex items-center gap-4">
                 <div className="w-12 h-12 bg-accent/10 rounded-2xl flex items-center justify-center text-accent"><DollarSign /></div>
                 <div>
                   <h2 className="text-3xl font-bold text-primary">Prix & Disponibilité</h2>
-                  <p className="text-gray-400 font-light">Fixez votre loyer et vos conditions.</p>
+                  <p className="text-ink-soft font-light">Fixez votre loyer et vos conditions.</p>
                 </div>
               </div>
 
               <div className="max-w-md space-y-6">
-                <div className="bg-accent/5 p-8 rounded-[2rem] border-2 border-accent/10">
+                <div className="bg-accent/5 p-8 rounded-3xl border-2 border-accent/10">
                   <label className="text-xs uppercase tracking-widest font-black text-accent mb-2 block">Loyer mensuel</label>
                   <div className="flex items-center gap-4">
                     <span className="text-4xl font-black text-primary">MAD</span>
@@ -309,7 +309,7 @@ export default function CreateListingWizard() {
 
                 <label className="flex items-center gap-3 cursor-pointer">
                   <input type="checkbox" checked={formData.isFurnished} onChange={(e) => setFormData((p) => ({ ...p, isFurnished: e.target.checked }))} className="w-5 h-5 accent-accent" />
-                  <span className="text-sm text-gray-500">Logement meublé</span>
+                  <span className="text-sm text-ink-soft">Logement meublé</span>
                 </label>
 
                 <div className="space-y-2">
@@ -342,12 +342,12 @@ export default function CreateListingWizard() {
           {/* ── Step 4 : Photos & Vidéos ── */}
           {step === 4 && (
             <motion.div key="s4" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="space-y-8">
-              <button onClick={prevStep} className="text-gray-400 flex items-center gap-2 font-bold text-sm hover:text-accent"><ArrowLeft className="w-4 h-4" /> Retour</button>
+              <button onClick={prevStep} className="text-ink-soft flex items-center gap-2 font-bold text-sm hover:text-accent"><ArrowLeft className="w-4 h-4" /> Retour</button>
               <div className="flex items-center gap-4">
                 <div className="w-12 h-12 bg-accent/10 rounded-2xl flex items-center justify-center text-accent"><Camera /></div>
                 <div>
                   <h2 className="text-3xl font-bold text-primary">Photos & Médias</h2>
-                  <p className="text-gray-400 font-light">De belles photos augmentent vos chances de réservation.</p>
+                  <p className="text-ink-soft font-light">De belles photos augmentent vos chances de réservation.</p>
                 </div>
               </div>
 
@@ -372,47 +372,47 @@ export default function CreateListingWizard() {
                 Continuer <ArrowRight className="w-5 h-5" />
               </button>
 
-              {error && <p className="text-red-500 text-sm">{error}</p>}
+              {error && <p className="text-danger text-sm">{error}</p>}
             </motion.div>
           )}
 
           {/* ── Step 5 : Safety & Rules ── */}
           {step === 5 && (
             <motion.div key="s5" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="space-y-8">
-              <button onClick={prevStep} className="text-gray-400 flex items-center gap-2 font-bold text-sm hover:text-accent"><ArrowLeft className="w-4 h-4" /> Retour</button>
+              <button onClick={prevStep} className="text-ink-soft flex items-center gap-2 font-bold text-sm hover:text-accent"><ArrowLeft className="w-4 h-4" /> Retour</button>
               <div className="flex items-center gap-4">
                 <div className="w-12 h-12 bg-accent/10 rounded-2xl flex items-center justify-center text-accent"><Shield /></div>
                 <div>
                   <h2 className="text-3xl font-bold text-primary">Sécurité & Règles</h2>
-                  <p className="text-gray-400 font-light">Définissez les règles pour une colocation paisible.</p>
+                  <p className="text-ink-soft font-light">Définissez les règles pour une colocation paisible.</p>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-4">
-                  <h4 className="font-bold text-gray-700 flex items-center gap-2"><Shield className="w-4 h-4" /> Caractéristiques de sécurité</h4>
+                  <h4 className="font-bold text-ink flex items-center gap-2"><Shield className="w-4 h-4" /> Caractéristiques de sécurité</h4>
                   {["Serrures de porte", "Sécurité de l'immeuble", "Caméras externes", "Extincteur"].map((sec) => (
                     <label key={sec} className="flex items-center gap-3 cursor-pointer">
                       <input type="checkbox" checked={formData.safetyFeatures.includes(sec)} onChange={() => toggleItem("safetyFeatures", sec)} className="w-5 h-5 accent-accent" />
-                      <span className="text-sm text-gray-500">{sec}</span>
+                      <span className="text-sm text-ink-soft">{sec}</span>
                     </label>
                   ))}
                 </div>
 
                 <div className="space-y-4">
-                  <h4 className="font-bold text-gray-700 flex items-center gap-2"><Users className="w-4 h-4" /> Règlement intérieur</h4>
+                  <h4 className="font-bold text-ink flex items-center gap-2"><Users className="w-4 h-4" /> Règlement intérieur</h4>
                   {["Non-fumeur", "Pas d'animaux", "Pas de fêtes", "Femmes uniquement", "Visites parents autorisées"].map((r) => (
                     <label key={r} className="flex items-center gap-3 cursor-pointer">
                       <input type="checkbox" checked={formData.houseRules.includes(r)} onChange={() => toggleItem("houseRules", r)} className="w-5 h-5 accent-accent" />
-                      <span className="text-sm text-gray-500">{r}</span>
+                      <span className="text-sm text-ink-soft">{r}</span>
                     </label>
                   ))}
                 </div>
               </div>
 
-              {error && <p className="text-red-500 text-sm">{error}</p>}
+              {error && <p className="text-danger text-sm">{error}</p>}
 
-              <button onClick={handleSubmit} disabled={loading} className="w-full md:w-auto px-12 py-4 rounded-2xl premium-gradient text-white font-bold flex items-center justify-center gap-2 shadow-xl disabled:opacity-50">
+              <button onClick={handleSubmit} disabled={loading} className="w-full md:w-auto px-12 py-4 rounded-2xl premium-gradient text-white font-bold flex items-center justify-center gap-2 shadow-[var(--shadow-card)] disabled:opacity-50">
                 {loading ? "Traitement..." : "Publier l'annonce"} <ArrowRight className="w-5 h-5" />
               </button>
             </motion.div>
@@ -425,11 +425,11 @@ export default function CreateListingWizard() {
                 <CheckCircle className="w-12 h-12" />
               </div>
               <h2 className="text-4xl font-bold text-primary mb-4">Annonce publiée !</h2>
-              <p className="text-gray-500 font-light mb-12 max-w-md mx-auto">
+              <p className="text-ink-soft font-light mb-12 max-w-md mx-auto">
                 Votre annonce est maintenant visible par des milliers d&apos;étudiants au Maroc. Notre équipe la vérifiera prochainement.
               </p>
               <div className="flex flex-col md:flex-row gap-4 justify-center">
-                <a href="/dashboard" className="px-12 py-4 rounded-2xl premium-gradient text-white font-bold shadow-2xl hover:scale-105 transition-all inline-block">
+                <a href="/dashboard" className="px-12 py-4 rounded-2xl premium-gradient text-white font-bold shadow-[var(--shadow-card)] hover:scale-105 transition-all inline-block">
                   Aller au tableau de bord
                 </a>
                 <a href="/search" className="px-12 py-4 rounded-2xl border-2 border-primary text-primary font-bold hover:bg-primary hover:text-white transition-all inline-block">
