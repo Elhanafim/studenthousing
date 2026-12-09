@@ -135,9 +135,9 @@ export async function sendVisitRequest(data: {
   });
 
   const dateStr = proposedDate.toLocaleDateString("fr-MA", {
-    weekday: "long", day: "numeric", month: "long", year: "numeric",
+    weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Casablanca",
   });
-  const timeStr = proposedDate.toLocaleTimeString("fr-MA", { hour: "2-digit", minute: "2-digit" });
+  const timeStr = proposedDate.toLocaleTimeString("fr-MA", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Casablanca" });
 
   await prisma.message.create({
     data: {
@@ -174,9 +174,9 @@ export async function respondToVisitRequest(visitRequestId: string, response: "A
   });
 
   const dateStr = vr.proposedAt.toLocaleDateString("fr-MA", {
-    weekday: "long", day: "numeric", month: "long",
+    weekday: "long", day: "numeric", month: "long", timeZone: "Africa/Casablanca",
   });
-  const timeStr = vr.proposedAt.toLocaleTimeString("fr-MA", { hour: "2-digit", minute: "2-digit" });
+  const timeStr = vr.proposedAt.toLocaleTimeString("fr-MA", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Casablanca" });
 
   const replyContent =
     response === "ACCEPTED"
