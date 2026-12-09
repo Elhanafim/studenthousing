@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 const STUDENT_STEPS = [
   { step: "01", icon: Search,        title: "Recherchez",              desc: "Filtrez par ville, type de logement et budget. Toutes les annonces sont vérifiées." },
   { step: "02", icon: FileText,       title: "Créez votre dossier",     desc: "Remplissez votre dossier de location une seule fois. Il sera envoyé automatiquement à chaque candidature." },
-  { step: "03", icon: MessageSquare,  title: "Contactez l'hôte",        desc: "Envoyez une demande, réservez une visite en ligne, et échangez directement avec le propriétaire." },
+  { step: "03", icon: MessageSquare,  title: "Contactez l'hôte",        desc: "Réservez un créneau de visite en ligne, envoyez votre demande et échangez directement avec le propriétaire." },
   { step: "04", icon: ShieldCheck,    title: "Emménagez sereinement",   desc: "Signez votre bail. Notre équipe reste disponible en cas de problème." },
 ];
 
@@ -122,7 +122,7 @@ export default function HowItWorksPage() {
               { q: "Est-ce vraiment gratuit ?", a: "Oui, totalement. Aucun frais d'inscription, aucune commission sur les transactions, aucun abonnement. Bayt-Talib est 100% gratuit pour les étudiants et les hôtes." },
               { q: "Comment les annonces sont-elles vérifiées ?", a: "Notre équipe vérifie chaque annonce manuellement avant publication. Nous contactons l'hôte pour confirmer l'adresse, les photos et les informations fournies." },
               { q: "Puis-je publier une annonce si je suis locataire ?", a: "Oui, à condition d'avoir l'accord écrit de votre propriétaire. Consultez notre charte des hôtes pour les conditions détaillées." },
-              { q: "Comment réserver une visite ?", a: "Depuis la page de l'annonce, consultez les créneaux disponibles proposés par l'hôte et réservez directement en un clic. Vous recevez une confirmation et un fichier .ics pour ajouter la visite à votre calendrier." },
+              { q: "Comment réserver une visite ?", a: "Depuis la page de l'annonce, choisissez un créneau proposé par l'hôte et réservez-le directement. La visite apparaît dans « Mes visites », avec un fichier .ics pour l'ajouter à votre calendrier." },
               { q: "Bayt-Talib gère-t-il les paiements ?", a: "Non. Les transactions financières se font directement entre le locataire et l'hôte. Nous facilitons la mise en relation mais ne gérons aucun paiement." },
             ].map(({ q, a }) => (
               <details key={q} className="group bg-surface rounded-xl ring-1 ring-gray-200 p-5">

@@ -175,7 +175,7 @@ export default function HomeClient({ listings }: { listings: any[] }) {
                 {[
                   "Annonces vérifiées par notre équipe",
                   "Messagerie directe avec le propriétaire",
-                  "Demande de visite en ligne incluse",
+                  "Réservation de visite en ligne incluse",
                 ].map((b) => (
                   <li key={b} className="flex items-start gap-2.5 text-sm text-gray-700">
                     <CheckCircle className="w-4 h-4 text-accent-600 mt-0.5 shrink-0" aria-hidden="true" />

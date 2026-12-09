@@ -1,10 +1,13 @@
 "use client";
 
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { MapPin, Star, Shield, Building, Check, Users, Wifi, Calendar, Clock } from "lucide-react";
+import { MapPin, Star, Shield, Building, Check, CheckCircle, Users, Wifi, Calendar, Clock, CalendarCheck, Loader2 } from "lucide-react";
 import Link from "next/link";
 import BookingPanel from "@/components/bookings/BookingPanel";
 import VerificationBadge from "@/components/shared/VerificationBadge";
+import { bookVisitSlot } from "@/lib/actions/visits";
 import { BookingStatus } from "@prisma/client";
 
 const TYPE_LABELS: Record<string, string> = {
@@ -15,11 +18,30 @@ const TYPE_LABELS: Record<string, string> = {
   HOMESTAY: "Chez l'habitant",
 };
 
+interface VisitSlotOption {
+  id: string;
+  date: Date | string;
+  durationMinutes: number;
+}
+
 interface ListingDetailClientProps {
   listing: any;
   currentUser: { id: string; role: string } | null;
   existingBooking: { id: string; status: BookingStatus } | null;
   hasDossier: boolean;
+  /** Open visit slots the host offers for this listing */
+  visitSlots: VisitSlotOption[];
+  /** The visit the current user already booked here, if one is coming up */
+  myVisit: VisitSlotOption | null;
+}
+
+// Visits take place in Morocco: print every date in Moroccan time, so the
+// server render and the browser render produce the same text.
+function formatVisitDate(date: Date | string): string {
+  const d = new Date(date);
+  const day = d.toLocaleDateString("fr-MA", { weekday: "short", day: "numeric", month: "short", timeZone: "Africa/Casablanca" });
+  const time = d.toLocaleTimeString("fr-MA", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Casablanca" });
+  return `${day} à ${time}`;
 }
 
 const FALLBACK_IMAGES = [
@@ -30,8 +52,38 @@ const FALLBACK_IMAGES = [
   "https://images.unsplash.com/photo-1484154218962-a197022b5858?auto=format&fit=crop&q=80&w=800",
 ];
 
-export default function ListingDetailClient({ listing, currentUser, existingBooking, hasDossier }: ListingDetailClientProps) {
+export default function ListingDetailClient({
+  listing,
+  currentUser,
+  existingBooking,
+  hasDossier,
+  visitSlots,
+  myVisit,
+}: ListingDetailClientProps) {
+  const router = useRouter();
   const images = listing.images as { url: string }[];
+  const isOwner = currentUser?.id === listing.hostId;
+  const canBookVisit = currentUser?.role === "STUDENT" && !isOwner;
+  const threadHref = `/dashboard/messages?threadId=${encodeURIComponent(`${listing.hostId}__${listing.id}`)}`;
+
+  const [selectedSlotId, setSelectedSlotId] = useState<string | null>(null);
+  const [visitError, setVisitError] = useState("");
+  const [isBookingVisit, startBookingVisit] = useTransition();
+
+  function handleBookVisit() {
+    if (!selectedSlotId) return;
+    setVisitError("");
+    startBookingVisit(async () => {
+      const result = await bookVisitSlot(selectedSlotId);
+      setSelectedSlotId(null);
+      // On success the action revalidates this page. On failure the slot list
+      // may be stale (another student took the slot): fetch it again.
+      if (result.error) {
+        setVisitError(result.error);
+        router.refresh();
+      }
+    });
+  }
 
   return (
     <div className="min-h-screen bg-white">
@@ -140,6 +192,165 @@ export default function ListingDetailClient({ listing, currentUser, existingBook
               </div>
             </div>
           )}
+
+          {/* How to book — visit, request, lease */}
+          <div>
+            <h3 className="text-2xl font-black text-primary mb-5">Comment réserver</h3>
+            <ol className="space-y-6">
+              <li className="flex gap-4">
+                <span className="w-8 h-8 rounded-full bg-accent/10 text-accent text-sm font-black flex items-center justify-center shrink-0">1</span>
+                <div className="min-w-0 flex-1">
+                  <h4 className="font-bold text-primary">Visitez le logement</h4>
+
+                  {myVisit ? (
+                    <div className="mt-3 rounded-2xl p-5 border bg-green-100 text-green-700 border-current/20">
+                      <div className="flex items-center gap-2 mb-2">
+                        <CheckCircle className="w-5 h-5" />
+                        <span className="font-black text-sm">Visite réservée</span>
+                      </div>
+                      <p className="text-sm font-light">
+                        {`Le ${formatVisitDate(myVisit.date)} · ${myVisit.durationMinutes} min. L'hôte a été prévenu par message.`}
+                      </p>
+                      <Link href="/dashboard/visits" className="mt-3 inline-block text-xs font-bold underline underline-offset-2">
+                        Voir mes visites →
+                      </Link>
+                    </div>
+                  ) : visitSlots.length === 0 ? (
+                    <p className="text-gray-500 font-light text-sm mt-1">
+                      {isOwner ? (
+                        <>
+                          Aucun créneau de visite n&apos;est proposé pour ce logement.
+                          {currentUser?.role === "HOST" && (
+                            <>
+                              {" "}
+                              <Link href="/dashboard/visits" className="text-accent font-bold hover:underline">
+                                Ajouter des créneaux →
+                              </Link>
+                            </>
+                          )}
+                        </>
+                      ) : (
+                        <>
+                          L&apos;hôte n&apos;a pas encore proposé de créneau de visite.
+                          {(!currentUser || canBookVisit) && (
+                            <>
+                              {" "}
+                              {existingBooking ? (
+                                <Link href={threadHref} className="text-accent font-bold hover:underline">
+                                  Proposez-lui une date depuis la messagerie →
+                                </Link>
+                              ) : (
+                                "Envoyez votre demande : vous pourrez ensuite lui proposer une date depuis la messagerie."
+                              )}
+                            </>
+                          )}
+                        </>
+                      )}
+                    </p>
+                  ) : (
+                    <>
+                      <p className="text-gray-500 font-light text-sm mt-1">
+                        {isOwner
+                          ? "Les étudiants peuvent réserver ces créneaux. Chaque réservation vous est signalée par message."
+                          : "Choisissez un créneau proposé par l'hôte. Il sera prévenu par message."}
+                      </p>
+
+                      <div className="mt-4 flex flex-wrap gap-2">
+                        {visitSlots.map((slot) => {
+                          const label = `${formatVisitDate(slot.date)} · ${slot.durationMinutes} min`;
+                          if (!canBookVisit) {
+                            return (
+                              <span key={slot.id} className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-gray-200 text-gray-600">
+                                {label}
+                              </span>
+                            );
+                          }
+                          const selected = selectedSlotId === slot.id;
+                          return (
+                            <button
+                              key={slot.id}
+                              type="button"
+                              aria-pressed={selected}
+                              disabled={isBookingVisit}
+                              onClick={() => {
+                                setSelectedSlotId(slot.id);
+                                setVisitError("");
+                              }}
+                              className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
+                                selected
+                                  ? "border-brand-500 bg-brand-50 text-brand-600"
+                                  : "border-gray-200 text-gray-600 hover:border-gray-300"
+                              }`}
+                            >
+                              {label}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {isOwner ? (
+                        currentUser?.role === "HOST" && (
+                          <Link href="/dashboard/visits" className="mt-4 inline-block text-sm text-accent font-bold hover:underline">
+                            Gérer mes créneaux →
+                          </Link>
+                        )
+                      ) : !currentUser ? (
+                        <p className="mt-4 text-sm text-gray-500">
+                          <Link href="/auth/signin" className="text-accent font-bold hover:underline">
+                            Connectez-vous
+                          </Link>{" "}
+                          pour réserver un créneau.
+                        </p>
+                      ) : !canBookVisit ? (
+                        <p className="mt-4 text-sm text-gray-500">Seuls les étudiants peuvent réserver une visite.</p>
+                      ) : (
+                        <>
+                          {visitError && (
+                            <div className="mt-4 bg-red-50 border border-red-200 rounded-xl p-3 text-red-700 text-sm">
+                              {visitError}
+                            </div>
+                          )}
+                          <button
+                            type="button"
+                            onClick={handleBookVisit}
+                            disabled={!selectedSlotId || isBookingVisit}
+                            className="mt-4 inline-flex items-center gap-2 clay-gradient text-white px-8 py-3 rounded-2xl font-bold text-sm shadow hover:shadow-lg transition-all disabled:opacity-60"
+                          >
+                            {isBookingVisit ? (
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                            ) : (
+                              <CalendarCheck className="w-4 h-4" />
+                            )}
+                            {isBookingVisit ? "Réservation…" : "Réserver ce créneau"}
+                          </button>
+                        </>
+                      )}
+                    </>
+                  )}
+                </div>
+              </li>
+
+              <li className="flex gap-4">
+                <span className="w-8 h-8 rounded-full bg-accent/10 text-accent text-sm font-black flex items-center justify-center shrink-0">2</span>
+                <div className="min-w-0 flex-1">
+                  <h4 className="font-bold text-primary">Envoyez votre demande</h4>
+                  <p className="text-gray-500 font-light text-sm mt-1">
+                    Indiquez votre date d&apos;entrée et la durée souhaitée. Votre dossier de location renforce votre candidature.
+                  </p>
+                </div>
+              </li>
+
+              <li className="flex gap-4">
+                <span className="w-8 h-8 rounded-full bg-accent/10 text-accent text-sm font-black flex items-center justify-center shrink-0">3</span>
+                <div className="min-w-0 flex-1">
+                  <h4 className="font-bold text-primary">Signez le bail</h4>
+                  <p className="text-gray-500 font-light text-sm mt-1">
+                    Aucun paiement n&apos;est demandé avant la signature du contrat.
+                  </p>
+                </div>
+              </li>
+            </ol>
+          </div>
 
           {/* Safety — "Pourquoi ce logement est sûr" */}
           <div className="bg-green-50 border border-green-100 rounded-[2rem] p-8">

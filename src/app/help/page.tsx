@@ -10,7 +10,7 @@ const CATEGORIES = [
     faqs: [
       { q: "Comment fonctionne la recherche ?", r: "Utilisez les filtres (ville, type, prix, disponibilité) sur la page Recherche. Vous pouvez aussi activer « Hôtes vérifiés uniquement » pour plus de sécurité." },
       { q: "Que signifie « Annonce vérifiée » ?", r: "Notre équipe a contrôlé l'existence du logement, l'identité du propriétaire et la conformité des photos. C'est un gage de sérieux." },
-      { q: "Puis-je visiter le logement avant de m'engager ?", r: "Oui. Utilisez la messagerie pour contacter le propriétaire et organiser une visite. Aucun paiement n'est demandé avant la signature du contrat." },
+      { q: "Puis-je visiter le logement avant de m'engager ?", r: "Oui. Réservez l'un des créneaux de visite proposés par le propriétaire sur la page de l'annonce. Sinon, proposez-lui une date depuis la messagerie après votre demande. Aucun paiement n'est demandé avant la signature du contrat." },
       { q: "Quels sont les types de logements disponibles ?", r: "Chambres, studios, appartements, colivings et logements chez l'habitant (homestay) — partout au Maroc." },
     ],
   },

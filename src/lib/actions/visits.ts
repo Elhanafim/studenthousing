@@ -51,36 +51,52 @@ export async function bookVisitSlot(slotId: string) {
   if (!session?.user) return { error: "Non autorisé." };
   const tenantId = (session.user as any).id as string;
 
+  // Visit slots are offered to students only
+  const user = await prisma.user.findUnique({ where: { id: tenantId }, select: { role: true } });
+  if (user?.role !== "STUDENT") return { error: "Seuls les étudiants peuvent réserver une visite." };
+
   const slot = await prisma.visitSlot.findUnique({
     where: { id: slotId },
-    include: { listing: true, host: true },
+    include: { listing: { select: { title: true, isActive: true } } },
   });
 
+  const now = new Date();
   if (!slot) return { error: "Créneau introuvable." };
-  if (slot.isBooked) return { error: "Ce créneau est déjà réservé." };
+  if (!slot.listing.isActive) return { error: "Cette annonce n'est plus disponible." };
   if (slot.hostId === tenantId) return { error: "Vous ne pouvez pas réserver votre propre créneau." };
-  if (new Date(slot.date) < new Date()) return { error: "Ce créneau est passé." };
+  if (slot.date < now) return { error: "Ce créneau est passé." };
+  if (slot.isBooked) return { error: "Ce créneau est déjà réservé." };
 
-  const updated = await prisma.visitSlot.update({
-    where: { id: slotId },
+  const upcomingVisit = await prisma.visitSlot.findFirst({
+    where: { listingId: slot.listingId, bookedByUserId: tenantId, date: { gte: now } },
+    select: { id: true },
+  });
+  if (upcomingVisit) return { error: "Vous avez déjà une visite prévue pour ce logement." };
+
+  // Claim the slot only while it is still free, so two students cannot book the same one
+  const claimed = await prisma.visitSlot.updateMany({
+    where: { id: slotId, isBooked: false, date: { gte: now } },
     data: { isBooked: true, bookedByUserId: tenantId },
   });
+  if (claimed.count === 0) return { error: "Ce créneau vient d'être réservé. Choisissez-en un autre." };
 
-  // Notify host via in-app message
+  // Notify host via in-app message, with the date in Moroccan time whatever zone the server runs in.
+  const dateStr = slot.date.toLocaleDateString("fr-MA", {
+    weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Casablanca",
+  });
+  const timeStr = slot.date.toLocaleTimeString("fr-MA", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Casablanca" });
   await prisma.message.create({
     data: {
       senderId: tenantId,
       receiverId: slot.hostId,
       listingId: slot.listingId,
-      content: `Bonjour, j'ai réservé le créneau de visite du ${new Date(slot.date).toLocaleDateString("fr-MA", {
-        weekday: "long", day: "numeric", month: "long", year: "numeric",
-      })} à ${new Date(slot.date).toLocaleTimeString("fr-MA", { hour: "2-digit", minute: "2-digit" })} pour votre annonce "${slot.listing.title}".`,
+      content: `Bonjour, j'ai réservé le créneau de visite du ${dateStr} à ${timeStr} pour votre annonce "${slot.listing.title}".`,
     },
   });
 
   revalidatePath(`/listings/${slot.listingId}`);
   revalidatePath("/dashboard/visits");
-  return { success: true, slot: updated };
+  return { success: true };
 }
 
 export async function getListingVisitSlots(listingId: string) {
@@ -90,7 +106,9 @@ export async function getListingVisitSlots(listingId: string) {
       listingId,
       date: { gte: now },
       isBooked: false,
+      listing: { isActive: true },
     },
+    select: { id: true, date: true, durationMinutes: true },
     orderBy: { date: "asc" },
     take: 14,
   });
