@@ -92,7 +92,10 @@ export default function VisitsClient({ isHost, hostedSlots, myListings, visitReq
   const [isPending, startTransition] = useTransition();
   const [addOpen, setAddOpen] = useState(false);
   const [newSlot, setNewSlot] = useState({ listingId: myListings[0]?.id ?? "", date: "", time: "", duration: 30 });
+  // Errors of the add-slot form, shown in the modal
   const [feedback, setFeedback] = useState("");
+  // Outcome of an add or a delete, shown above the slot list once the modal is closed
+  const [notice, setNotice] = useState<{ kind: "success" | "error"; text: string } | null>(null);
 
   const handleAddSlot = () => {
     if (!newSlot.listingId || !newSlot.date || !newSlot.time) {
@@ -103,14 +106,14 @@ export default function VisitsClient({ isHost, hostedSlots, myListings, visitReq
     startTransition(async () => {
       const res = await createVisitSlot({ listingId: newSlot.listingId, date: isoDate, durationMinutes: newSlot.duration });
       if (res.error) setFeedback(res.error);
-      else { setFeedback("Créneau ajouté !"); setAddOpen(false); }
+      else { setFeedback(""); setAddOpen(false); setNotice({ kind: "success", text: "Créneau ajouté !" }); }
     });
   };
 
   const handleDelete = (slotId: string) => {
     startTransition(async () => {
       const res = await deleteVisitSlot(slotId);
-      if (res.error) setFeedback(res.error);
+      setNotice(res.error ? { kind: "error", text: res.error } : null);
     });
   };
 
@@ -152,7 +155,7 @@ export default function VisitsClient({ isHost, hostedSlots, myListings, visitReq
         </div>
         {isHost && myListings.length > 0 && (
           <button
-            onClick={() => setAddOpen(true)}
+            onClick={() => { setFeedback(""); setNotice(null); setAddOpen(true); }}
             className="flex items-center gap-2 px-4 py-2 brand-gradient text-white text-sm font-semibold rounded-xl hover:shadow-md transition-shadow"
           >
             <Plus className="w-4 h-4" /> Ajouter un créneau
@@ -231,6 +234,16 @@ export default function VisitsClient({ isHost, hostedSlots, myListings, visitReq
               </div>
             </div>
           )}
+
+          {notice && (notice.kind === "success" ? (
+            <p role="status" className="mb-6 flex items-center gap-2 rounded-2xl border border-mint/20 bg-mint-50 p-4 text-sm text-mint">
+              <CheckCircle className="h-4 w-4 shrink-0" aria-hidden="true" /> {notice.text}
+            </p>
+          ) : (
+            <p role="alert" className="mb-6 rounded-xl bg-rose-50 px-4 py-3 text-sm text-danger">
+              {notice.text}
+            </p>
+          ))}
 
           {/* Hosted slots */}
           <div className="space-y-3">
