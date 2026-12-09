@@ -76,12 +76,13 @@ export async function POST(request: Request) {
   const apiKey    = process.env.CLOUDINARY_API_KEY;
   const apiSecret = process.env.CLOUDINARY_API_SECRET;
   if (apiKey && apiSecret) {
-    // Cloudinary signature: SHA-1 of the signed params (sorted, "&"-joined) + API secret.
+    // Cloudinary signature: hex digest of the signed params (sorted, "&"-joined) + API secret.
+    // Cloudinary accepts SHA-1 or SHA-256 digests; use SHA-256.
     const timestamp = Math.floor(Date.now() / 1000).toString();
     const toSign = `folder=${folder}&timestamp=${timestamp}&upload_preset=${uploadPreset}`;
     cldForm.append("api_key", apiKey);
     cldForm.append("timestamp", timestamp);
-    cldForm.append("signature", createHash("sha1").update(toSign + apiSecret).digest("hex"));
+    cldForm.append("signature", createHash("sha256").update(toSign + apiSecret).digest("hex"));
   }
 
   let cldRes: Response;
