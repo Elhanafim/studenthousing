@@ -101,28 +101,31 @@ export async function getListingVisitSlots(listingId: string) {
 
 export async function sendVisitRequest(data: {
   listingId: string;
-  hostId: string;
   proposedAt: string; // ISO string
 }) {
   const guard = await requireVerifiedUser();
   if (!guard.ok) return { error: guard.error };
   const tenantId = guard.userId;
 
-  if (tenantId === data.hostId) return { error: "Vous ne pouvez pas vous envoyer une demande." };
-
   const proposedDate = new Date(data.proposedAt);
   if (isNaN(proposedDate.getTime()) || proposedDate < new Date()) {
     return { error: "La date proposée doit être dans le futur." };
   }
 
-  const listing = await prisma.listing.findUnique({ where: { id: data.listingId }, select: { title: true } });
+  // The request goes to the listing's host, never to a user id sent by the client.
+  const listing = await prisma.listing.findUnique({
+    where: { id: data.listingId },
+    select: { title: true, hostId: true },
+  });
   if (!listing) return { error: "Annonce introuvable." };
+  const hostId = listing.hostId;
+  if (tenantId === hostId) return { error: "Vous ne pouvez pas vous envoyer une demande." };
 
   const visitRequest = await prisma.visitRequest.create({
     data: {
       listingId: data.listingId,
       tenantId,
-      hostId: data.hostId,
+      hostId,
       proposedAt: proposedDate,
     },
   });
@@ -135,7 +138,7 @@ export async function sendVisitRequest(data: {
   await prisma.message.create({
     data: {
       senderId: tenantId,
-      receiverId: data.hostId,
+      receiverId: hostId,
       listingId: data.listingId,
       visitRequestId: visitRequest.id,
       content: `📅 Demande de visite pour le ${dateStr} à ${timeStr} — ${listing.title}`,
