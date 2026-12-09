@@ -1,141 +1,185 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import {
-  Search, FileText, MessageSquare, ShieldCheck,
-  Users, Home, BadgeCheck, ArrowRight,
-} from "lucide-react";
+import { BadgeCheck, FileText, Home, MessageSquare, Search, Send, ShieldCheck, Users } from "lucide-react";
+import Faq, { type FaqItem } from "@/components/shared/Faq";
+import { OutlineCloud, PlaneArt, SafeDoorArt } from "@/components/illustrations";
 
 export const metadata: Metadata = {
   title: "Comment ça marche",
-  description: "Découvrez comment Bayt-Talib fonctionne pour trouver ou publier un logement étudiant au Maroc.",
+  description: "Trouver ou publier un logement étudiant au Maroc avec Bayt-Talib : les étapes, de la recherche à la signature du bail.",
 };
 
 const STUDENT_STEPS = [
-  { step: "01", icon: Search,        title: "Recherchez",              desc: "Filtrez par ville, type de logement et budget. Toutes les annonces sont vérifiées." },
-  { step: "02", icon: FileText,       title: "Créez votre dossier",     desc: "Remplissez votre dossier de location une seule fois. Il sera envoyé automatiquement à chaque candidature." },
-  { step: "03", icon: MessageSquare,  title: "Contactez l'hôte",        desc: "Réservez un créneau de visite en ligne, envoyez votre demande et échangez directement avec le propriétaire." },
-  { step: "04", icon: ShieldCheck,    title: "Emménagez sereinement",   desc: "Signez votre bail. Notre équipe reste disponible en cas de problème." },
+  {
+    icon: Search,
+    title: "Recherchez",
+    text: "Filtrez par ville, type de logement, budget et date d'arrivée. Le badge « Vérifié » signale les annonces contrôlées par notre équipe.",
+  },
+  {
+    icon: Send,
+    title: "Envoyez une demande",
+    text: "Indiquez votre date d'arrivée et la durée, présentez-vous en quelques lignes : c'est gratuit et sans engagement.",
+  },
+  {
+    icon: MessageSquare,
+    title: "Échangez et visitez",
+    text: "Réservez un créneau de visite proposé par l'hôte, ou demandez-lui une visite depuis la messagerie. Posez vos questions avant de vous engager.",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Emménagez sereinement",
+    text: "Demande acceptée ? Signez un bail écrit et réglez le loyer directement à l'hôte. Notre équipe reste joignable en cas de souci.",
+  },
 ];
 
 const HOST_STEPS = [
-  { step: "01", icon: Home,           title: "Choisissez votre scénario", desc: "Colocation, sous-location temporaire ou cession de chambre — chaque situation est prise en compte." },
-  { step: "02", icon: FileText,       title: "Publiez votre annonce",     desc: "Remplissez le formulaire, ajoutez des photos et une vidéo. Publication gratuite, sans commission." },
-  { step: "03", icon: BadgeCheck,     title: "Validation de l'équipe",    desc: "Notre équipe vérifie votre annonce sous 24h pour garantir la sécurité de la plateforme." },
-  { step: "04", icon: Users,          title: "Accueillez un étudiant",    desc: "Gérez les demandes, organisez les visites et choisissez votre locataire en toute confiance." },
+  {
+    icon: Home,
+    title: "Choisissez votre formule",
+    text: "Location classique, colocation, sous-location ou cession de chambre : chaque situation a sa place.",
+  },
+  {
+    icon: FileText,
+    title: "Publiez votre annonce",
+    text: "Ajoutez photos, vidéo, prix et règles de la maison. C'est gratuit et sans commission.",
+  },
+  {
+    icon: BadgeCheck,
+    title: "Obtenez le badge « Vérifié »",
+    text: "Votre annonce est visible tout de suite ; notre équipe la vérifie sous 24 à 48 h.",
+  },
+  {
+    icon: Users,
+    title: "Choisissez votre locataire",
+    text: "Lisez les demandes, organisez les visites et acceptez celle qui vous convient.",
+  },
 ];
+
+const FAQ: FaqItem[] = [
+  {
+    q: "Est-ce vraiment gratuit ?",
+    a: "Oui. Aucun frais d'inscription, aucune commission et aucun abonnement : Bayt-Talib est gratuit pour les étudiants comme pour les hôtes.",
+  },
+  {
+    q: "Comment les annonces sont-elles vérifiées ?",
+    a: "Notre équipe examine chaque annonce (identité de l'hôte, adresse, photos et informations) et attribue le badge « Vérifié » aux annonces validées. Dans la recherche, le filtre « Hôtes vérifiés uniquement » masque les autres.",
+  },
+  {
+    q: "Comment organiser une visite ?",
+    a: "Sur la page de l'annonce, choisissez un créneau proposé par l'hôte et réservez-le : la visite apparaît dans « Mes visites », avec un fichier .ics pour votre calendrier. Si l'hôte n'en propose pas, envoyez-lui une demande de visite depuis la messagerie, avec la date et l'heure qui vous conviennent.",
+  },
+  {
+    q: "Puis-je publier une annonce si je suis moi-même locataire ?",
+    a: (
+      <>
+        Oui, avec l&apos;accord écrit de votre propriétaire. Les conditions sont détaillées dans la{" "}
+        <Link href="/legal/charte-hotes" className="link-underline text-ink">
+          charte des hôtes
+        </Link>
+        .
+      </>
+    ),
+  },
+  {
+    q: "Bayt-Talib gère-t-il les paiements ?",
+    a: "Non. Le loyer et la caution se règlent directement entre l'étudiant et l'hôte, après la signature d'un bail écrit.",
+  },
+];
+
+function Steps({ steps }: { steps: typeof STUDENT_STEPS }) {
+  return (
+    <ol className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+      {steps.map(({ icon: Icon, title, text }, i) => (
+        <li key={title} className="card-outline relative p-7">
+          <span className="font-display text-[40px] font-light leading-none text-majorelle">{String(i + 1).padStart(2, "0")}</span>
+          <span className="icon-disc absolute right-6 top-6">
+            <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+          </span>
+          <h3 className="mt-6 text-lg font-medium">{title}</h3>
+          <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">{text}</p>
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 export default function HowItWorksPage() {
   return (
-    <div className="min-h-screen bg-surface">
-      {/* Hero */}
-      <section className="bg-white border-b border-gray-100 py-16 text-center">
-        <div className="max-w-2xl mx-auto px-4">
-          <h1 className="text-3xl md:text-4xl font-semibold text-gray-900 mb-3">Comment ça marche ?</h1>
-          <p className="text-gray-600 leading-relaxed">
-            Bayt-Talib est conçu pour être simple, rapide et sécurisé — que vous cherchiez un logement
-            ou que vous souhaitiez en partager un.
+    <>
+      {/* ── Hero ───────────────────────────────────────────── */}
+      <section className="relative overflow-hidden bg-chaouen">
+        <div className="container-page relative z-10 py-16 text-center md:py-24">
+          <h1 className="display-1 mx-auto max-w-[720px]">Comment ça marche</h1>
+          <p className="mx-auto mt-6 max-w-xl text-[17px] leading-relaxed text-ink-soft">
+            Que vous cherchiez un logement ou que vous en proposiez un, tout se fait en ligne, simplement et sans commission.
+          </p>
+          <nav aria-label="Choisir un parcours" className="mt-10 flex flex-wrap justify-center gap-3">
+            <a href="#etudiants" className="btn btn-dark btn-lg">
+              Je cherche un logement
+            </a>
+            <a href="#hotes" className="btn btn-outline btn-lg bg-white">
+              Je propose un logement
+            </a>
+          </nav>
+        </div>
+        <OutlineCloud className="pointer-events-none absolute left-[8%] top-16 hidden w-24 md:block" />
+        <OutlineCloud className="pointer-events-none absolute bottom-10 right-[10%] hidden w-16 lg:block" />
+      </section>
+
+      {/* ── Students ───────────────────────────────────────── */}
+      <section id="etudiants" className="scroll-mt-20 py-20 md:py-24">
+        <div className="container-page">
+          <div className="mb-12 flex flex-col items-center gap-6 text-center md:flex-row md:justify-between md:text-left">
+            <div>
+              <p className="eyebrow mb-3">Pour les étudiants</p>
+              <h2 className="display-2 max-w-[560px]">Trouvez votre logement en quatre étapes</h2>
+            </div>
+            <PlaneArt className="h-24 w-auto shrink-0" />
+          </div>
+          <Steps steps={STUDENT_STEPS} />
+          <div className="mt-12 text-center">
+            <Link href="/search" className="btn btn-primary btn-lg">
+              Chercher un logement
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Hosts ──────────────────────────────────────────── */}
+      <section id="hotes" className="scroll-mt-20 bg-sand py-20 md:py-24">
+        <div className="container-page">
+          <div className="mb-12 flex flex-col items-center gap-6 text-center md:flex-row md:justify-between md:text-left">
+            <div>
+              <p className="eyebrow mb-3">Pour les hôtes</p>
+              <h2 className="display-2 max-w-[560px]">Publiez votre logement gratuitement</h2>
+            </div>
+            <SafeDoorArt className="h-24 w-auto shrink-0" />
+          </div>
+          <Steps steps={HOST_STEPS} />
+          <div className="mt-12 flex flex-wrap justify-center gap-3">
+            <Link href="/publish" className="btn btn-primary btn-lg">
+              Publier une annonce
+            </Link>
+            <Link href="/hosts" className="btn btn-outline btn-lg bg-white">
+              Espace propriétaires
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* ── FAQ ───────────────────────────────────────────── */}
+      <section className="bg-rose-50 py-20 md:py-24">
+        <div className="mx-auto max-w-[800px] px-5">
+          <h2 className="display-3 mb-10 text-center">Questions fréquentes</h2>
+          <Faq items={FAQ} />
+          <p className="mt-8 text-center">
+            Une autre question ?{" "}
+            <Link href="/help" className="link-underline">
+              Voir le centre d&apos;aide
+            </Link>
           </p>
         </div>
       </section>
-
-      {/* Student flow */}
-      <section className="py-16">
-        <div className="max-w-4xl mx-auto px-4">
-          <div className="flex items-center gap-3 mb-10">
-            <div className="w-10 h-10 brand-gradient rounded-xl flex items-center justify-center">
-              <Search className="w-5 h-5 text-white" aria-hidden="true" />
-            </div>
-            <div>
-              <h2 className="text-xl font-semibold text-gray-900">Pour les étudiants chercheurs</h2>
-              <p className="text-gray-500 text-sm">Trouvez le logement idéal en 4 étapes</p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            {STUDENT_STEPS.map(({ step, icon: Icon, title, desc }) => (
-              <div key={step} className="bg-white rounded-2xl ring-1 ring-gray-200 p-6 flex gap-4">
-                <div className="w-10 h-10 brand-gradient rounded-xl flex items-center justify-center text-white shrink-0">
-                  <Icon className="w-5 h-5" aria-hidden="true" />
-                </div>
-                <div>
-                  <div className="text-[10px] font-bold text-brand-600 uppercase tracking-widest mb-1">{step}</div>
-                  <h3 className="font-semibold text-gray-900 mb-1.5">{title}</h3>
-                  <p className="text-sm text-gray-600 leading-relaxed">{desc}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-8 text-center">
-            <Link href="/search" className="inline-flex items-center gap-2 px-6 py-3 brand-gradient text-white text-sm font-semibold rounded-xl hover:shadow-md transition-shadow">
-              Chercher un logement <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* Divider */}
-      <div className="border-t border-gray-100" />
-
-      {/* Host flow */}
-      <section className="py-16">
-        <div className="max-w-4xl mx-auto px-4">
-          <div className="flex items-center gap-3 mb-10">
-            <div className="w-10 h-10 bg-accent-600 rounded-xl flex items-center justify-center">
-              <Home className="w-5 h-5 text-white" aria-hidden="true" />
-            </div>
-            <div>
-              <h2 className="text-xl font-semibold text-gray-900">Pour les étudiants-hôtes</h2>
-              <p className="text-gray-500 text-sm">Publiez votre logement gratuitement en 4 étapes</p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            {HOST_STEPS.map(({ step, icon: Icon, title, desc }) => (
-              <div key={step} className="bg-white rounded-2xl ring-1 ring-gray-200 p-6 flex gap-4">
-                <div className="w-10 h-10 bg-accent-600 rounded-xl flex items-center justify-center text-white shrink-0">
-                  <Icon className="w-5 h-5" aria-hidden="true" />
-                </div>
-                <div>
-                  <div className="text-[10px] font-bold text-accent-600 uppercase tracking-widest mb-1">{step}</div>
-                  <h3 className="font-semibold text-gray-900 mb-1.5">{title}</h3>
-                  <p className="text-sm text-gray-600 leading-relaxed">{desc}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-8 text-center">
-            <Link href="/publish" className="inline-flex items-center gap-2 px-6 py-3 bg-accent-600 hover:bg-accent-700 text-white text-sm font-semibold rounded-xl transition-colors hover:shadow-md">
-              Publier une annonce <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* FAQ */}
-      <section className="py-16 border-t border-gray-100 bg-white">
-        <div className="max-w-3xl mx-auto px-4">
-          <h2 className="text-2xl font-semibold text-gray-900 mb-8 text-center">Questions fréquentes</h2>
-          <div className="space-y-4">
-            {[
-              { q: "Est-ce vraiment gratuit ?", a: "Oui, totalement. Aucun frais d'inscription, aucune commission sur les transactions, aucun abonnement. Bayt-Talib est 100% gratuit pour les étudiants et les hôtes." },
-              { q: "Comment les annonces sont-elles vérifiées ?", a: "Notre équipe vérifie chaque annonce manuellement avant publication. Nous contactons l'hôte pour confirmer l'adresse, les photos et les informations fournies." },
-              { q: "Puis-je publier une annonce si je suis locataire ?", a: "Oui, à condition d'avoir l'accord écrit de votre propriétaire. Consultez notre charte des hôtes pour les conditions détaillées." },
-              { q: "Comment réserver une visite ?", a: "Depuis la page de l'annonce, choisissez un créneau proposé par l'hôte et réservez-le directement. La visite apparaît dans « Mes visites », avec un fichier .ics pour l'ajouter à votre calendrier." },
-              { q: "Bayt-Talib gère-t-il les paiements ?", a: "Non. Les transactions financières se font directement entre le locataire et l'hôte. Nous facilitons la mise en relation mais ne gérons aucun paiement." },
-            ].map(({ q, a }) => (
-              <details key={q} className="group bg-surface rounded-xl ring-1 ring-gray-200 p-5">
-                <summary className="font-semibold text-gray-900 text-sm cursor-pointer list-none flex items-center justify-between">
-                  {q}
-                  <span className="w-5 h-5 text-gray-400 group-open:rotate-45 transition-transform shrink-0 text-lg leading-none">+</span>
-                </summary>
-                <p className="mt-3 text-sm text-gray-600 leading-relaxed">{a}</p>
-              </details>
-            ))}
-          </div>
-        </div>
-      </section>
-    </div>
+    </>
   );
 }

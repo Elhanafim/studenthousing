@@ -9,9 +9,8 @@ export const metadata: Metadata = { title: "Mes visites" };
 
 export default async function VisitsPage() {
   const session = await auth();
-  if (!session?.user) redirect("/auth/signin");
-
-  const userId = (session.user as any).id as string;
+  const userId = (session?.user as { id?: string } | undefined)?.id;
+  if (!userId) redirect("/auth/signin");
 
   const dbUser = await prisma.user.findUnique({ where: { id: userId }, select: { role: true } });
   const isHost = dbUser?.role === "HOST";

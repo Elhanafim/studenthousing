@@ -1,40 +1,82 @@
 @import "tailwindcss";
 
 /* ─────────────────────────────────────────────────────────────────────────
-   Design tokens — consumed by Tailwind v4 utility generation
+   Bayt-Talib design system
+   Layout language measured on spotahome.com (Poppins Light/Medium body,
+   light display headings, 24px cards, 12px buttons, pill chips, pastel
+   section washes) — re-coloured with a Moroccan palette:
+     Majorelle blue · Chefchaouen wash · M'Gouna rose · medina sand ·
+     terracotta CTA (AA contrast with white text).
    ───────────────────────────────────────────────────────────────────────── */
 @theme {
-  /* Brand — deep terracotta (Moroccan medina walls) */
-  --color-brand:        #B5451B;
-  --color-brand-50:     #FFF4EF;
-  --color-brand-100:    #FDDDD3;
-  --color-brand-200:    #FBBA9E;
-  --color-brand-500:    #D15F30;
-  --color-brand-600:    #B5451B;
-  --color-brand-700:    #8E3414;
+  /* Ink & lines */
+  --color-ink:        #0D0D0D;
+  --color-ink-soft:   #676767;
+  --color-line:       #C7C7C7;
+  --color-line-soft:  #EBEBEB;
+  --color-cloud:      #F7F7F7;
 
-  /* Accent — warm saffron gold (Moroccan spice market) */
-  --color-accent:       #C47F17;
-  --color-accent-50:    #FFFBEB;
-  --color-accent-100:   #FEF0C4;
-  --color-accent-600:   #C47F17;
-  --color-accent-700:   #92580F;
+  /* Moroccan palette */
+  --color-majorelle:      #1E2A9C;
+  --color-majorelle-50:   #EEF0FB;
+  --color-majorelle-100:  #DCE1F7;
+  --color-majorelle-700:  #161F78;
+  --color-chaouen:        #E3EEFB;   /* Chefchaouen blue wash */
+  --color-chaouen-200:    #C8DCF5;
+  --color-rose:           #FBD3E6;   /* Kelâat M'Gouna rose */
+  --color-rose-50:        #FFEEF6;
+  --color-rose-300:       #F5A9CB;
+  --color-sand:           #F4EFEA;   /* medina sand */
+  --color-sand-200:       #E8DED3;
+  --color-terracotta:     #CF4419;   /* primary CTA */
+  --color-terracotta-50:  #FFF2EC;
+  --color-terracotta-700: #A8360F;
+  --color-saffron:        #F2A93B;
+  --color-mint:           #147A45;   /* mint-tea green: success (AA on mint-50) */
+  --color-mint-50:        #E9F6EE;
 
-  /* Neutrals */
-  --color-primary:      #1C1208;   /* warm near-black */
-  --color-secondary:    #3D2B1A;   /* warm dark brown */
-  --color-muted:        #6B5744;   /* warm mid-brown */
-  --color-surface:      #FAF8F5;   /* warm parchment */
-  --color-background:   #ffffff;
-  --color-foreground:   #1C1208;
+  /* Legacy names kept so every existing page follows the new palette */
+  --color-brand:        #CF4419;
+  --color-brand-50:     #FFF2EC;
+  --color-brand-100:    #FFE0D2;
+  --color-brand-200:    #FFC0A6;
+  --color-brand-400:    #EA7A51;
+  --color-brand-500:    #E0582B;
+  --color-brand-600:    #CF4419;
+  --color-brand-700:    #A8360F;
 
-  /* States */
-  --color-danger:       #DC2626;
-  --color-warning:      #B45309;
+  --color-accent:       #1E2A9C;
+  --color-accent-50:    #EEF0FB;
+  --color-accent-100:   #DCE1F7;
+  --color-accent-600:   #1E2A9C;
+  --color-accent-700:   #161F78;
 
-  /* Font */
-  --font-sans:    var(--font-inter);
-  --font-display: var(--font-playfair);
+  --color-primary:      #0D0D0D;
+  --color-secondary:    #333333;
+  --color-muted:        #676767;
+  --color-surface:      #F7F7F7;
+  --color-background:   #FFFFFF;
+  --color-foreground:   #0D0D0D;
+
+  --color-danger:       #D32011;
+  --color-warning:      #AC4F08;
+
+  /* Type: Poppins for text, Lexend (light) for display, Reem Kufi for Arabic */
+  --font-sans:    var(--font-poppins), system-ui, sans-serif;
+  --font-display: var(--font-lexend), var(--font-poppins), system-ui, sans-serif;
+  --font-arabic:  var(--font-reem-kufi), "Noto Kufi Arabic", sans-serif;
+
+  /* The reference only uses Light (300) and Medium (500) */
+  --font-weight-semibold:  500;
+  --font-weight-bold:      500;
+  --font-weight-extrabold: 500;
+  --font-weight-black:     500;
+
+  /* Radii & shadows (measured) */
+  --radius-card: 24px;
+  --shadow-card: 0 8px 24px rgba(149, 157, 165, 0.2);
+  --shadow-soft: 0 4px 16px -10px rgba(10, 7, 119, 0.16);
+  --shadow-pill: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
 
 /* ─── Base ──────────────────────────────────────────────────────────────── */
@@ -43,69 +85,249 @@ html {
 }
 
 body {
-  color: var(--color-foreground);
+  color: var(--color-ink);
   background: var(--color-background);
-  font-family: var(--font-sans), system-ui, sans-serif;
+  font-family: var(--font-sans);
+  font-weight: 300;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   font-size: 16px;
-  line-height: 1.7;
+  line-height: 1.5;
 }
 
-/* ─── Focus rings (accessibility) ──────────────────────────────────────── */
+strong, b { font-weight: 500; }
+
 :focus-visible {
-  outline: 2px solid #B5451B;
+  outline: 2px solid var(--color-majorelle);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: 6px;
 }
 
-/* ─── Custom utilities ──────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ─── Components ────────────────────────────────────────────────────────── */
+@layer components {
+  .container-page {
+    width: 100%;
+    max-width: 1200px;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
+  @media (min-width: 1024px) {
+    .container-page { padding-inline: 2rem; }
+  }
+
+  /* Headings */
+  .display-1 {
+    font-family: var(--font-display);
+    font-weight: 300;
+    font-size: clamp(2.25rem, 1.4rem + 3.2vw, 3.5rem);
+    line-height: 1.18;
+    letter-spacing: -0.01em;
+  }
+  .display-2 {
+    font-family: var(--font-display);
+    font-weight: 300;
+    font-size: clamp(1.75rem, 1.3rem + 1.7vw, 2.5rem);
+    line-height: 1.2;
+    letter-spacing: -0.005em;
+  }
+  .display-3 {
+    font-family: var(--font-display);
+    font-weight: 300;
+    font-size: clamp(1.5rem, 1.25rem + 0.9vw, 2.125rem);
+    line-height: 1.24;
+  }
+  .eyebrow {
+    font-size: 0.75rem;
+    line-height: 1.5;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-ink-soft);
+  }
+
+  /* Buttons — 12px radius, 14px Medium (measured) */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 12px;
+    padding: 0.75rem 1.25rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+    transition: background-color 150ms, border-color 150ms, color 150ms, box-shadow 150ms;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn-primary { background: var(--color-terracotta); color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: var(--color-terracotta-700); }
+  .btn-outline { border: 1px solid var(--color-ink-soft); color: var(--color-ink); background: #fff; }
+  .btn-outline:hover:not(:disabled) { border-color: var(--color-ink); background: var(--color-cloud); }
+  .btn-dark { background: var(--color-ink); color: #fff; }
+  .btn-dark:hover:not(:disabled) { background: #2b2b2b; }
+  .btn-lg { padding: 1rem 1.5rem; font-size: 1rem; border-radius: 12px; }
+
+  /* Pills / chips — 100px radius */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    border-radius: 9999px;
+    border: 1px solid var(--color-line);
+    background: #fff;
+    padding: 0.375rem 0.875rem;
+    font-size: 0.875rem;
+    font-weight: 400;
+    color: var(--color-ink);
+    transition: border-color 150ms, background-color 150ms;
+    white-space: nowrap;
+  }
+  a.chip:hover, button.chip:hover { border-color: var(--color-ink); }
+  .chip-active { border-color: var(--color-ink); background: var(--color-ink); color: #fff; }
+  .chip-active:hover { background: #2b2b2b; }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    border-radius: 9999px;
+    padding: 0.25rem 0.625rem;
+    font-size: 0.75rem;
+    line-height: 1.125rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .tag-rose { background: var(--color-rose); color: var(--color-ink); }
+  .tag-sky { background: var(--color-chaouen); color: var(--color-majorelle); }
+  .tag-white { background: #fff; color: var(--color-ink); box-shadow: var(--shadow-pill); }
+  .tag-cloud { background: var(--color-cloud); color: var(--color-ink); border: 1px solid var(--color-line-soft); }
+  .tag-mint { background: var(--color-mint-50); color: var(--color-mint); }
+
+  /* Cards — 24px radius */
+  .card-outline { background: #fff; border: 1px solid var(--color-line); border-radius: var(--radius-card); }
+  .card-raised { background: #fff; border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
+  .card-soft { background: #fff; border-radius: 16px; box-shadow: var(--shadow-soft); }
+
+  /* Form fields */
+  .field {
+    width: 100%;
+    border-radius: 12px;
+    border: 1px solid var(--color-line);
+    background: #fff;
+    padding: 0.75rem 1rem;
+    font-size: 0.9375rem;
+    color: var(--color-ink);
+    transition: border-color 150ms, box-shadow 150ms;
+  }
+  .field::placeholder { color: #8a8a8a; }
+  .field:focus { outline: none; border-color: var(--color-ink); box-shadow: 0 0 0 3px var(--color-chaouen); }
+  .field-label {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-ink-soft);
+    margin-bottom: 0.375rem;
+  }
+
+  .link-underline {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    text-decoration-thickness: 1px;
+    font-weight: 400;
+  }
+  .link-underline:hover { text-decoration-thickness: 2px; }
+
+  /* Icon disc used in guarantee lists */
+  .icon-disc {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 9999px;
+    background: var(--color-rose);
+    color: var(--color-majorelle);
+    flex-shrink: 0;
+  }
+
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+}
+
+/* ─── Legacy utilities, re-pointed at the new system ───────────────────── */
 .glass {
-  @apply bg-white/80 backdrop-blur-lg border border-white/30;
+  background: #fff;
+  border: 1px solid var(--color-line-soft);
+  box-shadow: var(--shadow-card);
 }
 
-.font-display {
-  font-family: var(--font-display), Georgia, serif;
-}
-
-/* Brand gradient — terracotta (primary CTAs) */
-.brand-gradient {
-  background: linear-gradient(135deg, #C4541F 0%, #8E3414 100%);
-}
-
-/* Clay gradient — alias */
+/* Flat CTA (the reference uses no gradients) */
+.brand-gradient,
 .clay-gradient {
-  background: linear-gradient(135deg, #C4541F 0%, #8E3414 100%);
+  background: var(--color-terracotta);
 }
-
-/* Dark premium gradient — warm charcoal */
-.premium-gradient {
-  background: linear-gradient(135deg, #1C1208 0%, #2D1F0F 100%);
+.brand-gradient:hover,
+.clay-gradient:hover {
+  background: var(--color-terracotta-700);
 }
+.premium-gradient { background: var(--color-ink); }
+.success-gradient { background: var(--color-mint); }
 
-/* Success gradient — warm teal */
-.success-gradient {
-  background: linear-gradient(135deg, #0D7377 0%, #085457 100%);
-}
-
-/* Hero overlay — lets the photo breathe */
 .hero-overlay {
-  background: linear-gradient(
-    to bottom,
-    rgba(28, 18, 8, 0.52) 0%,
-    rgba(28, 18, 8, 0.30) 45%,
-    rgba(28, 18, 8, 0.60) 100%
-  );
+  background: linear-gradient(to bottom, rgba(13, 13, 13, 0.45), rgba(13, 13, 13, 0.2) 45%, rgba(13, 13, 13, 0.55));
 }
 
-/* ─── Skeleton animation ────────────────────────────────────────────────── */
+/* ─── Skeleton ──────────────────────────────────────────────────────────── */
 @keyframes shimmer {
   0%   { background-position: -200% 0; }
   100% { background-position:  200% 0; }
 }
 .skeleton {
-  background: linear-gradient(90deg, #f5f0eb 25%, #ede5dc 50%, #f5f0eb 75%);
+  background: linear-gradient(90deg, #f2f2f2 25%, #e9e9e9 50%, #f2f2f2 75%);
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
-  border-radius: 8px;
+  border-radius: 12px;
 }
+
+/* ─── Leaflet price markers (search map) ───────────────────────────────── */
+.map-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  background: #fff;
+  color: var(--color-ink);
+  border: 1px solid var(--color-line);
+  border-radius: 9999px;
+  padding: 3px 10px;
+  font: 500 13px/18px var(--font-sans);
+  box-shadow: var(--shadow-pill);
+  cursor: pointer;
+  transition: background-color 120ms, color 120ms;
+}
+.map-pill:hover, .map-pill.is-active {
+  background: var(--color-majorelle);
+  border-color: var(--color-majorelle);
+  color: #fff;
+}
+.map-pill.is-city {
+  background: var(--color-rose);
+  border-color: var(--color-rose-300);
+}
+.leaflet-container { font-family: var(--font-sans); background: #eef2f6; }
+.leaflet-tile-pane { filter: saturate(0.55) brightness(1.04); }

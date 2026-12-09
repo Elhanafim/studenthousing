@@ -1,176 +1,156 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import {
-  ShieldCheck,
-  FileText,
-  Eye,
-  Lock,
-  CheckCircle,
-  Users,
-  Star,
-  AlertCircle,
-  MessageSquare,
-} from "lucide-react";
+import { AlertCircle, BadgeCheck, Check, Eye, Lock, MessageSquare, ScrollText, Send } from "lucide-react";
+import { SafeDoorArt } from "@/components/illustrations";
+import { SUPPORT } from "@/lib/site";
 
-export const metadata = { title: "Nos garanties | Bayt-Talib" };
+export const metadata: Metadata = {
+  title: "La garantie Bayt-Talib",
+  description: "Annonces vérifiées, demandes sans engagement, échanges protégés : ce que Bayt-Talib fait pour votre sécurité.",
+};
+
+const COMMITMENTS = [
+  { value: "0 MAD", label: "De commission, jamais" },
+  { value: "24 à 48 h", label: "Pour vérifier une annonce" },
+  { value: "6 j / 7", label: `Support ${SUPPORT.time}` },
+];
 
 const PILLARS = [
   {
-    icon: <ShieldCheck className="w-8 h-8" />,
-    color: "bg-green-500",
-    lightColor: "bg-green-50 border-green-100",
-    title: "Annonces vérifiées",
-    subtitle: "Chaque logement est contrôlé avant publication.",
+    icon: BadgeCheck,
+    title: "Des annonces vérifiées",
+    text: "Notre équipe contrôle les annonces ; le badge « Vérifié » signale celles qui sont validées.",
     points: [
-      "Vérification manuelle par notre équipe sous 48h",
-      "Contrôle de l'identité du propriétaire",
-      "Validation de la conformité des photos",
-      "Badge « Vérifié » visible sur l'annonce",
-      "Signalement possible à tout moment",
+      "Examen de chaque annonce sous 24 à 48 h",
+      "Contrôle de l'identité de l'hôte",
+      "Vérification de l'adresse et des photos",
+      "Badge « Vérifié » affiché sur l'annonce",
+      "Signalement possible à tout moment auprès du support",
     ],
   },
   {
-    icon: <FileText className="w-8 h-8" />,
-    color: "bg-blue-500",
-    lightColor: "bg-blue-50 border-blue-100",
-    title: "Dossier numérique sécurisé",
-    subtitle: "Vos documents restent sous votre contrôle.",
+    icon: Send,
+    title: "Des demandes sans engagement",
+    text: "Vous gardez la main à chaque étape.",
     points: [
-      "Dossier constitué une fois, réutilisé partout",
-      "Partagé uniquement avec votre accord explicite",
-      "Documents jamais stockés en clair",
-      "Suppression possible à tout moment",
-      "Conformité RGPD et protection des données",
+      "Demande gratuite, sans paiement ni engagement",
+      "Visible uniquement par l'hôte du logement",
+      "Statut de chaque demande suivi depuis votre espace",
+      "Réponse de l'hôte envoyée dans votre messagerie",
     ],
   },
   {
-    icon: <MessageSquare className="w-8 h-8" />,
-    color: "bg-accent",
-    lightColor: "bg-orange-50 border-orange-100",
-    title: "Communication sécurisée",
-    subtitle: "Vos coordonnées restent confidentielles.",
+    icon: MessageSquare,
+    title: "Des échanges protégés",
+    text: "Vos coordonnées restent privées.",
     points: [
-      "Messagerie interne — aucune adresse email révélée",
+      "Messagerie intégrée : votre email et votre numéro ne sont pas affichés",
       "Historique des échanges conservé",
-      "Blocage et signalement en un clic",
-      "Aucun paiement avant signature de contrat",
-      "Assistance en cas de litige",
+      "Aucun paiement sur la plateforme, rien à verser avant le bail",
+      "Médiation de notre équipe en cas de litige",
     ],
   },
-];
-
-const STATS = [
-  { value: "< 48h", label: "Délai de vérification des annonces" },
-  { value: "100%", label: "Annonces contrôlées manuellement" },
-  { value: "0 MAD", label: "Aucune commission ni frais cachés" },
-  { value: "6j/7", label: "Support disponible 9h–19h" },
 ];
 
 const TIPS = [
-  { icon: <Eye className="w-5 h-5" />, tip: "Visitez toujours le logement avant de signer quoi que ce soit." },
-  { icon: <Lock className="w-5 h-5" />, tip: "Ne versez jamais d'argent en dehors de la plateforme." },
-  { icon: <AlertCircle className="w-5 h-5" />, tip: "Un prix anormalement bas doit vous mettre en alerte." },
-  { icon: <Users className="w-5 h-5" />, tip: "Préférez les propriétaires avec un badge de vérification et des avis." },
-  { icon: <FileText className="w-5 h-5" />, tip: "Exigez toujours un contrat de bail écrit avant d'emménager." },
-  { icon: <Star className="w-5 h-5" />, tip: "Laissez un avis après votre expérience pour aider les futurs étudiants." },
+  { icon: Eye, tip: "Visitez toujours le logement avant de signer quoi que ce soit." },
+  { icon: Lock, tip: "Ne versez jamais d'argent avant d'avoir signé un bail écrit." },
+  { icon: AlertCircle, tip: "Un prix anormalement bas doit vous mettre en alerte." },
+  { icon: BadgeCheck, tip: "Privilégiez les annonces et les hôtes vérifiés." },
+  { icon: MessageSquare, tip: "Gardez vos échanges dans la messagerie Bayt-Talib : ils restent consultables en cas de litige." },
+  { icon: ScrollText, tip: "Relisez le bail : loyer, caution, durée et charges doivent y figurer." },
 ];
 
 export default function GuaranteesPage() {
   return (
-    <div className="min-h-screen bg-[#FAFBFE]">
-
-      {/* Hero */}
-      <section className="bg-primary py-20 text-center relative overflow-hidden">
-        <div className="absolute inset-0 opacity-10">
-          <div className="w-96 h-96 bg-accent rounded-full absolute -top-20 -right-20 blur-3xl" />
-        </div>
-        <div className="relative max-w-3xl mx-auto px-4">
-          <div className="w-16 h-16 bg-green-500 rounded-[1.5rem] flex items-center justify-center text-white mx-auto mb-6 shadow-xl">
-            <ShieldCheck className="w-8 h-8" />
-          </div>
-          <h1 className="text-5xl font-black text-white mb-5 leading-tight">
-            Votre sécurité,<br /><span className="text-accent">notre priorité</span>
-          </h1>
-          <p className="text-white/70 font-light text-lg max-w-xl mx-auto">
-            Bayt-Talib s&apos;engage à offrir un environnement sûr et fiable pour les étudiants et les propriétaires marocains.
+    <>
+      {/* ── Hero ───────────────────────────────────────────── */}
+      <section className="bg-chaouen">
+        <div className="container-page py-16 text-center md:py-24">
+          <SafeDoorArt className="mx-auto mb-8 h-28 w-auto" />
+          <p className="eyebrow mb-4">La garantie Bayt-Talib</p>
+          <h1 className="display-1 mx-auto max-w-[720px]">Votre sécurité, notre priorité</h1>
+          <p className="mx-auto mt-6 max-w-xl text-[17px] leading-relaxed text-ink-soft">
+            Des annonces contrôlées, des demandes sans engagement et une équipe à vos côtés, gratuitement, pour les étudiants
+            comme pour les hôtes.
           </p>
         </div>
       </section>
 
-      {/* Stats strip */}
-      <section className="bg-white border-b border-gray-100">
-        <div className="max-w-5xl mx-auto px-4 py-10 grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
-          {STATS.map((s) => (
-            <div key={s.label}>
-              <div className="text-3xl font-black text-accent mb-1">{s.value}</div>
-              <div className="text-xs text-gray-400 font-medium uppercase tracking-wider">{s.label}</div>
+      {/* ── Commitments ────────────────────────────────────── */}
+      <section className="bg-cloud py-10" aria-label="Nos engagements">
+        <div className="container-page grid gap-4 sm:grid-cols-3 sm:gap-6">
+          {COMMITMENTS.map((c) => (
+            <div key={c.label} className="rounded-3xl bg-white px-6 py-5 text-center">
+              <p className="font-display text-[34px] font-light leading-tight">{c.value}</p>
+              <p className="text-sm uppercase tracking-[0.02em]">{c.label}</p>
             </div>
           ))}
         </div>
       </section>
 
-      {/* Three pillars */}
-      <section className="max-w-6xl mx-auto px-4 py-20">
-        <div className="text-center mb-14">
-          <h2 className="text-4xl font-black text-primary mb-4">Nos trois piliers de confiance</h2>
-          <p className="text-gray-400 font-light text-lg max-w-xl mx-auto">
-            Chaque étape de votre expérience est pensée pour protéger les deux parties.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {PILLARS.map((p) => (
-            <div key={p.title} className={`rounded-[2rem] border p-8 ${p.lightColor}`}>
-              <div className={`w-14 h-14 ${p.color} rounded-2xl flex items-center justify-center text-white mb-6 shadow-lg`}>
-                {p.icon}
-              </div>
-              <h3 className="text-xl font-black text-primary mb-2">{p.title}</h3>
-              <p className="text-gray-500 font-light text-sm mb-6">{p.subtitle}</p>
-              <ul className="space-y-3">
-                {p.points.map((point) => (
-                  <li key={point} className="flex items-start gap-3">
-                    <CheckCircle className="w-4 h-4 text-green-500 shrink-0 mt-0.5" />
-                    <span className="text-sm text-gray-600 font-medium">{point}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Tips */}
-      <section className="bg-white border-y border-gray-100 py-20">
-        <div className="max-w-5xl mx-auto px-4">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl font-black text-primary mb-3">Nos conseils de sécurité</h2>
-            <p className="text-gray-400 font-light">Quelques réflexes simples pour vous protéger.</p>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {TIPS.map(({ icon, tip }) => (
-              <div key={tip} className="flex items-start gap-4 bg-gray-50 rounded-[1.5rem] p-6">
-                <div className="w-10 h-10 bg-accent/10 rounded-xl flex items-center justify-center text-accent shrink-0">{icon}</div>
-                <p className="text-sm text-gray-600 font-medium leading-relaxed">{tip}</p>
+      {/* ── Pillars ────────────────────────────────────────── */}
+      <section className="py-20 md:py-24">
+        <div className="container-page">
+          <h2 className="display-2 mb-4 text-center">Trois engagements, à chaque étape</h2>
+          <p className="mx-auto mb-12 max-w-xl text-center text-ink-soft">Pensés pour protéger les étudiants comme les hôtes.</p>
+          <div className="grid gap-6 lg:grid-cols-3">
+            {PILLARS.map(({ icon: Icon, title, text, points }) => (
+              <div key={title} className="card-outline p-8">
+                <span className="icon-disc">
+                  <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+                </span>
+                <h3 className="display-3 mt-6">{title}</h3>
+                <p className="mt-2 text-[15px] text-ink-soft">{text}</p>
+                <ul className="mt-6 space-y-3">
+                  {points.map((point) => (
+                    <li key={point} className="flex items-start gap-3 text-[15px]">
+                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-mint-50 text-mint">
+                        <Check className="h-3 w-3" aria-hidden="true" />
+                      </span>
+                      {point}
+                    </li>
+                  ))}
+                </ul>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* CTA */}
-      <section className="max-w-4xl mx-auto px-4 py-20 text-center">
-        <h2 className="text-3xl font-black text-primary mb-4">Prêt à trouver votre logement en toute confiance ?</h2>
-        <p className="text-gray-400 font-light mb-8 max-w-lg mx-auto">
-          Rejoignez des milliers d&apos;étudiants qui trouvent leur logement idéal au Maroc grâce à Bayt-Talib.
-        </p>
-        <div className="flex flex-col md:flex-row gap-4 justify-center">
-          <Link href="/search" className="clay-gradient text-white px-10 py-4 rounded-2xl font-black text-base shadow-xl hover:scale-105 transition-all">
-            Chercher un logement
-          </Link>
-          <Link href="/help" className="bg-gray-100 text-primary px-10 py-4 rounded-2xl font-bold text-base hover:bg-gray-200 transition-all">
-            Centre d&apos;aide
-          </Link>
+      {/* ── Tips ───────────────────────────────────────────── */}
+      <section className="bg-sand py-20 md:py-24">
+        <div className="container-page">
+          <h2 className="display-2 mb-4 text-center">Nos conseils de sécurité</h2>
+          <p className="mx-auto mb-12 max-w-xl text-center text-ink-soft">Quelques réflexes simples pour louer en toute confiance.</p>
+          <ul className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {TIPS.map(({ icon: Icon, tip }) => (
+              <li key={tip} className="flex items-start gap-4 rounded-3xl bg-white p-6">
+                <span className="icon-disc">
+                  <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+                </span>
+                <p className="text-[15px] leading-relaxed">{tip}</p>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
-    </div>
+
+      {/* ── CTA ────────────────────────────────────────────── */}
+      <section className="py-20 text-center md:py-28">
+        <div className="container-page">
+          <h2 className="display-2">Prêt à trouver votre logement ?</h2>
+          <p className="mx-auto mt-4 max-w-md text-ink-soft">Chambres, studios et appartements partout au Maroc, sans commission.</p>
+          <div className="mt-10 flex flex-wrap justify-center gap-3">
+            <Link href="/search" className="btn btn-primary btn-lg">
+              Chercher un logement
+            </Link>
+            <Link href="/help" className="btn btn-outline btn-lg">
+              Centre d&apos;aide
+            </Link>
+          </div>
+        </div>
+      </section>
+    </>
   );
 }

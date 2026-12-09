@@ -1,38 +1,28 @@
-import Link from "next/link";
-import { Search, Home } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
+import { DoorArt } from "@/components/illustrations";
 
 export const metadata: Metadata = { title: "Page introuvable" };
 
 export default function NotFound() {
   return (
-    <div className="min-h-[70vh] flex items-center justify-center px-4 py-16 bg-surface">
-      <div className="max-w-md text-center">
-        <div className="w-20 h-20 brand-gradient rounded-2xl flex items-center justify-center mx-auto mb-6">
-          <span className="text-white text-3xl font-bold" aria-hidden="true">404</span>
-        </div>
-        <h1 className="text-2xl font-semibold text-gray-900 mb-2">Page introuvable</h1>
-        <p className="text-gray-600 text-sm mb-8 leading-relaxed">
-          La page que vous cherchez n&apos;existe pas ou a été déplacée.
-          Utilisez la recherche pour trouver ce dont vous avez besoin.
+    <section className="py-20 text-center md:py-28">
+      <div className="container-page">
+        <DoorArt className="mx-auto mb-10 h-40 w-auto" />
+        <p className="eyebrow mb-4">Erreur 404</p>
+        <h1 className="display-2 mx-auto max-w-[620px]">Cette page s&apos;est perdue dans la médina</h1>
+        <p className="mx-auto mt-5 max-w-md text-ink-soft">
+          Elle n&apos;existe pas ou a été déplacée. Repartez d&apos;un endroit que vous connaissez.
         </p>
-
-        <div className="bg-white rounded-xl ring-1 ring-gray-200 p-4 mb-6">
-          <div className="flex items-center gap-3">
-            <Search className="w-5 h-5 text-gray-400 shrink-0" aria-hidden="true" />
-            <Link href="/search" className="flex-1 text-sm text-gray-500 text-left hover:text-brand-600 transition-colors">
-              Rechercher un logement étudiant…
-            </Link>
-          </div>
+        <div className="mt-10 flex flex-wrap justify-center gap-3">
+          <Link href="/search" className="btn btn-primary btn-lg">
+            Chercher un logement
+          </Link>
+          <Link href="/" className="btn btn-outline btn-lg">
+            Retour à l&apos;accueil
+          </Link>
         </div>
-
-        <Link
-          href="/"
-          className="inline-flex items-center justify-center gap-2 px-6 py-2.5 brand-gradient text-white text-sm font-semibold rounded-xl hover:shadow-md transition-shadow"
-        >
-          <Home className="w-4 h-4" /> Retour à l&apos;accueil
-        </Link>
       </div>
-    </div>
+    </section>
   );
 }
