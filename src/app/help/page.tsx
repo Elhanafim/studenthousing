@@ -16,12 +16,12 @@ const CATEGORIES = [
   },
   {
     icon: <FileText className="w-5 h-5" />,
-    title: "Dossier de location",
+    title: "Demandes de location",
     faqs: [
-      { q: "Qu'est-ce qu'un dossier numérique ?", r: "C'est votre profil de locataire : CIN, carte étudiante, justificatif de revenus ou garant, et une lettre de motivation. Vous le créez une fois et le réutilisez pour toutes vos candidatures." },
-      { q: "Quels documents dois-je fournir ?", r: "Au minimum : CIN ou passeport, carte étudiante ou certificat de scolarité, et le nom d'un garant (parent, tuteur ou employeur)." },
-      { q: "Mon dossier est-il visible par tous les propriétaires ?", r: "Non. Il n'est transmis qu'au propriétaire à qui vous envoyez une demande de logement, et uniquement quand vous choisissez de le partager." },
-      { q: "Puis-je mettre à jour mon dossier après l'avoir créé ?", r: "Oui, à tout moment depuis votre tableau de bord → Mon dossier." },
+      { q: "Comment envoyer une demande de location ?", r: "Connectez-vous avec un compte étudiant, ouvrez l'annonce, indiquez votre date d'entrée, la durée souhaitée et, si vous le voulez, un message à l'hôte, puis cliquez sur « Envoyer une demande ». Aucun paiement n'est demandé à cette étape." },
+      { q: "Comment savoir si ma demande est acceptée ?", r: "L'hôte accepte ou refuse votre demande. Vous recevez un message dans votre messagerie, et le statut s'affiche dans votre tableau de bord → Mes candidatures." },
+      { q: "Que signifie le statut « Réservé » ?", r: "Après avoir accepté votre demande, l'hôte confirme la réservation : le logement vous est réservé et vous en êtes informé par message." },
+      { q: "Puis-je envoyer plusieurs demandes ?", r: "Oui, une par logement. Si une demande est refusée, vous pouvez en envoyer une nouvelle pour le même logement." },
     ],
   },
   {

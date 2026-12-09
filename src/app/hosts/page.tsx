@@ -6,12 +6,12 @@ export const metadata = { title: "Propriétaires | Bayt-Talib" };
 const STEPS = [
   { n: "01", title: "Créez votre compte", desc: "Inscription gratuite en 2 minutes. Choisissez le rôle « Propriétaire »." },
   { n: "02", title: "Publiez votre annonce", desc: "Notre wizard vous guide étape par étape : photos, prix, équipements, règles." },
-  { n: "03", title: "Recevez les candidatures", desc: "Les étudiants vous envoient leur dossier directement via la plateforme." },
+  { n: "03", title: "Recevez les candidatures", desc: "Les étudiants vous envoient une demande avec un message de présentation, directement via la plateforme." },
   { n: "04", title: "Choisissez votre locataire", desc: "Acceptez ou refusez librement. Échangez par messagerie intégrée." },
 ];
 
 const BENEFITS = [
-  { icon: <Users className="w-6 h-6" />, title: "Des étudiants sérieux", desc: "Chaque étudiant constitue un dossier numérique : CIN, carte étudiante, garant, lettre de motivation." },
+  { icon: <Users className="w-6 h-6" />, title: "Vous gardez la main", desc: "Chaque demande précise la date d'entrée et la durée. Vous acceptez ou refusez, puis confirmez la réservation." },
   { icon: <ShieldCheck className="w-6 h-6" />, title: "Sécurité renforcée", desc: "Vérification d'identité, badge de confiance, et historique d'avis pour rassurer les deux parties." },
   { icon: <TrendingUp className="w-6 h-6" />, title: "Visibilité maximale", desc: "Votre annonce exposée à des milliers d'étudiants marocains cherchant un logement." },
   { icon: <MessageSquare className="w-6 h-6" />, title: "Messagerie intégrée", desc: "Communiquez directement avec les candidats sans divulguer vos coordonnées." },
@@ -46,7 +46,7 @@ export default function HostsPage() {
             <span className="text-accent">en toute sérénité</span>
           </h1>
           <p className="text-xl text-white/70 font-light max-w-2xl mx-auto mb-10">
-            Rejoignez la première plateforme marocaine dédiée au logement étudiant. Publication gratuite, dossiers numériques, messagerie intégrée.
+            Rejoignez la première plateforme marocaine dédiée au logement étudiant. Publication gratuite, demandes en ligne, messagerie intégrée.
           </p>
           <div className="flex flex-col md:flex-row gap-4 justify-center">
             <Link href="/auth/signup" className="clay-gradient text-white px-10 py-4 rounded-2xl font-black text-lg shadow-2xl hover:scale-105 transition-all">

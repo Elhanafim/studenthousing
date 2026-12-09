@@ -12,8 +12,8 @@ export const metadata: Metadata = {
 
 const STUDENT_STEPS = [
   { step: "01", icon: Search,        title: "Recherchez",              desc: "Filtrez par ville, type de logement et budget. Toutes les annonces sont vérifiées." },
-  { step: "02", icon: FileText,       title: "Créez votre dossier",     desc: "Remplissez votre dossier de location une seule fois. Il sera envoyé automatiquement à chaque candidature." },
-  { step: "03", icon: MessageSquare,  title: "Contactez l'hôte",        desc: "Envoyez une demande, réservez une visite en ligne, et échangez directement avec le propriétaire." },
+  { step: "02", icon: FileText,       title: "Envoyez une demande",     desc: "Indiquez votre date d'entrée, la durée souhaitée et un message à l'hôte. Aucun paiement à cette étape." },
+  { step: "03", icon: MessageSquare,  title: "Contactez l'hôte",        desc: "Réservez une visite en ligne et échangez directement avec le propriétaire, qui accepte ou refuse votre demande." },
   { step: "04", icon: ShieldCheck,    title: "Emménagez sereinement",   desc: "Signez votre bail. Notre équipe reste disponible en cas de problème." },
 ];
 

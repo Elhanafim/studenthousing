@@ -64,7 +64,7 @@ export async function createBookingRequest(data: z.infer<typeof bookingSchema>) 
     // Send an initial system message to the host
     await prisma.message.create({
       data: {
-        content: `Nouvelle demande de visite pour votre annonce "${listing.title}"${validated.tenantNote ? `\n\nMessage : ${validated.tenantNote}` : ""}`,
+        content: `Nouvelle demande de location pour votre annonce "${listing.title}"${validated.tenantNote ? `\n\nMessage : ${validated.tenantNote}` : ""}`,
         senderId: tenantId,
         receiverId: listing.hostId,
         listingId: validated.listingId,
