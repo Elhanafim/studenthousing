@@ -1,31 +1,40 @@
 import type { Metadata } from "next";
-import { Inter, Playfair_Display } from "next/font/google";
+import { Lexend, Poppins, Reem_Kufi } from "next/font/google";
 import "./globals.css";
 import SessionProvider from "@/components/providers/SessionProvider";
 import Navbar from "@/components/shared/Navbar";
 import Footer from "@/components/shared/Footer";
 import CookieBanner from "@/components/shared/CookieBanner";
 
-const inter = Inter({
+const poppins = Poppins({
   subsets: ["latin"],
-  variable: "--font-inter",
+  weight: ["300", "400", "500"],
+  variable: "--font-poppins",
   display: "swap",
 });
 
-const playfair = Playfair_Display({
+const lexend = Lexend({
   subsets: ["latin"],
-  variable: "--font-playfair",
+  weight: ["300", "400", "500"],
+  variable: "--font-lexend",
   display: "swap",
+});
+
+const reemKufi = Reem_Kufi({
+  subsets: ["arabic"],
+  variable: "--font-reem-kufi",
+  display: "swap",
+  preload: false,
 });
 
 export const metadata: Metadata = {
   title: {
     template: "%s | Bayt-Talib",
-    default: "Bayt-Talib — Logement étudiant au Maroc",
+    default: "Bayt-Talib — Logement étudiant au Maroc, simple et sûr",
   },
   description:
-    "La première plateforme gratuite de logement étudiant au Maroc. Annonces vérifiées dans les grandes villes universitaires : Casablanca, Rabat, Fès, Marrakech.",
-  keywords: ["logement étudiant", "maroc", "colocation", "studio", "casablanca", "rabat"],
+    "Chambres, studios et appartements pour étudiants au Maroc. Annonces vérifiées à la main, hôtes identifiés, visite avant engagement et 0 % de commission.",
+  keywords: ["logement étudiant", "maroc", "colocation", "studio", "casablanca", "rabat", "fès", "marrakech"],
   metadataBase: new URL("https://student-housing-morocco.vercel.app"),
   openGraph: {
     siteName: "Bayt-Talib",
@@ -41,13 +50,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="fr" className={`${inter.variable} ${playfair.variable}`}>
-      <body className="font-sans antialiased bg-background text-foreground min-h-screen flex flex-col">
+    <html lang="fr" className={`${poppins.variable} ${lexend.variable} ${reemKufi.variable}`}>
+      <body className="font-sans antialiased bg-background text-ink min-h-screen flex flex-col">
         <SessionProvider>
           <Navbar />
-          <main className="flex-1">
-            {children}
-          </main>
+          <main className="flex-1">{children}</main>
           <Footer />
           <CookieBanner />
         </SessionProvider>

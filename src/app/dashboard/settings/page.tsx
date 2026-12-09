@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import Image from "next/image";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { Camera, Save, Loader2 } from "lucide-react";
@@ -18,13 +19,21 @@ export default function ProfileSettingsPage() {
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
 
+  // Fill in the email and photo from the session when it loads. Compare values, not the
+  // session object: NextAuth re-fetches it on every tab focus, which must not wipe edits.
+  const sessionUser = status === "authenticated" ? session?.user : undefined;
+  const sessionEmail = sessionUser?.email ?? "";
+  const sessionImage = sessionUser?.image ?? null;
+  const [filledFrom, setFilledFrom] = useState<{ email: string; image: string | null } | null>(null);
+  if (sessionUser && (filledFrom?.email !== sessionEmail || filledFrom?.image !== sessionImage)) {
+    setFilledFrom({ email: sessionEmail, image: sessionImage });
+    setEmail(sessionEmail);
+    setImage(sessionImage);
+  }
+
   useEffect(() => {
     if (status === "unauthenticated") router.push("/auth/signin");
-    if (status === "authenticated" && session?.user) {
-      setEmail(session.user.email ?? "");
-      setImage(session.user.image ?? null);
-    }
-  }, [status, session, router]);
+  }, [status, router]);
 
   useEffect(() => {
     async function loadProfile() {
@@ -68,35 +77,33 @@ export default function ProfileSettingsPage() {
 
   if (status === "loading") return null;
 
-  const user = session?.user as any;
-
   return (
     <div className="max-w-2xl mx-auto px-4 py-10">
       <div className="mb-8">
-        <h1 className="text-2xl font-semibold text-gray-900">Mon profil</h1>
-        <p className="text-gray-600 text-sm mt-1">Vos informations visibles par les autres membres.</p>
+        <h1 className="text-2xl font-semibold text-ink">Mon profil</h1>
+        <p className="text-ink-soft text-sm mt-1">Vos informations visibles par les autres membres.</p>
       </div>
 
       <form onSubmit={handleSave} className="space-y-6">
         {/* Photo */}
-        <div className="bg-white rounded-2xl ring-1 ring-gray-200 p-6">
-          <h2 className="text-sm font-semibold text-gray-900 mb-4">Photo de profil</h2>
+        <div className="bg-white rounded-2xl ring-1 ring-line-soft p-6">
+          <h2 className="text-sm font-semibold text-ink mb-4">Photo de profil</h2>
           <div className="flex items-center gap-6">
             <div className="relative">
               {image ? (
-                <img src={image} alt="Photo de profil" className="w-20 h-20 rounded-full object-cover ring-2 ring-gray-200" />
+                <Image src={image} alt="Photo de profil" width={80} height={80} className="w-20 h-20 rounded-full object-cover ring-2 ring-line-soft" />
               ) : (
-                <div className="w-20 h-20 rounded-full bg-brand-100 flex items-center justify-center text-brand-600 text-2xl font-bold ring-2 ring-gray-200">
-                  {user?.name?.charAt(0)?.toUpperCase() ?? "?"}
+                <div className="w-20 h-20 rounded-full bg-brand-100 flex items-center justify-center text-brand-600 text-2xl font-bold ring-2 ring-line-soft">
+                  {session?.user?.name?.charAt(0)?.toUpperCase() ?? "?"}
                 </div>
               )}
               <button
                 type="button"
                 onClick={() => fileRef.current?.click()}
-                className="absolute bottom-0 right-0 w-7 h-7 bg-white rounded-full border border-gray-200 flex items-center justify-center shadow-sm hover:bg-gray-50 transition-colors"
+                className="absolute bottom-0 right-0 w-7 h-7 bg-white rounded-full border border-line-soft flex items-center justify-center shadow-sm hover:bg-cloud transition-colors"
                 aria-label="Changer la photo"
               >
-                <Camera className="w-3.5 h-3.5 text-gray-600" />
+                <Camera className="w-3.5 h-3.5 text-ink-soft" />
               </button>
             </div>
             <div>
@@ -107,7 +114,7 @@ export default function ProfileSettingsPage() {
               >
                 Changer la photo
               </button>
-              <p className="text-xs text-gray-400 mt-1">JPG, PNG, WEBP — 5 Mo max.</p>
+              <p className="text-xs text-ink-soft mt-1">JPG, PNG, WEBP — 5 Mo max.</p>
             </div>
             <input
               ref={fileRef}
@@ -120,11 +127,11 @@ export default function ProfileSettingsPage() {
         </div>
 
         {/* Bio */}
-        <div className="bg-white rounded-2xl ring-1 ring-gray-200 p-6">
-          <h2 className="text-sm font-semibold text-gray-900 mb-4">À propos de vous</h2>
+        <div className="bg-white rounded-2xl ring-1 ring-line-soft p-6">
+          <h2 className="text-sm font-semibold text-ink mb-4">À propos de vous</h2>
           <div>
-            <label className="block text-xs text-gray-500 mb-2">
-              Courte description <span className="text-gray-400">({bio.length}/300)</span>
+            <label className="block text-xs text-ink-soft mb-2">
+              Courte description <span className="text-ink-soft">({bio.length}/300)</span>
             </label>
             <textarea
               value={bio}
@@ -132,37 +139,37 @@ export default function ProfileSettingsPage() {
               rows={4}
               maxLength={300}
               placeholder="Présentez-vous brièvement : votre université, vos centres d'intérêt, vos attentes..."
-              className="w-full px-4 py-3 text-sm rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-brand-200 focus:outline-none resize-none transition"
+              className="w-full px-4 py-3 text-sm rounded-xl border border-line-soft bg-cloud focus:bg-white focus:ring-2 focus:ring-brand-200 focus:outline-none resize-none transition"
             />
           </div>
         </div>
 
         {/* Contact */}
-        <div className="bg-white rounded-2xl ring-1 ring-gray-200 p-6 space-y-5">
-          <h2 className="text-sm font-semibold text-gray-900">Informations de contact</h2>
+        <div className="bg-white rounded-2xl ring-1 ring-line-soft p-6 space-y-5">
+          <h2 className="text-sm font-semibold text-ink">Informations de contact</h2>
           <div>
-            <label className="block text-xs text-gray-500 mb-2">Adresse email <span className="text-red-500">*</span></label>
+            <label className="block text-xs text-ink-soft mb-2">Adresse email <span className="text-danger">*</span></label>
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              className="w-full px-4 py-2.5 text-sm rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-brand-200 focus:outline-none transition"
+              className="w-full px-4 py-2.5 text-sm rounded-xl border border-line-soft bg-cloud focus:bg-white focus:ring-2 focus:ring-brand-200 focus:outline-none transition"
             />
           </div>
           <div>
-            <label className="block text-xs text-gray-500 mb-2">Numéro de téléphone <span className="text-gray-400">(facultatif)</span></label>
+            <label className="block text-xs text-ink-soft mb-2">Numéro de téléphone <span className="text-ink-soft">(facultatif)</span></label>
             <input
               type="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="+212 6XX XXX XXX"
-              className="w-full px-4 py-2.5 text-sm rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-brand-200 focus:outline-none transition"
+              className="w-full px-4 py-2.5 text-sm rounded-xl border border-line-soft bg-cloud focus:bg-white focus:ring-2 focus:ring-brand-200 focus:outline-none transition"
             />
           </div>
         </div>
 
-        {error && <p className="text-red-500 text-sm text-center">{error}</p>}
+        {error && <p className="text-danger text-sm text-center">{error}</p>}
 
         <button
           type="submit"

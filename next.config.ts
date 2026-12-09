@@ -17,7 +17,7 @@ const securityHeaders = [
       "script-src 'self' 'unsafe-eval' 'unsafe-inline'",   // Next.js requires unsafe-eval in dev
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com",
-      "img-src 'self' data: https://images.unsplash.com https://res.cloudinary.com",
+      "img-src 'self' data: https://images.unsplash.com https://res.cloudinary.com https://tile.openstreetmap.org",
       "connect-src 'self'",
       "frame-ancestors 'none'",
     ].join("; "),
@@ -31,6 +31,13 @@ const nextConfig: NextConfig = {
         source: "/(.*)",
         headers: securityHeaders,
       },
+    ];
+  },
+  async redirects() {
+    return [
+      // The old listing form, replaced by /publish. Early versions of the navbar,
+      // footer and dashboard linked here, so keep those bookmarks working.
+      { source: "/dashboard/listings/create", destination: "/publish", permanent: true },
     ];
   },
   images: {

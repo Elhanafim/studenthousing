@@ -64,7 +64,6 @@ export async function getConversations(userId: string) {
 
   return Array.from(threads.entries()).map(([key, msgs]) => {
     const latest = msgs[0];
-    const partnerId = latest.senderId === userId ? latest.receiverId : latest.senderId;
     const partner = latest.senderId === userId ? latest.receiver : latest.sender;
     const unreadCount = msgs.filter((m) => m.receiverId === userId && !m.isRead).length;
     return { key, partner, listing: latest.listing, latestMessage: latest, unreadCount, messages: msgs };
@@ -89,8 +88,8 @@ export async function getThread(listingId: string | null, partnerId: string, use
 
 export async function markAsRead(messageId: string) {
   const session = await auth();
-  if (!session?.user) return { error: "Non autorisé." };
-  const userId = (session.user as any).id as string;
+  const userId = (session?.user as { id?: string } | undefined)?.id;
+  if (!userId) return { error: "Non autorisé." };
 
   await prisma.message.updateMany({
     where: { id: messageId, receiverId: userId },
