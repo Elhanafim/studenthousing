@@ -24,7 +24,7 @@ const CATEGORIES: HelpCategory[] = [
       },
       {
         q: "Puis-je visiter le logement avant de m'engager ?",
-        a: "Oui. Sur la page de l'annonce, réservez l'un des créneaux de visite proposés par l'hôte. Sinon, après votre demande, proposez-lui une date depuis la messagerie : il l'accepte ou la refuse. Aucun paiement n'est demandé avant la signature du bail.",
+        a: "Oui. Sur la page de l'annonce, réservez l'un des créneaux de visite proposés par l'hôte. Sinon, après votre demande, proposez-lui une date de visite depuis la messagerie : il l'accepte ou la refuse. Aucun paiement n'est demandé avant la signature du bail.",
       },
       {
         q: "Quels types de logements trouve-t-on ?",

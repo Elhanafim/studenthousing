@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import {
   Calendar, CalendarCheck, Clock, CheckCircle, Plus, Trash2,
-  User, AlertCircle, Download, MessageSquare,
+  User, Download, MessageSquare,
 } from "lucide-react";
 import { createVisitSlot, deleteVisitSlot } from "@/lib/actions/visits";
 import EmptyState from "@/components/shared/EmptyState";
@@ -216,8 +216,8 @@ export default function VisitsClient({ isHost, hostedSlots, myListings, visitReq
                 </div>
 
                 {feedback && (
-                  <p className="mt-3 text-xs text-danger flex items-center gap-1.5">
-                    <AlertCircle className="w-3.5 h-3.5" /> {feedback}
+                  <p role="alert" className="mt-4 rounded-xl bg-rose-50 px-4 py-3 text-sm text-danger">
+                    {feedback}
                   </p>
                 )}
 

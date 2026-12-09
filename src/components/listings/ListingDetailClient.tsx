@@ -583,7 +583,7 @@ export default function ListingDetailClient({
               <Section id="reserver" title="Comment réserver">
                 <ol className="grid gap-6 sm:grid-cols-2">
                   {[
-                    ["Visitez le logement", "Réservez un créneau proposé par l'hôte, ou proposez-lui une date depuis la messagerie."],
+                    ["Visitez le logement", "Réservez un créneau de visite proposé par l'hôte. S'il n'en propose pas, envoyez votre demande, puis proposez-lui une date de visite depuis la messagerie."],
                     ["Envoyez une demande", "Choisissez votre date d'emménagement et la durée, puis présentez-vous à l'hôte."],
                     ["Recevez la réponse", "L'hôte lit votre demande et votre message, puis l'accepte ou la refuse."],
                     ["Signez le bail", "Vous réglez le loyer directement à l'hôte, une fois le contrat écrit signé."],
@@ -640,10 +640,10 @@ export default function ListingDetailClient({
                               {" "}
                               {existingBooking ? (
                                 <Link href={threadHref} className="link-underline text-ink">
-                                  Proposez-lui une date depuis la messagerie
+                                  Proposez-lui une date de visite depuis la messagerie
                                 </Link>
                               ) : (
-                                "Envoyez votre demande : vous pourrez ensuite lui proposer une date depuis la messagerie."
+                                "Envoyez votre demande : vous pourrez ensuite lui proposer une date de visite depuis la messagerie."
                               )}
                             </>
                           )}
@@ -805,7 +805,7 @@ export default function ListingDetailClient({
                 </Link>
               </PerkRow>
               <PerkRow icon={Calendar} title="Visite avant engagement">
-                Réservez un créneau proposé par l&apos;hôte, ou demandez-lui une visite depuis la messagerie, et découvrez le logement avant de vous engager.
+                Réservez un créneau de visite proposé par l&apos;hôte, ou proposez-lui une date de visite depuis la messagerie, et découvrez le logement avant de vous engager.
               </PerkRow>
             </div>
           </aside>
