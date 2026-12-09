@@ -1,7 +1,6 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { auth } from "@/lib/auth";
 import { requireVerifiedUser } from "@/lib/auth-guard";
 import { BookingStatus } from "@prisma/client";
 import { revalidatePath } from "next/cache";
@@ -14,14 +13,19 @@ const bookingSchema = z.object({
   tenantNote: z.string().max(1000).optional(),
 });
 
-// Valid status transitions
-const TRANSITIONS: Record<BookingStatus, BookingStatus[]> = {
-  INQUIRY: ["APPLICATION_SENT", "REJECTED"],
+// Transitions the host may make while reviewing a request.
+const HOST_TRANSITIONS: Record<BookingStatus, BookingStatus[]> = {
+  INQUIRY: ["APPLICATION_SENT", "PENDING_HOST_REVIEW", "REJECTED"],
   APPLICATION_SENT: ["PENDING_HOST_REVIEW", "REJECTED"],
   PENDING_HOST_REVIEW: ["ACCEPTED", "REJECTED"],
   ACCEPTED: ["BOOKED"],
   REJECTED: [],
   BOOKED: [],
+};
+
+// The tenant may only cancel a request the host hasn't started reviewing.
+const TENANT_TRANSITIONS: Partial<Record<BookingStatus, BookingStatus[]>> = {
+  INQUIRY: ["REJECTED"],
 };
 
 export async function createBookingRequest(data: z.infer<typeof bookingSchema>) {
@@ -95,9 +99,9 @@ export async function updateBookingStatus(
   newStatus: BookingStatus,
   hostNote?: string
 ) {
-  const session = await auth();
-  const userId = (session?.user as { id?: string } | undefined)?.id;
-  if (!userId) return { error: "Non autorisé." };
+  const guard = await requireVerifiedUser();
+  if (!guard.ok) return { error: guard.error };
+  const userId = guard.userId;
 
   try {
     const booking = await prisma.bookingRequest.findUnique({
@@ -106,26 +110,28 @@ export async function updateBookingStatus(
     });
     if (!booking) return { error: "Demande introuvable." };
 
-    // Only host can update (except tenant can cancel INQUIRY)
     const isHost = booking.hostId === userId;
     const isTenant = booking.tenantId === userId;
     if (!isHost && !isTenant) return { error: "Non autorisé." };
 
-    const allowed = TRANSITIONS[booking.status];
+    const allowed = isHost ? HOST_TRANSITIONS[booking.status] : (TENANT_TRANSITIONS[booking.status] ?? []);
     if (!allowed.includes(newStatus)) {
       return { error: `Transition non autorisée : ${booking.status} → ${newStatus}` };
     }
 
+    // Only the host writes the host note.
+    const note = isHost ? hostNote : undefined;
+
     const updated = await prisma.bookingRequest.update({
       where: { id: bookingId },
-      data: { status: newStatus, hostNote: hostNote ?? booking.hostNote },
+      data: { status: newStatus, hostNote: note ?? booking.hostNote },
     });
 
     // Notify the other party
     const notifyUserId = isHost ? booking.tenantId : booking.hostId;
     const statusMessages: Partial<Record<BookingStatus, string>> = {
       ACCEPTED: `✅ Votre demande pour "${booking.listing.title}" a été acceptée !`,
-      REJECTED: `❌ Votre demande pour "${booking.listing.title}" a été refusée.${hostNote ? ` Motif : ${hostNote}` : ""}`,
+      REJECTED: `❌ Votre demande pour "${booking.listing.title}" a été refusée.${note ? ` Motif : ${note}` : ""}`,
       BOOKED: `🎉 Réservation confirmée pour "${booking.listing.title}" !`,
       PENDING_HOST_REVIEW: `📋 Votre dossier pour "${booking.listing.title}" est en cours d'examen.`,
     };
@@ -147,35 +153,4 @@ export async function updateBookingStatus(
   } catch {
     return { error: "Impossible de mettre à jour la demande." };
   }
-}
-
-export async function getBookingsForTenant(tenantId: string) {
-  return prisma.bookingRequest.findMany({
-    where: { tenantId },
-    include: {
-      listing: { include: { images: { take: 1 } } },
-      host: { select: { id: true, name: true, image: true, isVerified: true } },
-    },
-    orderBy: { updatedAt: "desc" },
-  });
-}
-
-export async function getBookingsForHost(hostId: string) {
-  return prisma.bookingRequest.findMany({
-    where: { hostId },
-    include: {
-      listing: { include: { images: { take: 1 } } },
-      tenant: {
-        select: {
-          id: true,
-          name: true,
-          image: true,
-          university: true,
-          isVerified: true,
-          applicationFile: true,
-        },
-      },
-    },
-    orderBy: { updatedAt: "desc" },
-  });
 }

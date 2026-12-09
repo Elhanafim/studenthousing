@@ -1,17 +1,16 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { auth } from "@/lib/auth";
+import { requireVerifiedUser } from "@/lib/auth-guard";
 import type { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 
 async function requireAdmin() {
-  const session = await auth();
-  const userId = (session?.user as { id?: string } | undefined)?.id;
-  if (!userId) return null;
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { role: true } });
+  const guard = await requireVerifiedUser();
+  if (!guard.ok) return null;
+  const user = await prisma.user.findUnique({ where: { id: guard.userId }, select: { role: true } });
   if (user?.role !== "ADMIN") return null;
-  return userId;
+  return guard.userId;
 }
 
 export async function getAdminStats() {

@@ -1,6 +1,7 @@
 import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
-import { getBookingsForTenant, getBookingsForHost, updateBookingStatus } from "@/lib/actions/bookings";
+import { updateBookingStatus } from "@/lib/actions/bookings";
+import { getBookingsForTenant, getBookingsForHost } from "@/lib/queries/bookings";
 import { prisma } from "@/lib/prisma";
 import Image from "next/image";
 import Link from "next/link";

@@ -84,7 +84,7 @@ export default function MessageThread({
     setVisitLoading(true);
     setVisitError("");
     const proposedAt = new Date(`${visitDate}T${visitTime}:00`).toISOString();
-    const result = await sendVisitRequest({ listingId, hostId: receiverId, proposedAt });
+    const result = await sendVisitRequest({ listingId, proposedAt });
     setVisitLoading(false);
     if (result.error) {
       setVisitError(result.error);

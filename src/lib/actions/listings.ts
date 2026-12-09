@@ -1,7 +1,6 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { auth } from "@/lib/auth";
 import { z } from "zod";
 import { requireVerifiedUser } from "@/lib/auth-guard";
 import { revalidatePath } from "next/cache";
@@ -93,9 +92,9 @@ export async function createListing(data: z.infer<typeof listingSchema>) {
 
 export async function deleteListingById(listingId: string) {
   try {
-    const session = await auth();
-    const hostId = (session?.user as { id?: string } | undefined)?.id;
-    if (!hostId) return { error: "Non autorisé." };
+    const guard = await requireVerifiedUser();
+    if (!guard.ok) return { error: guard.error };
+    const hostId = guard.userId;
 
     const listing = await prisma.listing.findUnique({ where: { id: listingId } });
     if (!listing) return { error: "Annonce introuvable." };
