@@ -1,7 +1,6 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { auth } from "@/lib/auth";
 import { requireVerifiedUser } from "@/lib/auth-guard";
 import { BookingStatus } from "@prisma/client";
 import { revalidatePath } from "next/cache";
@@ -95,9 +94,9 @@ export async function updateBookingStatus(
   newStatus: BookingStatus,
   hostNote?: string
 ) {
-  const session = await auth();
-  if (!session?.user) return { error: "Non autorisé." };
-  const userId = (session.user as any).id as string;
+  const guard = await requireVerifiedUser();
+  if (!guard.ok) return { error: guard.error };
+  const userId = guard.userId;
 
   try {
     const booking = await prisma.bookingRequest.findUnique({

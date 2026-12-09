@@ -1,7 +1,6 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { auth } from "@/lib/auth";
 import { requireVerifiedUser } from "@/lib/auth-guard";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -43,9 +42,9 @@ export async function sendMessage(data: z.infer<typeof messageSchema>) {
 }
 
 export async function markAsRead(messageId: string) {
-  const session = await auth();
-  if (!session?.user) return { error: "Non autorisé." };
-  const userId = (session.user as any).id as string;
+  const guard = await requireVerifiedUser();
+  if (!guard.ok) return { error: guard.error };
+  const userId = guard.userId;
 
   await prisma.message.updateMany({
     where: { id: messageId, receiverId: userId },

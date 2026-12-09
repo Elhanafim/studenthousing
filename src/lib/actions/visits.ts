@@ -1,7 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { auth } from "@/lib/auth";
+import { requireVerifiedUser } from "@/lib/auth-guard";
 import { revalidatePath } from "next/cache";
 
 export async function createVisitSlot(data: {
@@ -9,9 +9,9 @@ export async function createVisitSlot(data: {
   date: string;        // ISO string
   durationMinutes?: number;
 }) {
-  const session = await auth();
-  if (!session?.user) return { error: "Non autorisé." };
-  const hostId = (session.user as any).id as string;
+  const guard = await requireVerifiedUser();
+  if (!guard.ok) return { error: guard.error };
+  const hostId = guard.userId;
 
   // Verify the listing belongs to this host
   const listing = await prisma.listing.findUnique({ where: { id: data.listingId } });
@@ -32,9 +32,9 @@ export async function createVisitSlot(data: {
 }
 
 export async function deleteVisitSlot(slotId: string) {
-  const session = await auth();
-  if (!session?.user) return { error: "Non autorisé." };
-  const userId = (session.user as any).id as string;
+  const guard = await requireVerifiedUser();
+  if (!guard.ok) return { error: guard.error };
+  const userId = guard.userId;
 
   const slot = await prisma.visitSlot.findUnique({ where: { id: slotId } });
   if (!slot) return { error: "Créneau introuvable." };
@@ -47,9 +47,9 @@ export async function deleteVisitSlot(slotId: string) {
 }
 
 export async function bookVisitSlot(slotId: string) {
-  const session = await auth();
-  if (!session?.user) return { error: "Non autorisé." };
-  const tenantId = (session.user as any).id as string;
+  const guard = await requireVerifiedUser();
+  if (!guard.ok) return { error: guard.error };
+  const tenantId = guard.userId;
 
   const slot = await prisma.visitSlot.findUnique({
     where: { id: slotId },
@@ -104,9 +104,9 @@ export async function sendVisitRequest(data: {
   hostId: string;
   proposedAt: string; // ISO string
 }) {
-  const session = await auth();
-  if (!session?.user) return { error: "Non autorisé." };
-  const tenantId = (session.user as any).id as string;
+  const guard = await requireVerifiedUser();
+  if (!guard.ok) return { error: guard.error };
+  const tenantId = guard.userId;
 
   if (tenantId === data.hostId) return { error: "Vous ne pouvez pas vous envoyer une demande." };
 
@@ -148,9 +148,9 @@ export async function sendVisitRequest(data: {
 }
 
 export async function respondToVisitRequest(visitRequestId: string, response: "ACCEPTED" | "REJECTED") {
-  const session = await auth();
-  if (!session?.user) return { error: "Non autorisé." };
-  const userId = (session.user as any).id as string;
+  const guard = await requireVerifiedUser();
+  if (!guard.ok) return { error: guard.error };
+  const userId = guard.userId;
 
   const vr = await prisma.visitRequest.findUnique({
     where: { id: visitRequestId },
