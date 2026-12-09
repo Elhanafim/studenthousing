@@ -10,8 +10,8 @@ interface DossierFormProps {
 }
 
 const inputCls =
-  "w-full p-3 rounded-xl border border-gray-100 bg-gray-50 focus:bg-white focus:ring-4 focus:ring-accent/10 outline-none transition-all text-sm font-medium";
-const labelCls = "text-xs font-bold text-gray-400 uppercase tracking-wider mb-1.5 block";
+  "w-full p-3 rounded-xl border border-line-soft bg-cloud focus:bg-white focus:ring-4 focus:ring-accent/10 outline-none transition-all text-sm font-medium";
+const labelCls = "text-xs font-bold text-ink-soft uppercase tracking-wider mb-1.5 block";
 
 export default function DossierForm({ initial }: DossierFormProps) {
   const router = useRouter();
@@ -53,23 +53,23 @@ export default function DossierForm({ initial }: DossierFormProps) {
   return (
     <div className="space-y-10">
       {error && (
-        <div className="bg-red-50 border border-red-200 rounded-2xl p-4 text-red-700 text-sm">{error}</div>
+        <div className="bg-rose-50 border border-danger/20 rounded-2xl p-4 text-danger text-sm">{error}</div>
       )}
       {saved && (
-        <div className="bg-green-50 border border-green-200 rounded-2xl p-4 text-green-700 text-sm flex items-center gap-2">
+        <div className="bg-mint-50 border border-mint/20 rounded-2xl p-4 text-mint text-sm flex items-center gap-2">
           <CheckCircle className="w-4 h-4" /> Dossier sauvegardé avec succès.
         </div>
       )}
 
       {/* Documents */}
-      <section className="bg-white rounded-[2rem] border border-gray-100 shadow-sm p-8">
+      <section className="bg-white rounded-3xl border border-line-soft shadow-sm p-8">
         <div className="flex items-center gap-3 mb-7">
           <div className="w-10 h-10 bg-accent/10 rounded-2xl flex items-center justify-center text-accent">
             <FileText className="w-5 h-5" />
           </div>
           <div>
             <h2 className="font-black text-primary text-lg">Documents</h2>
-            <p className="text-xs text-gray-400 font-light">Collez les URLs de vos documents hébergés (Google Drive, Dropbox…)</p>
+            <p className="text-xs text-ink-soft font-light">Collez les URLs de vos documents hébergés (Google Drive, Dropbox…)</p>
           </div>
         </div>
 
@@ -95,14 +95,14 @@ export default function DossierForm({ initial }: DossierFormProps) {
       </section>
 
       {/* Guarantor */}
-      <section className="bg-white rounded-[2rem] border border-gray-100 shadow-sm p-8">
+      <section className="bg-white rounded-3xl border border-line-soft shadow-sm p-8">
         <div className="flex items-center gap-3 mb-7">
           <div className="w-10 h-10 bg-accent/10 rounded-2xl flex items-center justify-center text-accent">
             <Users className="w-5 h-5" />
           </div>
           <div>
             <h2 className="font-black text-primary text-lg">Garant</h2>
-            <p className="text-xs text-gray-400 font-light">Un garant rassure les propriétaires.</p>
+            <p className="text-xs text-ink-soft font-light">Un garant rassure les propriétaires.</p>
           </div>
         </div>
 
@@ -129,14 +129,14 @@ export default function DossierForm({ initial }: DossierFormProps) {
       </section>
 
       {/* Personal pitch & preferences */}
-      <section className="bg-white rounded-[2rem] border border-gray-100 shadow-sm p-8">
+      <section className="bg-white rounded-3xl border border-line-soft shadow-sm p-8">
         <div className="flex items-center gap-3 mb-7">
           <div className="w-10 h-10 bg-accent/10 rounded-2xl flex items-center justify-center text-accent">
             <User className="w-5 h-5" />
           </div>
           <div>
             <h2 className="font-black text-primary text-lg">Présentation & Préférences</h2>
-            <p className="text-xs text-gray-400 font-light">Mettez toutes les chances de votre côté.</p>
+            <p className="text-xs text-ink-soft font-light">Mettez toutes les chances de votre côté.</p>
           </div>
         </div>
 
@@ -150,7 +150,7 @@ export default function DossierForm({ initial }: DossierFormProps) {
               placeholder="Je suis étudiant en master à l'Université Mohammed V. Sérieux, calme, non-fumeur…"
               className={`${inputCls} resize-none`}
             />
-            <p className="text-[11px] text-gray-400 mt-1">{(form.about ?? "").length} / 1000 caractères</p>
+            <p className="text-[11px] text-ink-soft mt-1">{(form.about ?? "").length} / 1000 caractères</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -169,7 +169,7 @@ export default function DossierForm({ initial }: DossierFormProps) {
             <div>
               <label className={labelCls}>Date d&apos;entrée souhaitée</label>
               <div className="relative">
-                <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-soft" />
                 <input
                   type="date"
                   value={form.moveInDate ?? ""}
@@ -199,7 +199,7 @@ export default function DossierForm({ initial }: DossierFormProps) {
       <button
         onClick={handleSave}
         disabled={loading}
-        className="w-full md:w-auto clay-gradient text-white px-12 py-4 rounded-2xl font-bold flex items-center gap-2 shadow-lg hover:shadow-xl transition-all disabled:opacity-60"
+        className="w-full md:w-auto clay-gradient text-white px-12 py-4 rounded-2xl font-bold flex items-center gap-2 shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-card)] transition-all disabled:opacity-60"
       >
         {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
         {loading ? "Sauvegarde…" : "Sauvegarder le dossier"}

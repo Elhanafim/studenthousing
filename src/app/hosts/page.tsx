@@ -1,145 +1,255 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { ShieldCheck, TrendingUp, Users, Star, CheckCircle, Building, MessageSquare, BarChart3 } from "lucide-react";
+import { BadgeCheck, CalendarCheck, FileText, LayoutDashboard, MessageSquare, Wallet } from "lucide-react";
+import { prisma } from "@/lib/prisma";
+import { auth } from "@/lib/auth";
+import Faq, { type FaqItem } from "@/components/shared/Faq";
+import { ApartmentArt, DoorArt, HomestayArt, RoomArt, StudioArt } from "@/components/illustrations";
 
-export const metadata = { title: "Propriétaires | Bayt-Talib" };
+export const dynamic = "force-dynamic";
 
-const STEPS = [
-  { n: "01", title: "Créez votre compte", desc: "Inscription gratuite en 2 minutes. Choisissez le rôle « Propriétaire »." },
-  { n: "02", title: "Publiez votre annonce", desc: "Notre wizard vous guide étape par étape : photos, prix, équipements, règles." },
-  { n: "03", title: "Recevez les candidatures", desc: "Les étudiants vous envoient une demande avec un message de présentation, directement via la plateforme." },
-  { n: "04", title: "Choisissez votre locataire", desc: "Acceptez ou refusez librement. Échangez par messagerie intégrée." },
-];
+export const metadata: Metadata = {
+  title: "Propriétaires et hôtes : louez à des étudiants",
+  description:
+    "Publiez gratuitement votre chambre, studio ou appartement et trouvez un locataire étudiant au Maroc. Annonce vérifiée, sans commission.",
+};
 
 const BENEFITS = [
-  { icon: <Users className="w-6 h-6" />, title: "Vous gardez la main", desc: "Chaque demande précise la date d'entrée et la durée. Vous acceptez ou refusez, puis confirmez la réservation." },
-  { icon: <ShieldCheck className="w-6 h-6" />, title: "Sécurité renforcée", desc: "Vérification d'identité, badge de confiance, et historique d'avis pour rassurer les deux parties." },
-  { icon: <TrendingUp className="w-6 h-6" />, title: "Visibilité maximale", desc: "Votre annonce exposée à des milliers d'étudiants marocains cherchant un logement." },
-  { icon: <MessageSquare className="w-6 h-6" />, title: "Messagerie intégrée", desc: "Communiquez directement avec les candidats sans divulguer vos coordonnées." },
-  { icon: <BarChart3 className="w-6 h-6" />, title: "Tableau de bord complet", desc: "Gérez toutes vos annonces, demandes et messages en un seul endroit." },
-  { icon: <Star className="w-6 h-6" />, title: "Avis vérifiés", desc: "Construisez votre réputation grâce aux avis laissés par vos anciens locataires." },
+  {
+    icon: FileText,
+    title: "Des demandes claires",
+    text: "Chaque demande indique le nom de l'étudiant, son université, sa date d'arrivée et la durée souhaitée, avec son message de présentation.",
+  },
+  {
+    icon: BadgeCheck,
+    title: "Une annonce qui rassure",
+    text: "Notre équipe vérifie votre annonce et votre identité : le badge « Vérifié » rassure les étudiants et leurs parents.",
+  },
+  {
+    icon: Wallet,
+    title: "Gratuit, sans commission",
+    text: "Publication, mise en relation et messagerie sont gratuites. Votre locataire vous verse le loyer directement.",
+  },
+  {
+    icon: MessageSquare,
+    title: "Une messagerie intégrée",
+    text: "Échangez avec les candidats sans afficher votre numéro ni votre adresse email.",
+  },
+  {
+    icon: CalendarCheck,
+    title: "Des visites organisées",
+    text: "Ouvrez vos créneaux de visite et répondez aux demandes de visite en un clic.",
+  },
+  {
+    icon: LayoutDashboard,
+    title: "Tout au même endroit",
+    text: "Annonces, demandes, visites et messages : vous gérez tout depuis votre espace hôte.",
+  },
 ];
 
-const FAQS = [
-  { q: "Combien coûte la mise en ligne d'une annonce ?", r: "La publication est entièrement gratuite. Bayt-Talib est une plateforme sans commission pour les propriétaires." },
-  { q: "Comment se passe la vérification de mon annonce ?", r: "Notre équipe examine chaque annonce sous 24 à 48 h pour valider les informations et attribuer le badge « Vérifié »." },
-  { q: "Puis-je publier plusieurs annonces ?", r: "Oui, il n'y a aucune limite. Gérez toutes vos propriétés depuis un seul tableau de bord." },
-  { q: "Comment suis-je notifié d'une nouvelle candidature ?", r: "Vous recevez un message dans votre boîte de messagerie dès qu'un étudiant envoie une demande." },
-  { q: "Puis-je refuser une candidature ?", r: "Absolument. Vous restez libre d'accepter ou de refuser sans avoir à justifier votre décision." },
+const FORMULAS = [
+  { title: "Location classique", text: "Vous louez un logement entier ou des chambres, à l'année ou pour quelques mois.", Art: ApartmentArt },
+  { title: "Colocation", text: "Une chambre se libère chez vous : trouvez le colocataire qui vous correspond.", Art: RoomArt },
+  { title: "Sous-location", text: "Stage, échange, vacances : sous-louez votre logement pour une période définie.", Art: StudioArt },
+  { title: "Cession de chambre", text: "Vous quittez votre logement : trouvez quelqu'un pour reprendre votre chambre.", Art: HomestayArt },
 ];
 
-export default function HostsPage() {
+const STEPS = [
+  { title: "Créez votre compte", text: "Inscription gratuite en deux minutes : choisissez « Je propose un logement »." },
+  { title: "Publiez votre annonce", text: "Photos, vidéo, prix, équipements et règles : le formulaire vous guide pas à pas." },
+  { title: "Recevez les demandes", text: "Les étudiants vous écrivent et vous envoient leur demande depuis la plateforme." },
+  { title: "Choisissez votre locataire", text: "Organisez les visites, acceptez ou refusez librement, puis signez le bail ensemble." },
+];
+
+const FAQ: FaqItem[] = [
+  {
+    q: "Combien coûte la mise en ligne d'une annonce ?",
+    a: "Rien. La publication est gratuite et Bayt-Talib ne prend aucune commission, ni sur le loyer ni sur la caution.",
+  },
+  {
+    q: "Comment se passe la vérification de mon annonce ?",
+    a: "Votre annonce est visible dès sa publication. Notre équipe l'examine ensuite sous 24 à 48 h (adresse, photos, informations) et lui attribue le badge « Vérifié ».",
+  },
+  { q: "Puis-je publier plusieurs annonces ?", a: "Oui, sans limite. Vous gérez toutes vos annonces depuis le même tableau de bord." },
+  {
+    q: "Comment suis-je prévenu d'une nouvelle demande ?",
+    a: "Dès qu'un étudiant envoie une demande, vous recevez un message dans votre messagerie Bayt-Talib, et la demande s'affiche dans votre espace hôte.",
+  },
+  { q: "Puis-je refuser une demande ?", a: "Oui. Vous restez libre d'accepter ou de refuser une demande, sans avoir à vous justifier." },
+  {
+    q: "Je suis moi-même locataire : puis-je publier ma chambre ?",
+    a: (
+      <>
+        Oui, pour une colocation, une sous-location ou une cession de chambre, avec l&apos;accord écrit de votre propriétaire. Les
+        conditions sont détaillées dans la{" "}
+        <Link href="/legal/charte-hotes" className="link-underline text-ink">
+          charte des hôtes
+        </Link>
+        .
+      </>
+    ),
+  },
+];
+
+export default async function HostsPage() {
+  const session = await auth();
+  const publishHref = session?.user ? "/publish" : "/auth/signup";
+
+  const [listingCount, studentCount] = await Promise.all([
+    prisma.listing.count({ where: { isActive: true } }),
+    prisma.user.count({ where: { role: "STUDENT" } }),
+  ]);
+
+  const stats = [
+    { value: listingCount.toLocaleString("fr-FR"), label: listingCount > 1 ? "Logements en ligne" : "Logement en ligne" },
+    { value: studentCount.toLocaleString("fr-FR"), label: studentCount > 1 ? "Étudiants inscrits" : "Étudiant inscrit" },
+    { value: "0 %", label: "De commission" },
+  ];
+
   return (
-    <div className="min-h-screen bg-[#FAFBFE]">
+    <>
+      {/* ── Hero ───────────────────────────────────────────── */}
+      <section className="bg-sand">
+        <div className="container-page grid items-center gap-12 py-16 md:py-20 lg:grid-cols-[1.05fr_1fr]">
+          <div>
+            <p className="eyebrow mb-4">Propriétaires et hôtes</p>
+            <h1 className="display-1 max-w-[560px]">Louez à des étudiants, l&apos;esprit tranquille</h1>
+            <p className="mt-6 max-w-lg text-[17px] leading-relaxed text-ink-soft">
+              Publiez votre chambre, votre studio ou votre appartement gratuitement. Nous vérifions votre annonce et vous mettons en
+              relation avec des étudiants de tout le Maroc.
+            </p>
+            <div className="mt-10 flex flex-wrap gap-3">
+              <Link href={publishHref} className="btn btn-primary btn-lg">
+                Publier une annonce
+              </Link>
+              <a href="#etapes" className="btn btn-outline btn-lg">
+                Comment ça marche
+              </a>
+            </div>
+            <p className="mt-5 text-sm text-ink-soft">Gratuit · 0 % de commission · sans engagement</p>
+          </div>
 
-      {/* Hero */}
-      <section className="relative bg-primary overflow-hidden">
-        <div className="absolute inset-0 opacity-10">
-          <div className="w-96 h-96 bg-accent rounded-full absolute -top-20 -right-20 blur-3xl" />
-          <div className="w-64 h-64 bg-accent rounded-full absolute bottom-0 left-10 blur-3xl" />
-        </div>
-        <div className="relative max-w-6xl mx-auto px-4 py-24 text-center">
-          <div className="inline-flex items-center gap-2 bg-white/10 text-white px-4 py-2 rounded-full text-sm font-bold mb-6">
-            <Building className="w-4 h-4" /> Pour les propriétaires
+          <div aria-hidden="true" className="relative mx-auto w-full max-w-[480px]">
+            <div className="overflow-hidden rounded-4xl border border-sand-200 bg-white p-4">
+              <ApartmentArt className="block h-auto w-full" />
+            </div>
+            <div className="card-soft absolute -bottom-6 -left-4 w-[260px] p-4 sm:-left-10">
+              <p className="text-[15px] font-medium">Nouvelle demande</p>
+              <p className="mt-1 text-xs text-ink-soft">Yasmine, étudiante en master à Rabat</p>
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                <span className="tag tag-mint normal-case tracking-normal">Arrivée en septembre</span>
+                <span className="tag tag-sky normal-case tracking-normal">10 mois</span>
+              </div>
+            </div>
+            <div className="absolute -right-2 -top-4 inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-sm shadow-[var(--shadow-pill)] sm:-right-6">
+              <BadgeCheck className="h-4 w-4 text-majorelle" />
+              Annonce vérifiée
+            </div>
           </div>
-          <h1 className="text-5xl md:text-6xl font-black text-white mb-6 leading-tight">
-            Louez à des étudiants<br />
-            <span className="text-accent">en toute sérénité</span>
-          </h1>
-          <p className="text-xl text-white/70 font-light max-w-2xl mx-auto mb-10">
-            Rejoignez la première plateforme marocaine dédiée au logement étudiant. Publication gratuite, demandes en ligne, messagerie intégrée.
-          </p>
-          <div className="flex flex-col md:flex-row gap-4 justify-center">
-            <Link href="/auth/signup" className="clay-gradient text-white px-10 py-4 rounded-2xl font-black text-lg shadow-2xl hover:scale-105 transition-all">
-              Publier une annonce — Gratuit
-            </Link>
-            <Link href="/search" className="bg-white/10 text-white border border-white/20 px-10 py-4 rounded-2xl font-bold text-lg hover:bg-white/20 transition-all">
-              Voir la plateforme
-            </Link>
-          </div>
-          <p className="text-white/40 text-sm mt-6">Aucun engagement · Aucune commission · Aucune carte de crédit</p>
         </div>
       </section>
 
-      {/* Benefits */}
-      <section className="max-w-6xl mx-auto px-4 py-24">
-        <div className="text-center mb-16">
-          <h2 className="text-4xl font-black text-primary mb-4">Pourquoi choisir Bayt-Talib ?</h2>
-          <p className="text-gray-400 font-light text-lg max-w-xl mx-auto">Une plateforme pensée pour simplifier la relation propriétaire-étudiant.</p>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {BENEFITS.map((b) => (
-            <div key={b.title} className="bg-white rounded-[2rem] border border-gray-100 shadow-sm p-8 hover:shadow-lg transition-all">
-              <div className="w-12 h-12 bg-accent/10 rounded-2xl flex items-center justify-center text-accent mb-5">{b.icon}</div>
-              <h3 className="font-black text-primary text-lg mb-2">{b.title}</h3>
-              <p className="text-gray-400 font-light text-sm leading-relaxed">{b.desc}</p>
+      {/* ── Stats ──────────────────────────────────────────── */}
+      <section className="bg-cloud py-10" aria-label="Bayt-Talib en chiffres">
+        <div className="container-page grid gap-4 sm:grid-cols-3 sm:gap-6">
+          {stats.map((s) => (
+            <div key={s.label} className="rounded-3xl bg-white px-6 py-5 text-center">
+              <p className="font-display text-[34px] font-light leading-tight">{s.value}</p>
+              <p className="text-sm uppercase tracking-[0.02em]">{s.label}</p>
             </div>
           ))}
         </div>
       </section>
 
-      {/* How it works */}
-      <section className="bg-white border-y border-gray-100 py-24">
-        <div className="max-w-5xl mx-auto px-4">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-black text-primary mb-4">Comment ça marche</h2>
-            <p className="text-gray-400 font-light text-lg">De la publication à la signature — en quelques clics.</p>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {STEPS.map((s) => (
-              <div key={s.n} className="text-center">
-                <div className="w-16 h-16 clay-gradient rounded-[1.5rem] flex items-center justify-center text-white font-black text-xl mx-auto mb-5 shadow-lg">
-                  {s.n}
-                </div>
-                <h3 className="font-black text-primary mb-2">{s.title}</h3>
-                <p className="text-gray-400 font-light text-sm leading-relaxed">{s.desc}</p>
+      {/* ── Benefits ───────────────────────────────────────── */}
+      <section className="py-20 md:py-24">
+        <div className="container-page">
+          <h2 className="display-2 mx-auto mb-12 max-w-[640px] text-center">Pourquoi publier sur Bayt-Talib ?</h2>
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {BENEFITS.map(({ icon: Icon, title, text }) => (
+              <div key={title} className="card-outline p-8">
+                <span className="icon-disc">
+                  <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+                </span>
+                <h3 className="mt-5 text-lg font-medium">{title}</h3>
+                <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">{text}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Social proof strip */}
-      <section className="max-w-6xl mx-auto px-4 py-20">
-        <div className="bg-primary rounded-[3rem] p-12 text-center text-white">
-          <h2 className="text-4xl font-black mb-4">Rejoignez des centaines de propriétaires</h2>
-          <p className="text-white/70 font-light text-lg mb-8 max-w-xl mx-auto">
-            Des propriétaires à Casablanca, Rabat, Fès et partout au Maroc font confiance à Bayt-Talib pour trouver leurs locataires.
+      {/* ── Formulas ───────────────────────────────────────── */}
+      <section className="pb-20 md:pb-24">
+        <div className="container-page">
+          <h2 className="display-2 mb-4 text-center">Quelle que soit votre situation</h2>
+          <p className="mx-auto mb-12 max-w-xl text-center text-ink-soft">
+            Propriétaire ou étudiant qui libère sa chambre : chaque formule a sa place sur Bayt-Talib.
           </p>
-          <div className="flex justify-center gap-12 mb-10 flex-wrap">
-            {[
-              { value: "500+", label: "Annonces publiées" },
-              { value: "2 000+", label: "Étudiants inscrits" },
-              { value: "48h", label: "Délai de vérification moyen" },
-            ].map((s) => (
-              <div key={s.label} className="text-center">
-                <div className="text-4xl font-black text-accent">{s.value}</div>
-                <div className="text-white/50 text-sm mt-1">{s.label}</div>
-              </div>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {FORMULAS.map(({ title, text, Art }) => (
+              <article key={title} className="card-outline p-3 pb-6">
+                <div className="overflow-hidden rounded-2xl border border-line-soft">
+                  <Art className="block h-auto w-full" />
+                </div>
+                <div className="px-2">
+                  <h3 className="mt-4">
+                    <span className="tag tag-rose">{title}</span>
+                  </h3>
+                  <p className="mt-3 text-sm leading-relaxed text-ink-soft">{text}</p>
+                </div>
+              </article>
             ))}
           </div>
-          <Link href="/auth/signup" className="clay-gradient text-white px-12 py-4 rounded-2xl font-black text-lg shadow-2xl hover:scale-105 transition-all inline-block">
-            Commencer gratuitement
+        </div>
+      </section>
+
+      {/* ── Steps ──────────────────────────────────────────── */}
+      <section id="etapes" className="scroll-mt-20 bg-chaouen py-20 md:py-24">
+        <div className="container-page">
+          <h2 className="display-2 mb-12 text-center">De l&apos;annonce au bail, en quatre étapes</h2>
+          <ol className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {STEPS.map(({ title, text }, i) => (
+              <li key={title} className="rounded-3xl bg-white p-7">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-rose font-medium text-majorelle">{i + 1}</span>
+                <h3 className="mt-5 text-lg font-medium">{title}</h3>
+                <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">{text}</p>
+              </li>
+            ))}
+          </ol>
+          <div className="mt-12 text-center">
+            <Link href={publishHref} className="btn btn-primary btn-lg">
+              Publier une annonce
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* ── FAQ ───────────────────────────────────────────── */}
+      <section className="bg-rose-50 py-20 md:py-24">
+        <div className="mx-auto max-w-[800px] px-5">
+          <h2 className="display-3 mb-10 text-center">Questions fréquentes des hôtes</h2>
+          <Faq items={FAQ} />
+          <p className="mt-8 text-center">
+            Une autre question ?{" "}
+            <Link href="/help" className="link-underline">
+              Voir le centre d&apos;aide
+            </Link>
+          </p>
+        </div>
+      </section>
+
+      {/* ── Final CTA ─────────────────────────────────────── */}
+      <section className="py-20 text-center md:py-28">
+        <div className="container-page">
+          <DoorArt className="mx-auto mb-10 h-44 w-auto" />
+          <h2 className="display-2">Votre prochain locataire vous attend</h2>
+          <p className="mx-auto mt-4 max-w-md text-ink-soft">Publiez votre annonce en quelques minutes : c&apos;est gratuit.</p>
+          <Link href={publishHref} className="btn btn-primary mt-10 px-7 py-3.5">
+            Publier une annonce
           </Link>
         </div>
       </section>
-
-      {/* FAQ */}
-      <section className="max-w-3xl mx-auto px-4 pb-24">
-        <h2 className="text-3xl font-black text-primary text-center mb-10">Questions fréquentes</h2>
-        <div className="space-y-4">
-          {FAQS.map((faq) => (
-            <div key={faq.q} className="bg-white rounded-[1.5rem] border border-gray-100 shadow-sm p-7">
-              <div className="flex items-start gap-3">
-                <CheckCircle className="w-5 h-5 text-accent shrink-0 mt-0.5" />
-                <div>
-                  <h4 className="font-black text-primary mb-2">{faq.q}</h4>
-                  <p className="text-gray-500 font-light text-sm leading-relaxed">{faq.r}</p>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-    </div>
+    </>
   );
 }

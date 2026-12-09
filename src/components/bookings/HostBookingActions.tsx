@@ -33,9 +33,9 @@ export default function HostBookingActions({ bookingId, status }: HostBookingAct
   return (
     <form action={formAction} className="space-y-4">
       {error && (
-        <div role="alert" className="bg-red-50 border border-red-200 rounded-xl p-3 text-red-700 text-sm">
+        <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-danger">
           {error}
-        </div>
+        </p>
       )}
 
       <div className="flex gap-3">
@@ -45,7 +45,7 @@ export default function HostBookingActions({ bookingId, status }: HostBookingAct
             name="status"
             value="ACCEPTED"
             disabled={pending}
-            className="flex items-center gap-2 px-6 py-3 bg-green-600 text-white rounded-2xl font-bold text-sm hover:bg-green-700 transition-colors shadow disabled:opacity-60"
+            className="flex items-center gap-2 px-6 py-3 bg-mint text-white rounded-2xl font-bold text-sm hover:bg-mint/90 transition-colors shadow disabled:opacity-60"
           >
             <CheckCircle className="w-4 h-4" /> Accepter
           </button>
@@ -56,7 +56,7 @@ export default function HostBookingActions({ bookingId, status }: HostBookingAct
             name="status"
             value="REJECTED"
             disabled={pending}
-            className="flex items-center gap-2 px-6 py-3 bg-red-100 text-red-700 rounded-2xl font-bold text-sm hover:bg-red-200 transition-colors disabled:opacity-60"
+            className="flex items-center gap-2 px-6 py-3 bg-rose-50 text-danger rounded-2xl font-bold text-sm hover:bg-rose transition-colors disabled:opacity-60"
           >
             <XCircle className="w-4 h-4" /> Refuser
           </button>
@@ -67,7 +67,7 @@ export default function HostBookingActions({ bookingId, status }: HostBookingAct
             name="status"
             value="BOOKED"
             disabled={pending}
-            className="flex items-center gap-2 px-6 py-3 bg-emerald-600 text-white rounded-2xl font-bold text-sm hover:bg-emerald-700 transition-colors shadow disabled:opacity-60"
+            className="flex items-center gap-2 px-6 py-3 bg-mint text-white rounded-2xl font-bold text-sm hover:bg-mint/90 transition-colors shadow disabled:opacity-60"
           >
             <CheckCircle className="w-4 h-4" /> Confirmer la réservation
           </button>

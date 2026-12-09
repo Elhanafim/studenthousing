@@ -1,7 +1,6 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { auth } from "@/lib/auth";
 import { requireVerifiedUser } from "@/lib/auth-guard";
 import { BookingStatus } from "@prisma/client";
 import { revalidatePath } from "next/cache";
@@ -86,9 +85,9 @@ export async function updateBookingStatus(
   newStatus: BookingStatus,
   hostNote?: string
 ) {
-  const session = await auth();
-  if (!session?.user) return { error: "Non autorisé." };
-  const userId = (session.user as any).id as string;
+  const guard = await requireVerifiedUser();
+  if (!guard.ok) return { error: guard.error };
+  const userId = guard.userId;
 
   try {
     const booking = await prisma.bookingRequest.findUnique({
@@ -138,34 +137,4 @@ export async function updateBookingStatus(
   } catch {
     return { error: "Impossible de mettre à jour la demande." };
   }
-}
-
-export async function getBookingsForTenant(tenantId: string) {
-  return prisma.bookingRequest.findMany({
-    where: { tenantId },
-    include: {
-      listing: { include: { images: { take: 1 } } },
-      host: { select: { id: true, name: true, image: true, isVerified: true } },
-    },
-    orderBy: { updatedAt: "desc" },
-  });
-}
-
-export async function getBookingsForHost(hostId: string) {
-  return prisma.bookingRequest.findMany({
-    where: { hostId },
-    include: {
-      listing: { include: { images: { take: 1 } } },
-      tenant: {
-        select: {
-          id: true,
-          name: true,
-          image: true,
-          university: true,
-          isVerified: true,
-        },
-      },
-    },
-    orderBy: { updatedAt: "desc" },
-  });
 }

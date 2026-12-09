@@ -70,7 +70,3 @@ export async function upsertDossier(data: DossierFormData) {
     return { error: "Impossible de sauvegarder le dossier." };
   }
 }
-
-export async function getDossier(userId: string) {
-  return prisma.applicationFile.findUnique({ where: { userId } });
-}
