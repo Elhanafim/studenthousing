@@ -29,7 +29,6 @@ export async function getBookingsForHost(hostId: string) {
           image: true,
           university: true,
           isVerified: true,
-          applicationFile: true,
         },
       },
     },

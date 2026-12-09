@@ -14,9 +14,9 @@ const STATUS_CONFIG: Record<BookingStatus, { label: string; color: string; descr
     description: "Votre demande a été transmise à l'hôte.",
   },
   APPLICATION_SENT: {
-    label: "Dossier soumis",
+    label: "Demande envoyée",
     color: "bg-chaouen text-majorelle",
-    description: "Votre dossier a été envoyé à l'hôte.",
+    description: "Votre demande a été transmise à l'hôte.",
   },
   PENDING_HOST_REVIEW: {
     label: "En cours d'examen",

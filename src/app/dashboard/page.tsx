@@ -9,6 +9,7 @@ import {
   LayoutDashboard, Heart, BookOpen, Settings,
 } from "lucide-react";
 import type { Metadata } from "next";
+import { AWAITING_HOST_STATUSES } from "@/lib/utils/bookings";
 import { formatMAD } from "@/lib/listingFormat";
 
 export const dynamic = "force-dynamic";
@@ -21,10 +22,10 @@ const TYPE_LABELS: Record<string, string> = {
 
 const STATUS_CONFIG: Record<string, { label: string; cls: string }> = {
   INQUIRY:             { label: "Demande envoyée",       cls: "bg-chaouen text-majorelle" },
-  APPLICATION_SENT:    { label: "Dossier envoyé",        cls: "bg-chaouen text-majorelle" },
-  PENDING_HOST_REVIEW: { label: "En attente d'examen",   cls: "bg-sand text-warning" },
-  ACCEPTED:            { label: "Accepté",               cls: "bg-accent-100 text-accent-700" },
-  REJECTED:            { label: "Refusé",                cls: "bg-rose-50 text-danger" },
+  APPLICATION_SENT:    { label: "Demande envoyée",       cls: "bg-chaouen text-majorelle" },
+  PENDING_HOST_REVIEW: { label: "En cours d'examen",     cls: "bg-sand text-warning" },
+  ACCEPTED:            { label: "Acceptée",              cls: "bg-accent-100 text-accent-700" },
+  REJECTED:            { label: "Refusée",               cls: "bg-rose-50 text-danger" },
   BOOKED:              { label: "Réservé",               cls: "bg-brand-100 text-brand-700" },
 };
 
@@ -59,8 +60,9 @@ export default async function DashboardPage() {
       : prisma.visitSlot.count({ where: { bookedByUserId: user.id, date: { gte: new Date() } } }),
   ]);
 
+  // Requests waiting for the host to accept or refuse them
   const pendingBookings = isHost
-    ? await prisma.bookingRequest.count({ where: { hostId: user.id, status: "PENDING_HOST_REVIEW" } })
+    ? await prisma.bookingRequest.count({ where: { hostId: user.id, status: { in: AWAITING_HOST_STATUSES } } })
     : 0;
 
   const todayLabel = new Date().toLocaleDateString("fr-FR", {

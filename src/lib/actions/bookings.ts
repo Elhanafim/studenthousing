@@ -5,6 +5,7 @@ import { requireVerifiedUser } from "@/lib/auth-guard";
 import { BookingStatus } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { canTransition } from "@/lib/utils/bookings";
 
 const bookingSchema = z.object({
   listingId: z.string(),
@@ -12,21 +13,6 @@ const bookingSchema = z.object({
   durationMonths: z.number().min(1).max(24).optional(),
   tenantNote: z.string().max(1000).optional(),
 });
-
-// Transitions the host may make while reviewing a request.
-const HOST_TRANSITIONS: Record<BookingStatus, BookingStatus[]> = {
-  INQUIRY: ["APPLICATION_SENT", "PENDING_HOST_REVIEW", "REJECTED"],
-  APPLICATION_SENT: ["PENDING_HOST_REVIEW", "REJECTED"],
-  PENDING_HOST_REVIEW: ["ACCEPTED", "REJECTED"],
-  ACCEPTED: ["BOOKED"],
-  REJECTED: [],
-  BOOKED: [],
-};
-
-// The tenant may only cancel a request the host hasn't started reviewing.
-const TENANT_TRANSITIONS: Partial<Record<BookingStatus, BookingStatus[]>> = {
-  INQUIRY: ["REJECTED"],
-};
 
 export async function createBookingRequest(data: z.infer<typeof bookingSchema>) {
   const guard = await requireVerifiedUser();
@@ -77,7 +63,7 @@ export async function createBookingRequest(data: z.infer<typeof bookingSchema>) 
     // Send an initial system message to the host
     await prisma.message.create({
       data: {
-        content: `Nouvelle demande de visite pour votre annonce "${listing.title}"${validated.tenantNote ? `\n\nMessage : ${validated.tenantNote}` : ""}`,
+        content: `Nouvelle demande de location pour votre annonce "${listing.title}"${validated.tenantNote ? `\n\nMessage : ${validated.tenantNote}` : ""}`,
         senderId: tenantId,
         receiverId: listing.hostId,
         listingId: validated.listingId,
@@ -110,30 +96,28 @@ export async function updateBookingStatus(
     });
     if (!booking) return { error: "Demande introuvable." };
 
-    const isHost = booking.hostId === userId;
-    const isTenant = booking.tenantId === userId;
-    if (!isHost && !isTenant) return { error: "Non autorisé." };
+    // Only the host decides on a request: accept, refuse, then confirm.
+    // A server action can be called directly, so the student must not be
+    // able to accept or confirm their own request.
+    if (booking.hostId !== userId) return { error: "Non autorisé." };
 
-    const allowed = isHost ? HOST_TRANSITIONS[booking.status] : (TENANT_TRANSITIONS[booking.status] ?? []);
-    if (!allowed.includes(newStatus)) {
-      return { error: `Transition non autorisée : ${booking.status} → ${newStatus}` };
+    if (!canTransition(booking.status, newStatus)) {
+      console.warn(`[booking] refused transition ${booking.status} → ${newStatus} on ${bookingId}`);
+      return {
+        error: "Cette action n'est plus possible pour cette demande. Actualisez la page pour voir son statut actuel.",
+      };
     }
-
-    // Only the host writes the host note.
-    const note = isHost ? hostNote : undefined;
 
     const updated = await prisma.bookingRequest.update({
       where: { id: bookingId },
-      data: { status: newStatus, hostNote: note ?? booking.hostNote },
+      data: { status: newStatus, hostNote: hostNote ?? booking.hostNote },
     });
 
-    // Notify the other party
-    const notifyUserId = isHost ? booking.tenantId : booking.hostId;
+    // Notify the student
     const statusMessages: Partial<Record<BookingStatus, string>> = {
       ACCEPTED: `✅ Votre demande pour "${booking.listing.title}" a été acceptée !`,
-      REJECTED: `❌ Votre demande pour "${booking.listing.title}" a été refusée.${note ? ` Motif : ${note}` : ""}`,
+      REJECTED: `❌ Votre demande pour "${booking.listing.title}" a été refusée.${hostNote ? ` Motif : ${hostNote}` : ""}`,
       BOOKED: `🎉 Réservation confirmée pour "${booking.listing.title}" !`,
-      PENDING_HOST_REVIEW: `📋 Votre dossier pour "${booking.listing.title}" est en cours d'examen.`,
     };
     const notifContent = statusMessages[newStatus];
     if (notifContent) {
@@ -141,7 +125,7 @@ export async function updateBookingStatus(
         data: {
           content: notifContent,
           senderId: userId,
-          receiverId: notifyUserId,
+          receiverId: booking.tenantId,
           listingId: booking.listingId,
           bookingRequestId: bookingId,
         },
