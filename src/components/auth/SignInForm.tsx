@@ -2,11 +2,31 @@
 
 import { useState } from "react";
 import { signIn, getSession } from "next-auth/react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Eye, EyeOff, ArrowRight } from "lucide-react";
+
+// Outcome of the link in the confirmation email (?verify=… set by /api/auth/verify-email).
+const VERIFY_NOTICES: Record<string, { text: string; cls: string }> = {
+  success: {
+    text: "Adresse email confirmée ! Connectez-vous pour continuer.",
+    cls: "text-green-700 bg-green-50",
+  },
+  expired: {
+    text: "Ce lien de confirmation a expiré. Connectez-vous pour en recevoir un nouveau depuis votre tableau de bord.",
+    cls: "text-amber-700 bg-amber-50",
+  },
+  invalid: {
+    text: "Ce lien de confirmation n'est plus valide. Connectez-vous pour en recevoir un nouveau depuis votre tableau de bord.",
+    cls: "text-amber-700 bg-amber-50",
+  },
+};
 
 export default function SignInForm() {
   const router = useRouter();
+  const verifyParam = useSearchParams().get("verify") ?? "";
+  const verifyNotice = Object.prototype.hasOwnProperty.call(VERIFY_NOTICES, verifyParam)
+    ? VERIFY_NOTICES[verifyParam]
+    : null;
   const [formData, setFormData] = useState({ email: "", password: "" });
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
@@ -40,6 +60,12 @@ export default function SignInForm() {
 
   return (
     <form onSubmit={handleSubmit} className="max-w-md mx-auto space-y-5">
+      {verifyNotice && (
+        <p role="status" className={`text-sm text-center py-3 px-4 rounded-2xl ${verifyNotice.cls}`}>
+          {verifyNotice.text}
+        </p>
+      )}
+
       <div>
         <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">
           Adresse email

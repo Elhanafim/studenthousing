@@ -2,6 +2,8 @@
 
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
+import { requireVerifiedUser } from "@/lib/auth-guard";
+import { notifyVisitRequest, notifyVisitResponse, notifyVisitSlotBooked } from "@/lib/notifications";
 import { revalidatePath } from "next/cache";
 
 export async function createVisitSlot(data: {
@@ -47,9 +49,9 @@ export async function deleteVisitSlot(slotId: string) {
 }
 
 export async function bookVisitSlot(slotId: string) {
-  const session = await auth();
-  if (!session?.user) return { error: "Non autorisé." };
-  const tenantId = (session.user as any).id as string;
+  const guard = await requireVerifiedUser();
+  if (!guard.ok) return { error: guard.error };
+  const tenantId = guard.userId;
 
   const slot = await prisma.visitSlot.findUnique({
     where: { id: slotId },
@@ -77,6 +79,7 @@ export async function bookVisitSlot(slotId: string) {
       })} à ${new Date(slot.date).toLocaleTimeString("fr-MA", { hour: "2-digit", minute: "2-digit" })} pour votre annonce "${slot.listing.title}".`,
     },
   });
+  notifyVisitSlotBooked({ slotId, hostId: slot.hostId });
 
   revalidatePath(`/listings/${slot.listingId}`);
   revalidatePath("/dashboard/visits");
@@ -104,9 +107,9 @@ export async function sendVisitRequest(data: {
   hostId: string;
   proposedAt: string; // ISO string
 }) {
-  const session = await auth();
-  if (!session?.user) return { error: "Non autorisé." };
-  const tenantId = (session.user as any).id as string;
+  const guard = await requireVerifiedUser();
+  if (!guard.ok) return { error: guard.error };
+  const tenantId = guard.userId;
 
   if (tenantId === data.hostId) return { error: "Vous ne pouvez pas vous envoyer une demande." };
 
@@ -141,6 +144,7 @@ export async function sendVisitRequest(data: {
       content: `📅 Demande de visite pour le ${dateStr} à ${timeStr} — ${listing.title}`,
     },
   });
+  notifyVisitRequest({ visitRequestId: visitRequest.id, hostId: data.hostId });
 
   revalidatePath("/dashboard/messages");
   revalidatePath(`/listings/${data.listingId}`);
@@ -183,6 +187,7 @@ export async function respondToVisitRequest(visitRequestId: string, response: "A
       content: replyContent,
     },
   });
+  notifyVisitResponse({ visitRequestId, tenantId: vr.tenantId, accepted: response === "ACCEPTED" });
 
   revalidatePath("/dashboard/messages");
   return { success: true };

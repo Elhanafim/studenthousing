@@ -14,6 +14,9 @@ export default function ProfileSettingsPage() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [image, setImage] = useState<string | null>(null);
+  const [emailVerified, setEmailVerified] = useState(true);
+  const [emailNotifications, setEmailNotifications] = useState(true);
+  const [notice, setNotice] = useState("");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
@@ -34,6 +37,9 @@ export default function ProfileSettingsPage() {
         setBio(data.about ?? "");
         setPhone(data.phone ?? "");
         if (data.image) setImage(data.image);
+        if (data.email) setEmail(data.email);
+        setEmailVerified(!!data.emailVerified);
+        setEmailNotifications(data.emailNotifications ?? true);
       }
     }
     if (status === "authenticated") loadProfile();
@@ -43,13 +49,19 @@ export default function ProfileSettingsPage() {
     e.preventDefault();
     setSaving(true);
     setError("");
+    setNotice("");
     const res = await fetch("/api/profile", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ about: bio, phone, email, image }),
+      body: JSON.stringify({ about: bio, phone, email, image, emailNotifications }),
     });
     setSaving(false);
     if (res.ok) {
+      const d = await res.json();
+      if (d.emailChanged) {
+        setEmailVerified(false);
+        setNotice(`Un lien de confirmation a été envoyé à ${email}.`);
+      }
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
     } else {
@@ -149,6 +161,13 @@ export default function ProfileSettingsPage() {
               required
               className="w-full px-4 py-2.5 text-sm rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-brand-200 focus:outline-none transition"
             />
+            {notice ? (
+              <p role="status" className="text-xs text-green-700 mt-2">{notice}</p>
+            ) : !emailVerified ? (
+              <p className="text-xs text-amber-700 mt-2">
+                Adresse non confirmée — cliquez sur le lien reçu par email ou renvoyez-le depuis votre tableau de bord.
+              </p>
+            ) : null}
           </div>
           <div>
             <label className="block text-xs text-gray-500 mb-2">Numéro de téléphone <span className="text-gray-400">(facultatif)</span></label>
@@ -160,6 +179,28 @@ export default function ProfileSettingsPage() {
               className="w-full px-4 py-2.5 text-sm rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-brand-200 focus:outline-none transition"
             />
           </div>
+        </div>
+
+        {/* Email notifications */}
+        <div className="bg-white rounded-2xl ring-1 ring-gray-200 p-6">
+          <h2 className="text-sm font-semibold text-gray-900 mb-4">Notifications par email</h2>
+          <label className="flex items-center justify-between gap-3 cursor-pointer">
+            <span>
+              <span className="block text-sm text-gray-700">Activité de mon compte</span>
+              <span className="block text-xs text-gray-400 mt-1">
+                Nouveaux messages, demandes de location, visites et validation de vos annonces.
+              </span>
+            </span>
+            <input
+              type="checkbox"
+              checked={emailNotifications}
+              onChange={(e) => setEmailNotifications(e.target.checked)}
+              className="w-5 h-5 accent-brand-600 shrink-0"
+            />
+          </label>
+          <p className="text-xs text-gray-400 mt-4">
+            Les emails liés à la sécurité de votre compte (confirmation d&apos;adresse) sont toujours envoyés.
+          </p>
         </div>
 
         {error && <p className="text-red-500 text-sm text-center">{error}</p>}

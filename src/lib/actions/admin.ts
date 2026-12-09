@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
+import { notifyListingModerated } from "@/lib/notifications";
 
 async function requireAdmin() {
   const session = await auth();
@@ -59,7 +60,12 @@ export async function getUnverifiedListings() {
 export async function approveListing(listingId: string) {
   const adminId = await requireAdmin();
   if (!adminId) return { error: "Accès réservé." };
-  await prisma.listing.update({ where: { id: listingId }, data: { isVerified: true, isActive: true } });
+  const listing = await prisma.listing.update({
+    where: { id: listingId },
+    data: { isVerified: true, isActive: true },
+    select: { id: true, title: true, hostId: true },
+  });
+  notifyListingModerated({ listing, approved: true });
   revalidatePath("/admin");
   return { success: true };
 }
@@ -67,7 +73,12 @@ export async function approveListing(listingId: string) {
 export async function rejectListing(listingId: string) {
   const adminId = await requireAdmin();
   if (!adminId) return { error: "Accès réservé." };
-  await prisma.listing.update({ where: { id: listingId }, data: { isActive: false, isVerified: false } });
+  const listing = await prisma.listing.update({
+    where: { id: listingId },
+    data: { isActive: false, isVerified: false },
+    select: { id: true, title: true, hostId: true },
+  });
+  notifyListingModerated({ listing, approved: false });
   revalidatePath("/admin");
   return { success: true };
 }

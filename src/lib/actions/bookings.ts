@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 import { requireVerifiedUser } from "@/lib/auth-guard";
+import { notifyBookingRequest, notifyBookingStatus } from "@/lib/notifications";
 import { BookingStatus } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -81,6 +82,8 @@ export async function createBookingRequest(data: z.infer<typeof bookingSchema>) 
       },
     });
 
+    notifyBookingRequest({ bookingId: booking.id, hostId: listing.hostId });
+
     revalidatePath("/dashboard/bookings");
     return { success: true, booking };
   } catch (error) {
@@ -141,6 +144,7 @@ export async function updateBookingStatus(
         },
       });
     }
+    notifyBookingStatus({ bookingId, recipientId: notifyUserId, status: newStatus });
 
     revalidatePath("/dashboard/bookings");
     return { success: true, booking: updated };

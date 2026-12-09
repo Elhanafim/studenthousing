@@ -219,7 +219,7 @@ export default function ListingDetailClient({ listing, currentUser, existingBook
                       <VerificationBadge
                         identityVerified={listing.host.identityVerified ?? false}
                         phoneVerified={listing.host.phoneVerified ?? false}
-                        emailVerified={!!listing.host.email}
+                        emailVerified={!!listing.host.emailVerified}
                       />
                     </div>
                     <div className="text-sm text-gray-400">Propriétaire</div>

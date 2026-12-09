@@ -68,6 +68,11 @@ model User {
   safetyAnswers      Json?
   about              String?   @db.Text
 
+  // Email preferences — activity notifications (messages, bookings, visits).
+  // Account emails (verification, security notices) are always sent.
+  emailNotifications Boolean   @default(true)
+  verificationTokens EmailVerificationToken[]
+
   // Relations
   listings         Listing[]
   reviewsSent      Review[]         @relation("Reviewer")
@@ -219,6 +224,20 @@ model Favorite {
   createdAt DateTime @default(now())
 
   @@unique([userId, listingId])
+}
+
+// One-time email confirmation links. Only a SHA-256 hash of the token is stored,
+// so a database leak does not expose usable links.
+model EmailVerificationToken {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  email     String   // the address this link confirms; must still match the user's email
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
 }
 
 model ApplicationFile {

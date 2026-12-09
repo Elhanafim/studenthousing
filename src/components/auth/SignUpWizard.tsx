@@ -326,9 +326,13 @@ export default function SignUpWizard() {
               <CheckCircle className="w-10 h-10" />
             </div>
             <h2 className="text-3xl font-bold text-primary mb-2">Compte créé !</h2>
-            <p className="text-gray-500 mb-8">
-              Bienvenue sur <strong>StudentHome.ma</strong>. Votre compte est actif —
-              vous pouvez vous connecter dès maintenant.
+            <p className="text-gray-500 mb-4">
+              Bienvenue sur <strong>Bayt-Talib</strong>. Un lien de confirmation a été envoyé à{" "}
+              <strong>{formData.email}</strong>.
+            </p>
+            <p className="text-sm text-gray-400 mb-8">
+              Vous pouvez vous connecter dès maintenant. Confirmez votre email pour contacter
+              des hôtes, envoyer des demandes et publier des annonces. Pensez à vérifier vos spams.
             </p>
             <button
               onClick={() => (window.location.href = "/auth/signin")}

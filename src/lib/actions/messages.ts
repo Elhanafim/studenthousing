@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 import { requireVerifiedUser } from "@/lib/auth-guard";
+import { notifyNewMessage } from "@/lib/notifications";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
@@ -34,6 +35,7 @@ export async function sendMessage(data: z.infer<typeof messageSchema>) {
         sender: { select: { id: true, name: true, image: true } },
       },
     });
+    notifyNewMessage({ messageId: message.id, senderId, receiverId: validated.receiverId });
     revalidatePath("/dashboard/messages");
     return { success: true, message };
   } catch (error) {

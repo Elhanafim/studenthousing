@@ -3,6 +3,8 @@
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
+import { after } from "next/server";
+import { issueVerificationEmail } from "@/lib/verification";
 
 const registerSchema = z.object({
   name: z.string().min(2, "Le nom est requis"),
@@ -39,11 +41,22 @@ export async function registerUser(formData: z.infer<typeof registerSchema>) {
         university: validatedData.university,
         profession: validatedData.profession,
         safetyAnswers: validatedData.safetyAnswers,
-        emailVerified: new Date(),
+        // emailVerified stays null until the confirmation link is clicked.
       },
     });
 
-    console.log(`[signup] Registration complete for ${user.email}`);
+    // Send the confirmation link after responding, so signup stays fast and an
+    // email outage never blocks account creation (the link can be re-sent from
+    // the dashboard).
+    after(async () => {
+      try {
+        await issueVerificationEmail({ id: user.id, email: validatedData.email, name: user.name });
+      } catch (err) {
+        console.error(`[signup] Could not issue verification email for user ${user.id}:`, err);
+      }
+    });
+
+    console.log(`[signup] Registration complete for user ${user.id}`);
     return { success: true, userId: user.id };
   } catch (error) {
     if (error instanceof z.ZodError) {
