@@ -52,7 +52,7 @@ export async function registerUser(formData: z.infer<typeof registerSchema>) {
       try {
         await issueVerificationEmail({ id: user.id, email: validatedData.email, name: user.name });
       } catch (err) {
-        console.error(`[signup] Could not issue verification email for user ${user.id}:`, err);
+        console.error("[signup] Could not issue verification email for user %s:", user.id, err);
       }
     });
 

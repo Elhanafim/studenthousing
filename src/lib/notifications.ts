@@ -8,6 +8,7 @@
 import { after } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAppUrl, sendEmail, type EmailContent } from "@/lib/email";
+import { logSafe } from "@/lib/utils/log";
 import {
   bookingRequestEmail,
   bookingStatusEmail,
@@ -68,9 +69,11 @@ function schedule(
       const content = await build(recipient);
       if (!content) return;
       const result = await sendEmail(recipient.email, content);
-      if (!result.ok) console.error(`[notify:${label}] Failed for user ${recipientId}: ${result.error}`);
+      if (!result.ok) {
+        console.error("[notify:%s] Failed for user %s: %s", label, logSafe(recipientId), logSafe(result.error));
+      }
     } catch (err) {
-      console.error(`[notify:${label}] Error for user ${recipientId}:`, err);
+      console.error("[notify:%s] Error for user %s:", label, logSafe(recipientId), err);
     }
   });
 }

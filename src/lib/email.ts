@@ -12,6 +12,7 @@
 // production.
 
 import { Resend } from "resend";
+import { logSafe } from "@/lib/utils/log";
 
 export type EmailContent = {
   subject: string;
@@ -62,13 +63,14 @@ export async function sendEmail(to: string, content: EmailContent): Promise<Send
 
   if (!apiKey) {
     if (process.env.NODE_ENV !== "production") {
+      // Every body line gets a "  | " gutter, so text a user wrote can never
+      // start a line of its own in the log.
       console.log(
         [
           "[email] RESEND_API_KEY not set — printing email instead of sending.",
-          `  To:      ${to}`,
-          `  Subject: ${content.subject}`,
-          "",
-          content.text,
+          `  To:      ${logSafe(to)}`,
+          `  Subject: ${logSafe(content.subject)}`,
+          ...content.text.split("\n").map((line) => `  | ${logSafe(line)}`),
           "",
         ].join("\n")
       );
@@ -94,7 +96,7 @@ export async function sendEmail(to: string, content: EmailContent): Promise<Send
       return { ok: false, error: error.message };
     }
 
-    console.log(`[email] "${content.subject}" sent, id: ${data.id}`);
+    console.log('[email] "%s" sent, id: %s', logSafe(content.subject), data.id);
     return { ok: true };
   } catch (err) {
     console.error("[email] Error while sending with Resend:", err);

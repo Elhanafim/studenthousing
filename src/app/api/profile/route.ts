@@ -78,7 +78,7 @@ export async function PATCH(req: Request) {
           );
         }
       } catch (err) {
-        console.error(`[profile] Email-change notifications failed for user ${userId}:`, err);
+        console.error("[profile] Email-change notifications failed for user %s:", userId, err);
       }
     });
   }
