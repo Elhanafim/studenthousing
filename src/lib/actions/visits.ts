@@ -1,7 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { requireVerifiedUser } from "@/lib/auth-guard";
+import { requireUser, requireVerifiedUser } from "@/lib/auth-guard";
 import { notifyVisitRequest, notifyVisitResponse, notifyVisitSlotBooked } from "@/lib/notifications";
 import { revalidatePath } from "next/cache";
 
@@ -33,7 +33,7 @@ export async function createVisitSlot(data: {
 }
 
 export async function deleteVisitSlot(slotId: string) {
-  const guard = await requireVerifiedUser();
+  const guard = await requireUser();
   if (!guard.ok) return { error: guard.error };
   const userId = guard.userId;
 
