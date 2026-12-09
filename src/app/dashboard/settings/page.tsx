@@ -156,7 +156,7 @@ export default function ProfileSettingsPage() {
             <label className="block text-xs text-gray-500 mb-2">Adresse email <span className="text-red-500">*</span></label>
             <input
               type="email"
-              aria-describedby="email-status"
+              aria-describedby={notice || !emailVerified ? "email-status" : undefined}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
