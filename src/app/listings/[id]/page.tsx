@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 import { CITY_COORDS, publicCoords } from "@/lib/geo";
 import { formatMAD } from "@/lib/listingFormat";
+import { getListingVisitSlots, getUpcomingVisit } from "@/lib/queries/visits";
 import ListingDetailClient, { type ListingDetail } from "@/components/listings/ListingDetailClient";
 
 export const dynamic = "force-dynamic";
@@ -70,7 +71,7 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
   const session = await auth();
   const userId = (session?.user as { id?: string } | undefined)?.id;
 
-  const [listing, existingBooking, dbUser, favorite] = await Promise.all([
+  const [listing, existingBooking, dbUser, favorite, visitSlots, myVisit] = await Promise.all([
     prisma.listing.findUnique({ where: { id }, select: DETAIL_SELECT }),
     userId
       ? prisma.bookingRequest.findUnique({
@@ -85,6 +86,10 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
         })
       : null,
     userId ? prisma.favorite.findUnique({ where: { userId_listingId: { userId, listingId: id } }, select: { id: true } }) : null,
+    // Open visit slots the host offers for this listing
+    getListingVisitSlots(id),
+    // The visit this user already booked here, if one is coming up
+    userId ? getUpcomingVisit(id, userId) : null,
   ]);
 
   if (!listing) notFound();
@@ -112,6 +117,8 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
       existingBooking={existingBooking}
       favorited={!!favorite}
       map={map}
+      visitSlots={visitSlots}
+      myVisit={myVisit}
     />
   );
 }

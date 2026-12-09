@@ -12,14 +12,17 @@ import {
   Bath,
   BedDouble,
   Calendar,
+  CalendarCheck,
   Car,
   Check,
+  CheckCircle,
   ChevronDown,
   CookingPot,
   FileText,
   GraduationCap,
   Heart,
   LampDesk,
+  Loader2,
   MapPin,
   MessageSquare,
   Ruler,
@@ -42,6 +45,7 @@ import Gallery from "@/components/listings/Gallery";
 import VerificationBadge from "@/components/shared/VerificationBadge";
 import { LogoMark } from "@/components/brand/Logo";
 import { toggleFavorite } from "@/lib/actions/favorites";
+import { bookVisitSlot } from "@/lib/actions/visits";
 import { LISTING_TYPE_LABELS, TYPE_LABELS, averageRating, formatLongDate, formatMAD } from "@/lib/listingFormat";
 
 const MiniMap = dynamic(() => import("@/components/search/SearchMap"), {
@@ -88,6 +92,17 @@ export type ListingDetail = {
   };
   counts: { favorites: number; interested: number };
 };
+
+export type VisitSlotOption = { id: string; date: Date | string; durationMinutes: number };
+
+// Visits take place in Morocco: print every date in Moroccan time, so the
+// server render and the browser render produce the same text.
+function formatVisitDate(date: Date | string): string {
+  const d = new Date(date);
+  const day = d.toLocaleDateString("fr-MA", { weekday: "short", day: "numeric", month: "short", timeZone: "Africa/Casablanca" });
+  const time = d.toLocaleTimeString("fr-MA", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Casablanca" });
+  return `${day} à ${time}`;
+}
 
 const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 
@@ -169,12 +184,18 @@ export default function ListingDetailClient({
   existingBooking,
   favorited,
   map,
+  visitSlots,
+  myVisit,
 }: {
   listing: ListingDetail;
   currentUser: { id: string; role: string } | null;
   existingBooking: { id: string; status: BookingStatus } | null;
   favorited: boolean;
   map: { lat: number; lng: number; precision: "area" | "city" } | null;
+  /** Open visit slots the host offers for this listing */
+  visitSlots: VisitSlotOption[];
+  /** The visit the current user already booked here, if one is coming up */
+  myVisit: VisitSlotOption | null;
 }) {
   const router = useRouter();
   const [isFav, setIsFav] = useState(favorited);
@@ -186,6 +207,9 @@ export default function ListingDetailClient({
   const [currentTab, setCurrentTab] = useState(TABS[0].id);
   const bookingRef = useRef<HTMLDivElement>(null);
   const [bookingSeen, setBookingSeen] = useState(false);
+  const [selectedSlotId, setSelectedSlotId] = useState<string | null>(null);
+  const [visitError, setVisitError] = useState("");
+  const [isBookingVisit, startBookingVisit] = useTransition();
 
   // The mobile booking bar steps aside once the booking card is on screen or scrolled past.
   useEffect(() => {
@@ -227,6 +251,23 @@ export default function ListingDetailClient({
   const videoUrl = listing.videos.map((v) => v.url).find((u) => u.startsWith("https://"));
   const isOwner = currentUser?.id === listing.hostId;
   const signInHref = `/auth/signin?callbackUrl=${encodeURIComponent(`/listings/${listing.id}`)}`;
+  const canBookVisit = currentUser?.role === "STUDENT" && !isOwner;
+  const threadHref = `/dashboard/messages?threadId=${encodeURIComponent(`${listing.hostId}__${listing.id}`)}`;
+
+  const onBookVisit = () => {
+    if (!selectedSlotId) return;
+    setVisitError("");
+    startBookingVisit(async () => {
+      const result = await bookVisitSlot(selectedSlotId);
+      setSelectedSlotId(null);
+      // On success the action revalidates this page. On failure the slot list
+      // may be stale (another student took the slot): fetch it again.
+      if (result.error) {
+        setVisitError(result.error);
+        router.refresh();
+      }
+    });
+  };
   const availability = listing.availableFrom
     ? `Disponible dès le ${formatLongDate(listing.availableFrom)}`
     : "Disponible maintenant";
@@ -542,8 +583,8 @@ export default function ListingDetailClient({
               <Section id="reserver" title="Comment réserver">
                 <ol className="grid gap-6 sm:grid-cols-2">
                   {[
+                    ["Visitez le logement", "Réservez un créneau de visite proposé par l'hôte. S'il n'en propose pas, envoyez votre demande, puis demandez-lui une visite depuis la messagerie."],
                     ["Envoyez une demande", "Choisissez votre date d'emménagement et la durée, puis présentez-vous à l'hôte."],
-                    ["Visitez le logement", "Demandez une visite depuis la messagerie et découvrez les lieux avant de décider."],
                     ["Recevez la réponse", "L'hôte lit votre demande et votre message, puis l'accepte ou la refuse."],
                     ["Signez le bail", "Vous réglez le loyer directement à l'hôte, une fois le contrat écrit signé."],
                   ].map(([t, d], i) => (
@@ -556,6 +597,135 @@ export default function ListingDetailClient({
                     </li>
                   ))}
                 </ol>
+
+                <h3 className="mb-2 mt-8 text-[17px] font-normal">Créneaux de visite</h3>
+                {myVisit ? (
+                  <div className="rounded-2xl bg-mint-50 p-5 text-mint">
+                    <div className="mb-2 flex items-center gap-2">
+                      <CheckCircle className="h-5 w-5" aria-hidden="true" />
+                      <span className="text-[15px] font-medium">Visite réservée</span>
+                    </div>
+                    <p className="text-sm text-ink">
+                      Le {formatVisitDate(myVisit.date)} · {myVisit.durationMinutes} min. L&apos;hôte a été prévenu par message.
+                    </p>
+                    <Link href="/dashboard/visits" className="link-underline mt-3 inline-block text-sm text-ink">
+                      Voir mes visites
+                    </Link>
+                  </div>
+                ) : visitSlots.length === 0 ? (
+                  <>
+                    {visitError && (
+                      <p role="alert" className="mb-3 rounded-xl bg-rose-50 px-4 py-3 text-sm text-danger">
+                        {visitError}
+                      </p>
+                    )}
+                    <p className="text-[15px] text-ink-soft">
+                      {isOwner ? (
+                        <>
+                          Aucun créneau de visite n&apos;est proposé pour ce logement.
+                          {currentUser?.role === "HOST" && (
+                            <>
+                              {" "}
+                              <Link href="/dashboard/visits" className="link-underline text-ink">
+                                Ajouter des créneaux
+                              </Link>
+                            </>
+                          )}
+                        </>
+                      ) : (
+                        <>
+                          L&apos;hôte n&apos;a pas encore proposé de créneau de visite.
+                          {(!currentUser || canBookVisit) && (
+                            <>
+                              {" "}
+                              {existingBooking ? (
+                                <Link href={threadHref} className="link-underline text-ink">
+                                  Demandez-lui une visite depuis la messagerie
+                                </Link>
+                              ) : (
+                                "Envoyez votre demande : vous pourrez ensuite lui demander une visite depuis la messagerie."
+                              )}
+                            </>
+                          )}
+                        </>
+                      )}
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="mb-3 text-[15px] text-ink-soft">
+                      {isOwner
+                        ? "Les étudiants peuvent réserver ces créneaux. Chaque réservation vous est signalée par message."
+                        : "Choisissez un créneau proposé par l'hôte. Il sera prévenu par message."}
+                    </p>
+                    <ul className="flex flex-wrap gap-2">
+                      {visitSlots.map((slot) => {
+                        const label = `${formatVisitDate(slot.date)} · ${slot.durationMinutes} min`;
+                        if (!canBookVisit) {
+                          return (
+                            <li key={slot.id} className="chip">
+                              {label}
+                            </li>
+                          );
+                        }
+                        const selected = selectedSlotId === slot.id;
+                        return (
+                          <li key={slot.id}>
+                            <button
+                              type="button"
+                              aria-pressed={selected}
+                              disabled={isBookingVisit}
+                              onClick={() => {
+                                setSelectedSlotId(slot.id);
+                                setVisitError("");
+                              }}
+                              className={`chip ${selected ? "chip-active" : ""}`}
+                            >
+                              {label}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    {isOwner ? (
+                      currentUser?.role === "HOST" && (
+                        <Link href="/dashboard/visits" className="link-underline mt-4 inline-block text-sm text-ink">
+                          Gérer mes créneaux
+                        </Link>
+                      )
+                    ) : !currentUser ? (
+                      <p className="mt-4 text-sm text-ink-soft">
+                        <Link href={signInHref} className="link-underline text-ink">
+                          Connectez-vous
+                        </Link>{" "}
+                        pour réserver un créneau.
+                      </p>
+                    ) : !canBookVisit ? (
+                      <p className="mt-4 text-sm text-ink-soft">Seuls les étudiants peuvent réserver une visite.</p>
+                    ) : (
+                      <div className="mt-4 space-y-3">
+                        {visitError && (
+                          <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-danger">
+                            {visitError}
+                          </p>
+                        )}
+                        <button
+                          type="button"
+                          onClick={onBookVisit}
+                          disabled={!selectedSlotId || isBookingVisit}
+                          className="btn btn-primary"
+                        >
+                          {isBookingVisit ? (
+                            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                          ) : (
+                            <CalendarCheck className="h-4 w-4" aria-hidden="true" />
+                          )}
+                          {isBookingVisit ? "Réservation…" : "Réserver ce créneau"}
+                        </button>
+                      </div>
+                    )}
+                  </>
+                )}
               </Section>
             </div>
           </div>
@@ -635,7 +805,7 @@ export default function ListingDetailClient({
                 </Link>
               </PerkRow>
               <PerkRow icon={Calendar} title="Visite avant engagement">
-                Demandez une visite à l&apos;hôte depuis la messagerie et découvrez le logement avant de vous engager.
+                Réservez un créneau de visite proposé par l&apos;hôte, ou demandez-lui une visite depuis la messagerie, et découvrez le logement avant de vous engager.
               </PerkRow>
             </div>
           </aside>

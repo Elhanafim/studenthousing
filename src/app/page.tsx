@@ -54,7 +54,7 @@ const WHY = [
 const GUARANTEE = [
   { icon: ShieldCheck, title: "Des annonces vérifiées", text: "Notre équipe examine chaque annonce et l'identité de l'hôte ; le badge « Vérifié » signale celles qui sont validées." },
   { icon: Wallet, title: "Rien à payer avant le bail", text: "La plateforme ne vous demande aucun paiement : vous ne versez rien avant d'avoir signé un contrat écrit." },
-  { icon: CalendarCheck, title: "Visitez avant de vous engager", text: "Demandez une visite depuis la messagerie et découvrez le logement avant de vous décider." },
+  { icon: CalendarCheck, title: "Visitez avant de vous engager", text: "Réservez un créneau de visite ou demandez une visite depuis la messagerie, et découvrez le logement avant de vous décider." },
   { icon: LifeBuoy, title: "À vos côtés pendant votre séjour", text: "Un souci avec votre hôte ? Écrivez-nous : nous servons de médiateur en cas de litige." },
 ];
 
@@ -68,7 +68,7 @@ const TYPES = [
 const FAQ: FaqItem[] = [
   { q: "Est-ce vraiment gratuit ?", a: "Oui. Aucun frais d'inscription, aucune commission sur les locations et aucun abonnement : Bayt-Talib est gratuit pour les étudiants comme pour les hôtes." },
   { q: "Comment les annonces sont-elles vérifiées ?", a: "Notre équipe examine chaque nouvelle annonce sous 24 à 48 h : identité de l'hôte, adresse, photos et informations fournies. Les annonces validées portent le badge « Vérifié », et le filtre « Hôtes vérifiés uniquement » masque les autres." },
-  { q: "Puis-je visiter un logement avant de m'engager ?", a: "Oui. Depuis la messagerie, envoyez une demande de visite avec la date et l'heure qui vous conviennent : l'hôte l'accepte ou la refuse, et vous pouvez toujours proposer un autre créneau." },
+  { q: "Puis-je visiter un logement avant de m'engager ?", a: "Oui. Sur la page de l'annonce, réservez l'un des créneaux de visite proposés par l'hôte. Sinon, une fois votre demande envoyée, demandez-lui une visite depuis la messagerie : il l'accepte ou la refuse." },
   { q: "Que contient une demande de location ?", a: "Votre date d'arrivée, la durée souhaitée et, si vous le voulez, un message de présentation. L'hôte voit aussi votre nom et votre université, puis accepte ou refuse votre demande. C'est gratuit et sans engagement." },
   { q: "Bayt-Talib gère-t-il les paiements ?", a: "Non. Le loyer et la caution se règlent directement entre l'étudiant et l'hôte, après la signature d'un bail écrit. Ne versez jamais d'argent avant d'avoir visité et signé." },
   { q: "Puis-je publier une annonce si je suis moi-même locataire ?", a: "Oui, pour une colocation, une sous-location ou une cession de chambre, à condition d'avoir l'accord écrit de votre propriétaire. Les conditions sont détaillées dans la charte des hôtes." },

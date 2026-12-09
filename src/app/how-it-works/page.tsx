@@ -23,7 +23,7 @@ const STUDENT_STEPS = [
   {
     icon: MessageSquare,
     title: "Échangez et visitez",
-    text: "Posez vos questions à l'hôte et demandez une visite depuis la messagerie, avant de vous engager.",
+    text: "Réservez un créneau de visite proposé par l'hôte, ou demandez-lui une visite depuis la messagerie. Posez vos questions avant de vous engager.",
   },
   {
     icon: ShieldCheck,
@@ -66,7 +66,7 @@ const FAQ: FaqItem[] = [
   },
   {
     q: "Comment organiser une visite ?",
-    a: "Depuis la messagerie, envoyez une demande de visite avec la date et l'heure qui vous conviennent. L'hôte l'accepte ou la refuse, et vous pouvez toujours proposer un autre créneau.",
+    a: "Sur la page de l'annonce, choisissez un créneau proposé par l'hôte et réservez-le : la visite apparaît dans « Mes visites », avec un fichier .ics pour votre calendrier. Si l'hôte n'en propose pas, envoyez votre demande, puis demandez-lui une visite depuis la messagerie.",
   },
   {
     q: "Puis-je publier une annonce si je suis moi-même locataire ?",

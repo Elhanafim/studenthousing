@@ -24,7 +24,7 @@ const CATEGORIES: HelpCategory[] = [
       },
       {
         q: "Puis-je visiter le logement avant de m'engager ?",
-        a: "Oui. Depuis la messagerie, envoyez une demande de visite avec la date et l'heure qui vous conviennent. L'hôte l'accepte ou la refuse, et aucun paiement n'est demandé avant la signature du bail.",
+        a: "Oui. Sur la page de l'annonce, réservez l'un des créneaux de visite proposés par l'hôte. Sinon, une fois votre demande envoyée, demandez-lui une visite depuis la messagerie : il l'accepte ou la refuse. Aucun paiement n'est demandé avant la signature du bail.",
       },
       {
         q: "Quels types de logements trouve-t-on ?",
