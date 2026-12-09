@@ -1,23 +1,26 @@
+import type { Metadata } from "next";
+import Link from "next/link";
 import SignUpWizard from "@/components/auth/SignUpWizard";
+import { LogoMark } from "@/components/brand/Logo";
+import { OutlineCloud } from "@/components/illustrations";
 
-export const metadata = {
-  title: "Créer un compte | Bayt-Talib",
-};
+export const metadata: Metadata = { title: "Créer un compte" };
 
 export default function SignUpPage() {
   return (
-    <div className="min-h-screen bg-background flex flex-col py-20 px-4">
-      <div className="max-w-7xl mx-auto w-full mb-12 flex flex-col items-center">
-        <h1 className="font-display text-4xl font-bold text-primary tracking-tight">Bayt-Talib</h1>
-        <p className="text-gray-400 font-light mt-2 italic text-sm">Logement étudiant au Maroc</p>
+    <section className="relative overflow-hidden bg-chaouen px-5 py-16 md:py-24">
+      <div className="card-outline relative z-10 mx-auto w-full max-w-[520px] bg-white p-8 sm:p-10">
+        <LogoMark className="mb-6 h-10 w-10" />
+        <SignUpWizard />
+        <p className="mt-8 border-t border-line-soft pt-6 text-center text-[15px] text-ink-soft">
+          Déjà un compte ?{" "}
+          <Link href="/auth/signin" className="link-underline text-ink">
+            Se connecter
+          </Link>
+        </p>
       </div>
-
-      <SignUpWizard />
-
-      <div className="mt-12 text-center text-gray-400 text-sm font-light">
-        Déjà un compte ?{" "}
-        <a href="/auth/signin" className="text-accent font-bold hover:underline">Se connecter</a>
-      </div>
-    </div>
+      <OutlineCloud className="pointer-events-none absolute left-[8%] top-16 hidden w-24 md:block" />
+      <OutlineCloud className="pointer-events-none absolute bottom-16 right-[10%] hidden w-16 md:block" />
+    </section>
   );
 }
