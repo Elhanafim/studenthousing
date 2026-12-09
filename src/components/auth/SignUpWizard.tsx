@@ -1,348 +1,302 @@
 "use client";
 
-import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { User, Shield, Building, ArrowRight, ArrowLeft, CheckCircle } from "lucide-react";
+import { useCallback, useState } from "react";
+import Link from "next/link";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
+import type { LucideIcon } from "lucide-react";
+import { ArrowLeft, Building, Check, GraduationCap, Loader2 } from "lucide-react";
 import { registerUser } from "@/lib/actions/user";
 
-type Step = 1 | 2 | 3;
+type Role = "STUDENT" | "HOST";
+type Step = 1 | 2 | 3 | 4;
+
+const ROLES: { id: Role; label: string; text: string; icon: LucideIcon }[] = [
+  {
+    id: "STUDENT",
+    label: "Je cherche un logement",
+    text: "Je suis étudiant et je cherche une chambre, un studio ou un appartement.",
+    icon: GraduationCap,
+  },
+  {
+    id: "HOST",
+    label: "Je propose un logement",
+    text: "Je loue une chambre ou un appartement, ou je libère la mienne.",
+    icon: Building,
+  },
+];
+
+const slide = {
+  initial: { opacity: 0, x: 20 },
+  animate: { opacity: 1, x: 0 },
+  exit: { opacity: 0, x: -20 },
+};
 
 export default function SignUpWizard() {
   const [step, setStep] = useState<Step>(1);
-  const [role, setRole] = useState<"STUDENT" | "HOST" | null>(null);
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    password: "",
-    phone: "",
-    university: "",
-    profession: "",
-    safetyQuestions: {
-      rentedBefore: false,
-      parentVisits: true,
-      livesOnsite: false,
-    },
-  });
+  const [role, setRole] = useState<Role | null>(null);
+  const [formData, setFormData] = useState({ name: "", email: "", password: "", phone: "", university: "", profession: "" });
+  const [safety, setSafety] = useState({ rentedBefore: false, parentVisits: true, livesOnsite: false });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const nextStep = () => setStep((s) => (s + 1) as Step);
-  const prevStep = () => setStep((s) => (s - 1) as Step);
+  // Each new step's heading takes focus, so keyboard and screen-reader users start at the top of it.
+  const focusOnMount = useCallback((el: HTMLHeadingElement | null) => el?.focus(), []);
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value, type, checked } = e.target;
-    if (type === "checkbox" && name.includes(".")) {
-      const [parent, child] = name.split(".");
-      setFormData((prev) => ({
-        ...prev,
-        [parent]: { ...(prev as any)[parent], [child]: checked },
-      }));
-    } else {
-      setFormData((prev) => ({ ...prev, [name]: value }));
-    }
-  };
+  const onField = (e: React.ChangeEvent<HTMLInputElement>) => setFormData((p) => ({ ...p, [e.target.name]: e.target.value }));
+  const onToggle = (key: keyof typeof safety) => (e: React.ChangeEvent<HTMLInputElement>) =>
+    setSafety((p) => ({ ...p, [key]: e.target.checked }));
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!role) return;
     setLoading(true);
     setError("");
-
-    if (!formData.email || !formData.password || !formData.name) {
-      setError("Please fill in all required fields.");
-      setLoading(false);
-      return;
-    }
-
-    const res = await registerUser({
-      ...formData,
-      role: role!,
-      safetyAnswers: formData.safetyQuestions,
-    });
-
-    if (res.error) {
-      setError(res.error);
-      setLoading(false);
-    } else {
-      setStep(4 as any);
-    }
+    const res = await registerUser({ ...formData, role, safetyAnswers: safety });
+    setLoading(false);
+    if (res.error) setError(res.error);
+    else setStep(4);
   };
 
+  const back = (to: Step) => (
+    <button type="button" onClick={() => setStep(to)} className="mb-6 inline-flex items-center gap-1.5 text-[15px] text-ink-soft hover:text-ink">
+      <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Retour
+    </button>
+  );
+
   return (
-    <div className="max-w-xl mx-auto p-8 glass rounded-[2.5rem] shadow-2xl">
-      {/* Progress Bar */}
-      <div className="flex justify-between mb-12 relative">
-        <div className="absolute top-1/2 left-0 w-full h-0.5 bg-gray-100 -translate-y-1/2 z-0" />
-        {[1, 2, 3].map((s) => (
-          <div
-            key={s}
-            className={`w-10 h-10 rounded-full flex items-center justify-center relative z-10 transition-all duration-500 ${
-              step >= s
-                ? "clay-gradient text-white scale-110"
-                : "bg-white text-gray-400 border border-gray-100"
-            }`}
-          >
-            {step > s ? <CheckCircle className="w-5 h-5" /> : <span>{s}</span>}
+    <MotionConfig reducedMotion="user">
+      {step < 4 && (
+        <div className="mb-8">
+          <p className="text-xs uppercase tracking-[0.08em] text-ink-soft">Étape {step} sur 3</p>
+          <div className="mt-2 grid grid-cols-3 gap-2" aria-hidden="true">
+            {[1, 2, 3].map((s) => (
+              <div key={s} className={`h-1 rounded-full ${s <= step ? "bg-ink" : "bg-line-soft"}`} />
+            ))}
           </div>
-        ))}
-      </div>
+        </div>
+      )}
 
       <AnimatePresence mode="wait">
-        {/* Step 1 — Role Selection */}
         {step === 1 && (
-          <motion.div
-            key="step1"
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -20 }}
-          >
-            <h2 className="text-3xl font-bold text-primary mb-2">Bienvenue !</h2>
-            <p className="text-gray-500 mb-8 font-light">
-              Commençons par définir votre rôle sur la plateforme.
-            </p>
+          <motion.div key="step1" {...slide}>
+            <h1 className="display-3">Bienvenue sur Bayt-Talib</h1>
+            <p className="mb-8 mt-2 text-[15px] text-ink-soft">Pour commencer, dites-nous ce qui vous amène.</p>
 
-            <div className="grid grid-cols-1 gap-4 mb-8">
-              {[
-                {
-                  id: "STUDENT",
-                  label: "Je suis un Étudiant",
-                  desc: "À la recherche d'un logement sûr et moderne.",
-                  icon: <User className="w-6 h-6" />,
-                },
-                {
-                  id: "HOST",
-                  label: "Je suis un Hôte",
-                  desc: "Je propose une chambre ou un appartement.",
-                  icon: <Building className="w-6 h-6" />,
-                },
-              ].map((r) => (
+            <div className="mb-8 grid gap-3">
+              {ROLES.map(({ id, label, text, icon: Icon }) => (
                 <button
-                  key={r.id}
+                  key={id}
                   type="button"
-                  onClick={() => setRole(r.id as any)}
-                  className={`flex items-center gap-6 p-6 rounded-3xl border-2 transition-all text-left ${
-                    role === r.id
-                      ? "border-accent bg-accent/5 ring-4 ring-accent/10"
-                      : "border-gray-100 hover:border-accent/30"
+                  onClick={() => setRole(id)}
+                  aria-pressed={role === id}
+                  className={`flex items-center gap-4 rounded-2xl border p-5 text-left transition-colors ${
+                    role === id ? "border-ink bg-cloud ring-1 ring-ink" : "border-line hover:border-ink"
                   }`}
                 >
-                  <div
-                    className={`w-12 h-12 rounded-2xl flex items-center justify-center ${
-                      role === r.id ? "clay-gradient text-white" : "bg-gray-50 text-gray-400"
-                    }`}
-                  >
-                    {r.icon}
-                  </div>
-                  <div>
-                    <div className="font-bold text-lg">{r.label}</div>
-                    <div className="text-sm text-gray-400">{r.desc}</div>
-                  </div>
+                  <span className={`icon-disc ${role === id ? "bg-rose" : ""}`}>
+                    <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+                  </span>
+                  <span>
+                    <span className="block text-[17px] font-medium">{label}</span>
+                    <span className="mt-0.5 block text-sm text-ink-soft">{text}</span>
+                  </span>
                 </button>
               ))}
             </div>
 
-            <button
-              disabled={!role}
-              onClick={nextStep}
-              className="w-full py-4 rounded-2xl clay-gradient text-white font-bold flex items-center justify-center gap-2 disabled:opacity-50 disabled:grayscale transition-all"
-            >
-              Continuer <ArrowRight className="w-5 h-5" />
+            <button type="button" disabled={!role} onClick={() => setStep(2)} className="btn btn-primary btn-lg h-14 w-full text-base disabled:opacity-50">
+              Continuer
             </button>
           </motion.div>
         )}
 
-        {/* Step 2 — Basic Info */}
         {step === 2 && (
-          <motion.div
-            key="step2"
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -20 }}
-          >
-            <button
-              onClick={prevStep}
-              className="text-gray-400 hover:text-primary mb-6 flex items-center gap-1 text-sm font-medium"
+          <motion.div key="step2" {...slide}>
+            {back(1)}
+            <h1 ref={focusOnMount} tabIndex={-1} className="display-3 outline-none">
+              Vos informations
+            </h1>
+            <p className="mb-8 mt-2 text-[15px] text-ink-soft">Elles servent à créer votre compte et à instaurer la confiance.</p>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                setStep(3);
+              }}
+              className="space-y-5"
             >
-              <ArrowLeft className="w-4 h-4" /> Retour
-            </button>
-            <h2 className="text-3xl font-bold text-primary mb-2">Informations de base</h2>
-            <p className="text-gray-500 mb-8 font-light">
-              Vos coordonnées pour instaurer la confiance.
-            </p>
-
-            <div className="space-y-4 mb-8">
-              <input
-                type="text"
-                name="name"
-                value={formData.name}
-                onChange={handleInputChange}
-                placeholder="Nom complet"
-                className="w-full p-4 rounded-2xl bg-white border border-gray-100 focus:outline-none focus:ring-2 focus:ring-accent/20 transition-all font-medium"
-              />
-              <input
-                type="email"
-                name="email"
-                value={formData.email}
-                onChange={handleInputChange}
-                placeholder="Adresse email"
-                className="w-full p-4 rounded-2xl bg-white border border-gray-100 focus:outline-none focus:ring-2 focus:ring-accent/20 transition-all font-medium"
-              />
-              <input
-                type="tel"
-                name="phone"
-                value={formData.phone}
-                onChange={handleInputChange}
-                placeholder="Téléphone (+212...)"
-                className="w-full p-4 rounded-2xl bg-white border border-gray-100 focus:outline-none focus:ring-2 focus:ring-accent/20 transition-all font-medium"
-              />
-              <input
-                type="password"
-                name="password"
-                value={formData.password}
-                onChange={handleInputChange}
-                placeholder="Mot de passe (8 caractères min.)"
-                className="w-full p-4 rounded-2xl bg-white border border-gray-100 focus:outline-none focus:ring-2 focus:ring-accent/20 transition-all font-medium"
-              />
-            </div>
-
-            <button
-              onClick={nextStep}
-              className="w-full py-4 rounded-2xl clay-gradient text-white font-bold flex items-center justify-center gap-2"
-            >
-              Suivant : Confiance & Sécurité <ArrowRight className="w-5 h-5" />
-            </button>
-          </motion.div>
-        )}
-
-        {/* Step 3 — Trust & Safety */}
-        {step === 3 && (
-          <motion.div
-            key="step3"
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -20 }}
-          >
-            <button
-              onClick={prevStep}
-              className="text-gray-400 hover:text-primary mb-6 flex items-center gap-1 text-sm font-medium"
-            >
-              <ArrowLeft className="w-4 h-4" /> Retour
-            </button>
-            <h2 className="text-3xl font-bold text-primary mb-2">Confiance & Sécurité</h2>
-            <p className="text-gray-500 mb-8 font-light">
-              Aidez-nous à garantir une communauté sûre.
-            </p>
-
-            <div className="space-y-6 mb-8">
-              <div className="flex items-start gap-4 p-4 rounded-2xl bg-white border border-gray-100">
-                <div className="w-10 h-10 bg-accent/10 rounded-xl flex items-center justify-center shrink-0">
-                  <Shield className="text-accent w-5 h-5" />
-                </div>
-                <div>
-                  <div className="font-bold mb-1 text-sm">Vérification parentale</div>
-                  <p className="text-xs text-gray-400 mb-3">
-                    Acceptez-vous de fournir les coordonnées d&apos;un tuteur si demandé ?
-                  </p>
-                  <label className="relative inline-flex items-center cursor-pointer">
-                    <input
-                      type="checkbox"
-                      name="safetyQuestions.parentVisits"
-                      checked={formData.safetyQuestions.parentVisits}
-                      onChange={handleInputChange}
-                      className="sr-only peer"
-                    />
-                    <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-accent" />
-                  </label>
-                </div>
+              <div>
+                <label htmlFor="signup-name" className="field-label">
+                  Nom complet
+                </label>
+                <input id="signup-name" name="name" required minLength={2} value={formData.name} onChange={onField} className="field" autoComplete="name" />
               </div>
-
-              {role === "HOST" ? (
-                <div className="space-y-4">
-                  <div className="text-sm font-medium text-gray-500">Engagement de l&apos;hôte</div>
-                  <input
-                    type="text"
-                    name="profession"
-                    value={formData.profession}
-                    onChange={handleInputChange}
-                    placeholder="Expérience en tant qu'hôte (ex : 2 ans)"
-                    className="w-full p-4 rounded-2xl bg-white border border-gray-100 focus:outline-none focus:ring-2 focus:ring-accent/20 transition-all"
-                  />
-                  <label className="flex items-center gap-3">
-                    <input
-                      type="checkbox"
-                      name="safetyQuestions.livesOnsite"
-                      checked={formData.safetyQuestions.livesOnsite}
-                      onChange={handleInputChange}
-                      className="w-5 h-5 accent-accent"
-                    />
-                    <span className="text-xs text-gray-500 font-light">
-                      Je vis sur place ou à proximité pour les urgences.
-                    </span>
-                  </label>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  <div className="text-sm font-medium text-gray-500">Statut Étudiant</div>
-                  <input
-                    type="text"
-                    name="university"
-                    value={formData.university}
-                    onChange={handleInputChange}
-                    placeholder="Nom de l'université (ex : UM6P, UIK)"
-                    className="w-full p-4 rounded-2xl bg-white border border-gray-100 focus:outline-none focus:ring-2 focus:ring-accent/20 transition-all"
-                  />
-                  <input
-                    type="text"
-                    name="profession"
-                    value={formData.profession}
-                    onChange={handleInputChange}
-                    placeholder="Filière / Niveau d'études"
-                    className="w-full p-4 rounded-2xl bg-white border border-gray-100 focus:outline-none focus:ring-2 focus:ring-accent/20 transition-all"
-                  />
-                </div>
-              )}
-            </div>
-
-            {error && <p className="text-red-500 text-sm mb-4 text-center">{error}</p>}
-
-            <button
-              onClick={handleSubmit}
-              disabled={loading}
-              className="w-full py-4 rounded-2xl premium-gradient text-white font-bold flex items-center justify-center gap-2 shadow-xl disabled:opacity-50"
-            >
-              {loading ? "Création en cours..." : "Compléter l'inscription"}
-              <ArrowRight className="w-5 h-5" />
-            </button>
+              <div>
+                <label htmlFor="signup-email" className="field-label">
+                  Adresse email
+                </label>
+                <input
+                  id="signup-email"
+                  name="email"
+                  type="email"
+                  required
+                  value={formData.email}
+                  onChange={onField}
+                  placeholder="vous@exemple.com"
+                  className="field"
+                  autoComplete="email"
+                />
+              </div>
+              <div>
+                <label htmlFor="signup-phone" className="field-label">
+                  Téléphone <span className="normal-case tracking-normal text-ink-soft">(facultatif)</span>
+                </label>
+                <input
+                  id="signup-phone"
+                  name="phone"
+                  type="tel"
+                  value={formData.phone}
+                  onChange={onField}
+                  placeholder="+212 6…"
+                  className="field"
+                  autoComplete="tel"
+                />
+              </div>
+              <div>
+                <label htmlFor="signup-password" className="field-label">
+                  Mot de passe
+                </label>
+                <input
+                  id="signup-password"
+                  name="password"
+                  type="password"
+                  required
+                  minLength={8}
+                  value={formData.password}
+                  onChange={onField}
+                  className="field"
+                  autoComplete="new-password"
+                  aria-describedby="signup-password-hint"
+                />
+                <p id="signup-password-hint" className="mt-1.5 text-xs text-ink-soft">
+                  8 caractères minimum.
+                </p>
+              </div>
+              <button type="submit" className="btn btn-primary btn-lg h-14 w-full text-base">
+                Continuer
+              </button>
+            </form>
           </motion.div>
         )}
 
-        {/* Step 4 — Success */}
-        {(step as any) === 4 && (
-          <motion.div
-            key="step4"
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="text-center py-8"
-          >
-            <div className="w-20 h-20 bg-green-100 text-green-500 rounded-full flex items-center justify-center mx-auto mb-6">
-              <CheckCircle className="w-10 h-10" />
-            </div>
-            <h2 className="text-3xl font-bold text-primary mb-2">Compte créé !</h2>
-            <p className="text-gray-500 mb-4">
-              Bienvenue sur <strong>Bayt-Talib</strong>. Un lien de confirmation a été envoyé à{" "}
-              <strong>{formData.email}</strong>.
+        {step === 3 && (
+          <motion.div key="step3" {...slide}>
+            {back(2)}
+            <h1 ref={focusOnMount} tabIndex={-1} className="display-3 outline-none">
+              Confiance et sécurité
+            </h1>
+            <p className="mb-8 mt-2 text-[15px] text-ink-soft">Quelques précisions pour une communauté sûre.</p>
+
+            <form onSubmit={handleSubmit} className="space-y-5">
+              {role === "HOST" ? (
+                <>
+                  <div>
+                    <label htmlFor="signup-experience" className="field-label">
+                      Votre expérience d&apos;hôte <span className="normal-case tracking-normal text-ink-soft">(facultatif)</span>
+                    </label>
+                    <input
+                      id="signup-experience"
+                      name="profession"
+                      value={formData.profession}
+                      onChange={onField}
+                      placeholder="Ex. : 2 ans, première location…"
+                      className="field"
+                    />
+                  </div>
+                  <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-line-soft p-4">
+                    <input type="checkbox" checked={safety.livesOnsite} onChange={onToggle("livesOnsite")} className="mt-0.5 h-5 w-5 shrink-0 accent-terracotta" />
+                    <span className="text-[15px]">J&apos;habite sur place ou à proximité, pour les urgences.</span>
+                  </label>
+                </>
+              ) : (
+                <>
+                  <div>
+                    <label htmlFor="signup-university" className="field-label">
+                      Université ou école <span className="normal-case tracking-normal text-ink-soft">(facultatif)</span>
+                    </label>
+                    <input
+                      id="signup-university"
+                      name="university"
+                      value={formData.university}
+                      onChange={onField}
+                      placeholder="Ex. : UM5, UIR, UM6P…"
+                      className="field"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="signup-studies" className="field-label">
+                      Filière et niveau <span className="normal-case tracking-normal text-ink-soft">(facultatif)</span>
+                    </label>
+                    <input
+                      id="signup-studies"
+                      name="profession"
+                      value={formData.profession}
+                      onChange={onField}
+                      placeholder="Ex. : licence 2 en économie"
+                      className="field"
+                    />
+                  </div>
+                </>
+              )}
+
+              <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-line-soft p-4">
+                <input type="checkbox" checked={safety.parentVisits} onChange={onToggle("parentVisits")} className="mt-0.5 h-5 w-5 shrink-0 accent-terracotta" />
+                <span>
+                  <span className="block text-[15px]">Coordonnées d&apos;un tuteur</span>
+                  <span className="mt-0.5 block text-sm text-ink-soft">J&apos;accepte de fournir les coordonnées d&apos;un tuteur si on me les demande.</span>
+                </span>
+              </label>
+
+              {error && (
+                <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-center text-sm text-danger">
+                  {error}
+                </p>
+              )}
+
+              <button type="submit" disabled={loading} className="btn btn-primary btn-lg h-14 w-full text-base disabled:opacity-60">
+                {loading && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}
+                {loading ? "Création du compte…" : "Créer mon compte"}
+              </button>
+            </form>
+          </motion.div>
+        )}
+
+        {step === 4 && (
+          <motion.div key="step4" initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} className="py-4 text-center">
+            <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-mint-50 text-mint">
+              <Check className="h-8 w-8" aria-hidden="true" />
+            </span>
+            <h1 ref={focusOnMount} tabIndex={-1} className="display-3 mt-6 outline-none">
+              Votre compte est créé
+            </h1>
+            <p className="mt-3 text-[15px] text-ink-soft">
+              Bienvenue sur Bayt-Talib ! Un lien de confirmation a été envoyé à{" "}
+              <strong className="break-all">{formData.email}</strong>.
             </p>
-            <p className="text-sm text-gray-500 mb-8">
-              Vous pouvez vous connecter dès maintenant. Confirmez votre adresse email pour contacter
-              des hôtes, envoyer des demandes et publier des annonces. Pensez à vérifier vos spams.
+            <p className="mt-3 text-sm text-ink-soft">
+              {role === "HOST"
+                ? "Vous pouvez vous connecter dès maintenant. Confirmez votre adresse email pour publier votre première annonce. Pensez à vérifier vos spams."
+                : "Vous pouvez vous connecter dès maintenant pour commencer vos recherches. Confirmez votre adresse email pour contacter des hôtes et envoyer des demandes. Pensez à vérifier vos spams."}
             </p>
-            <button
-              onClick={() => (window.location.href = "/auth/signin")}
-              className="w-full py-4 rounded-2xl clay-gradient text-white font-bold"
+            <Link
+              href={role === "HOST" ? "/auth/signin?callbackUrl=/publish" : "/auth/signin"}
+              className="btn btn-primary btn-lg mt-8 h-14 w-full text-base"
             >
               Se connecter
-            </button>
+            </Link>
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+    </MotionConfig>
   );
 }

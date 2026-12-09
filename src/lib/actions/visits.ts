@@ -1,7 +1,6 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { auth } from "@/lib/auth";
 import { requireVerifiedUser } from "@/lib/auth-guard";
 import { notifyVisitRequest, notifyVisitResponse, notifyVisitSlotBooked } from "@/lib/notifications";
 import { revalidatePath } from "next/cache";
@@ -11,9 +10,9 @@ export async function createVisitSlot(data: {
   date: string;        // ISO string
   durationMinutes?: number;
 }) {
-  const session = await auth();
-  if (!session?.user) return { error: "Non autorisé." };
-  const hostId = (session.user as any).id as string;
+  const guard = await requireVerifiedUser();
+  if (!guard.ok) return { error: guard.error };
+  const hostId = guard.userId;
 
   // Verify the listing belongs to this host
   const listing = await prisma.listing.findUnique({ where: { id: data.listingId } });
@@ -34,9 +33,9 @@ export async function createVisitSlot(data: {
 }
 
 export async function deleteVisitSlot(slotId: string) {
-  const session = await auth();
-  if (!session?.user) return { error: "Non autorisé." };
-  const userId = (session.user as any).id as string;
+  const guard = await requireVerifiedUser();
+  if (!guard.ok) return { error: guard.error };
+  const userId = guard.userId;
 
   const slot = await prisma.visitSlot.findUnique({ where: { id: slotId } });
   if (!slot) return { error: "Créneau introuvable." };
@@ -53,79 +52,84 @@ export async function bookVisitSlot(slotId: string) {
   if (!guard.ok) return { error: guard.error };
   const tenantId = guard.userId;
 
+  // Visit slots are offered to students only
+  const user = await prisma.user.findUnique({ where: { id: tenantId }, select: { role: true } });
+  if (user?.role !== "STUDENT") return { error: "Seuls les étudiants peuvent réserver une visite." };
+
   const slot = await prisma.visitSlot.findUnique({
     where: { id: slotId },
-    include: { listing: true, host: true },
+    include: { listing: { select: { title: true, isActive: true } } },
   });
 
+  const now = new Date();
   if (!slot) return { error: "Créneau introuvable." };
-  if (slot.isBooked) return { error: "Ce créneau est déjà réservé." };
+  if (!slot.listing.isActive) return { error: "Cette annonce n'est plus disponible." };
   if (slot.hostId === tenantId) return { error: "Vous ne pouvez pas réserver votre propre créneau." };
-  if (new Date(slot.date) < new Date()) return { error: "Ce créneau est passé." };
+  if (slot.date < now) return { error: "Ce créneau est passé." };
+  if (slot.isBooked) return { error: "Ce créneau est déjà réservé." };
 
-  const updated = await prisma.visitSlot.update({
-    where: { id: slotId },
+  const upcomingVisit = await prisma.visitSlot.findFirst({
+    where: { listingId: slot.listingId, bookedByUserId: tenantId, date: { gte: now } },
+    select: { id: true },
+  });
+  if (upcomingVisit) return { error: "Vous avez déjà une visite prévue pour ce logement." };
+
+  // Claim the slot only while it is still free, so two students cannot book the same one
+  const claimed = await prisma.visitSlot.updateMany({
+    where: { id: slotId, isBooked: false, date: { gte: now } },
     data: { isBooked: true, bookedByUserId: tenantId },
   });
+  if (claimed.count === 0) return { error: "Ce créneau vient d'être réservé. Choisissez-en un autre." };
 
-  // Notify host via in-app message
+  // Notify host via in-app message, with the date in Moroccan time whatever zone the server runs in.
+  const dateStr = slot.date.toLocaleDateString("fr-MA", {
+    weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Casablanca",
+  });
+  const timeStr = slot.date.toLocaleTimeString("fr-MA", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Casablanca" });
   await prisma.message.create({
     data: {
       senderId: tenantId,
       receiverId: slot.hostId,
       listingId: slot.listingId,
-      content: `Bonjour, j'ai réservé le créneau de visite du ${new Date(slot.date).toLocaleDateString("fr-MA", {
-        weekday: "long", day: "numeric", month: "long", year: "numeric",
-      })} à ${new Date(slot.date).toLocaleTimeString("fr-MA", { hour: "2-digit", minute: "2-digit" })} pour votre annonce "${slot.listing.title}".`,
+      content: `Bonjour, j'ai réservé le créneau de visite du ${dateStr} à ${timeStr} pour votre annonce "${slot.listing.title}".`,
     },
   });
   notifyVisitSlotBooked({ slotId, hostId: slot.hostId });
 
   revalidatePath(`/listings/${slot.listingId}`);
   revalidatePath("/dashboard/visits");
-  return { success: true, slot: updated };
-}
-
-export async function getListingVisitSlots(listingId: string) {
-  const now = new Date();
-  const slots = await prisma.visitSlot.findMany({
-    where: {
-      listingId,
-      date: { gte: now },
-      isBooked: false,
-    },
-    orderBy: { date: "asc" },
-    take: 14,
-  });
-  return slots;
+  return { success: true };
 }
 
 // ─── Visit Request (student proposes date → host accepts/rejects) ─────────────
 
 export async function sendVisitRequest(data: {
   listingId: string;
-  hostId: string;
   proposedAt: string; // ISO string
 }) {
   const guard = await requireVerifiedUser();
   if (!guard.ok) return { error: guard.error };
   const tenantId = guard.userId;
 
-  if (tenantId === data.hostId) return { error: "Vous ne pouvez pas vous envoyer une demande." };
-
   const proposedDate = new Date(data.proposedAt);
   if (isNaN(proposedDate.getTime()) || proposedDate < new Date()) {
     return { error: "La date proposée doit être dans le futur." };
   }
 
-  const listing = await prisma.listing.findUnique({ where: { id: data.listingId }, select: { title: true } });
+  // The request goes to the listing's host, never to a user id sent by the client.
+  const listing = await prisma.listing.findUnique({
+    where: { id: data.listingId },
+    select: { title: true, hostId: true },
+  });
   if (!listing) return { error: "Annonce introuvable." };
+  const hostId = listing.hostId;
+  if (tenantId === hostId) return { error: "Vous ne pouvez pas vous envoyer une demande." };
 
   const visitRequest = await prisma.visitRequest.create({
     data: {
       listingId: data.listingId,
       tenantId,
-      hostId: data.hostId,
+      hostId,
       proposedAt: proposedDate,
     },
   });
@@ -138,13 +142,13 @@ export async function sendVisitRequest(data: {
   await prisma.message.create({
     data: {
       senderId: tenantId,
-      receiverId: data.hostId,
+      receiverId: hostId,
       listingId: data.listingId,
       visitRequestId: visitRequest.id,
       content: `📅 Demande de visite pour le ${dateStr} à ${timeStr} — ${listing.title}`,
     },
   });
-  notifyVisitRequest({ visitRequestId: visitRequest.id, hostId: data.hostId });
+  notifyVisitRequest({ visitRequestId: visitRequest.id, hostId });
 
   revalidatePath("/dashboard/messages");
   revalidatePath(`/listings/${data.listingId}`);
@@ -152,9 +156,9 @@ export async function sendVisitRequest(data: {
 }
 
 export async function respondToVisitRequest(visitRequestId: string, response: "ACCEPTED" | "REJECTED") {
-  const session = await auth();
-  if (!session?.user) return { error: "Non autorisé." };
-  const userId = (session.user as any).id as string;
+  const guard = await requireVerifiedUser();
+  if (!guard.ok) return { error: guard.error };
+  const userId = guard.userId;
 
   const vr = await prisma.visitRequest.findUnique({
     where: { id: visitRequestId },
@@ -191,13 +195,4 @@ export async function respondToVisitRequest(visitRequestId: string, response: "A
 
   revalidatePath("/dashboard/messages");
   return { success: true };
-}
-
-export async function getHostVisitSlots(hostId: string) {
-  const slots = await prisma.visitSlot.findMany({
-    where: { hostId },
-    include: { listing: { select: { title: true } }, bookedBy: { select: { name: true, email: true } } },
-    orderBy: { date: "asc" },
-  });
-  return slots;
 }

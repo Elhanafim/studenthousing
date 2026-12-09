@@ -8,8 +8,8 @@ import { issueVerificationEmail } from "@/lib/verification";
 
 export async function GET() {
   const session = await auth();
-  if (!session?.user) return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
-  const userId = (session.user as any).id as string;
+  const userId = (session?.user as { id?: string } | undefined)?.id;
+  if (!userId) return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
   const user = await prisma.user.findUnique({
     where: { id: userId },
     select: {
@@ -26,8 +26,8 @@ export async function GET() {
 
 export async function PATCH(req: Request) {
   const session = await auth();
-  if (!session?.user) return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
-  const userId = (session.user as any).id as string;
+  const userId = (session?.user as { id?: string } | undefined)?.id;
+  if (!userId) return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
 
   const body = await req.json();
   const { about, phone, image, emailNotifications } = body;

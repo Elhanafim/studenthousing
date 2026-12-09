@@ -14,9 +14,9 @@ export default async function MessagesPage({
   searchParams: Promise<{ threadId?: string }>;
 }) {
   const session = await auth();
-  if (!session?.user) redirect("/auth/signin");
+  const userId = (session?.user as { id?: string } | undefined)?.id;
+  if (!userId) redirect("/auth/signin");
 
-  const userId = (session.user as any).id as string;
   const { threadId } = await searchParams;
 
   // All messages involving this user, ordered newest first
@@ -86,11 +86,11 @@ export default async function MessagesPage({
   }
 
   return (
-    <div className="min-h-screen bg-[#FAFBFE]">
+    <div className="min-h-screen bg-cloud">
 
       <div className="max-w-7xl mx-auto px-4 py-8">
         <div className="mb-6">
-          <Link href="/dashboard" className="text-sm text-gray-400 hover:text-accent font-medium transition-colors mb-3 inline-block">
+          <Link href="/dashboard" className="text-sm text-ink-soft hover:text-accent font-medium transition-colors mb-3 inline-block">
             ← Tableau de bord
           </Link>
           <h1 className="text-3xl font-black text-primary">Messages</h1>
@@ -98,22 +98,22 @@ export default async function MessagesPage({
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 h-[calc(100vh-220px)]">
           {/* Conversation list */}
-          <div className="bg-white rounded-[2rem] border border-gray-100 shadow-sm overflow-y-auto">
+          <div className="bg-white rounded-3xl border border-line-soft shadow-sm overflow-y-auto">
             {conversationList.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-full p-8 text-center">
-                <MessageSquare className="w-12 h-12 text-gray-200 mb-3" />
-                <p className="text-gray-400 font-light text-sm">Aucune conversation pour l&apos;instant.</p>
+                <MessageSquare className="w-12 h-12 text-line-soft mb-3" />
+                <p className="text-ink-soft font-light text-sm">Aucune conversation pour l&apos;instant.</p>
                 <Link href="/search" className="mt-4 text-accent font-bold text-sm hover:underline">
                   Trouver un logement →
                 </Link>
               </div>
             ) : (
-              <div className="divide-y divide-gray-50">
+              <div className="divide-y divide-line-soft">
                 {conversationList.map((thread) => (
                   <Link
                     key={thread.key}
                     href={`/dashboard/messages?threadId=${encodeURIComponent(thread.key)}`}
-                    className={`flex items-start gap-3 p-5 hover:bg-gray-50 transition-colors ${threadId === thread.key ? "bg-accent/5 border-l-2 border-accent" : ""}`}
+                    className={`flex items-start gap-3 p-5 hover:bg-cloud transition-colors ${threadId === thread.key ? "bg-accent/5 border-l-2 border-accent" : ""}`}
                   >
                     <div className="w-10 h-10 bg-accent rounded-full flex items-center justify-center text-white font-black text-sm shrink-0">
                       {thread.partner.name?.charAt(0)?.toUpperCase() ?? "?"}
@@ -130,7 +130,7 @@ export default async function MessagesPage({
                       {thread.listingTitle && (
                         <p className="text-[10px] text-accent font-bold uppercase tracking-wider truncate">{thread.listingTitle}</p>
                       )}
-                      <p className="text-xs text-gray-400 truncate mt-0.5">{thread.lastMessage}</p>
+                      <p className="text-xs text-ink-soft truncate mt-0.5">{thread.lastMessage}</p>
                     </div>
                   </Link>
                 ))}
@@ -139,7 +139,7 @@ export default async function MessagesPage({
           </div>
 
           {/* Thread panel */}
-          <div className="md:col-span-2 bg-white rounded-[2rem] border border-gray-100 shadow-sm flex flex-col overflow-hidden">
+          <div className="md:col-span-2 bg-white rounded-3xl border border-line-soft shadow-sm flex flex-col overflow-hidden">
             {activeThread ? (
               <MessageThread
                 messages={threadMessages.map((m) => ({
@@ -164,8 +164,8 @@ export default async function MessagesPage({
               />
             ) : (
               <div className="flex flex-col items-center justify-center h-full p-8 text-center">
-                <MessageSquare className="w-16 h-16 text-gray-100 mb-4" />
-                <p className="text-gray-400 font-light">Sélectionnez une conversation</p>
+                <MessageSquare className="w-16 h-16 text-line-soft mb-4" />
+                <p className="text-ink-soft font-light">Sélectionnez une conversation</p>
               </div>
             )}
           </div>

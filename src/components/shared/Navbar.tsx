@@ -2,241 +2,179 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
-  Home,
-  Search,
-  PlusSquare,
-  HelpCircle,
-  Info,
-  Menu,
-  X,
-  LayoutDashboard,
-  MessageSquare,
   ChevronDown,
+  Heart,
+  LayoutDashboard,
   LogOut,
+  Menu,
+  MessageSquare,
+  PlusCircle,
+  ShieldCheck,
+  X,
+  CalendarCheck,
 } from "lucide-react";
-import { useSession, signOut } from "next-auth/react";
+import { signOut, useSession } from "next-auth/react";
+import Logo from "@/components/brand/Logo";
 
-const NAV_LINKS = [
-  { href: "/",              label: "Accueil",             icon: Home },
-  { href: "/search",        label: "Rechercher",          icon: Search },
-  { href: "/publish",       label: "Publier",             icon: PlusSquare },
-  { href: "/how-it-works",  label: "Comment ça marche",   icon: Info },
-  { href: "/help",          label: "Aide",                icon: HelpCircle },
+const LINKS = [
+  { href: "/how-it-works", label: "Comment ça marche" },
+  { href: "/search", label: "Logements" },
+  { href: "/dashboard/favorites", label: "Favoris" },
+  { href: "/help", label: "Aide" },
 ];
 
 export default function Navbar() {
   const pathname = usePathname();
   const { data: session } = useSession();
-  const user = session?.user as any;
+  const user = session?.user as { name?: string | null; email?: string | null; role?: string } | undefined;
 
-  const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const handler = () => setScrolled(window.scrollY > 10);
-    window.addEventListener("scroll", handler, { passive: true });
-    return () => window.removeEventListener("scroll", handler);
-  }, []);
-
-  // Close menus on route change
-  useEffect(() => {
+  // Close both menus after navigating.
+  const [menusPath, setMenusPath] = useState(pathname);
+  if (menusPath !== pathname) {
+    setMenusPath(pathname);
     setMobileOpen(false);
-    setUserMenuOpen(false);
-  }, [pathname]);
+    setMenuOpen(false);
+  }
 
-  const isActive = (href: string) =>
-    href === "/" ? pathname === "/" : pathname.startsWith(href);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenuOpen(false);
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [menuOpen]);
+
+  const isHome = pathname === "/";
+  const isActive = (href: string) => pathname.startsWith(href);
+  const initial = user?.name?.trim().charAt(0).toUpperCase() || "U";
 
   return (
-    <>
-      <header
-        className={`sticky top-0 z-50 w-full bg-white border-b border-gray-100 transition-all duration-150 ${
-          scrolled ? "shadow-sm backdrop-blur-md bg-white/95 ring-1 ring-gray-100" : ""
-        }`}
-      >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
+    <header className={`sticky top-0 z-[1000] bg-white ${isHome ? "" : "border-b border-line-soft"}`}>
+      <div className="mx-auto flex h-[72px] max-w-[1440px] items-center justify-between gap-6 px-5 lg:px-6">
+        <Logo />
 
-            {/* ── Logo ── */}
+        <nav className="hidden items-center gap-1 lg:flex" aria-label="Navigation principale">
+          <Link href="/hosts" className="btn btn-outline mr-3 px-5 py-[11px] font-normal">
+            Je suis propriétaire
+          </Link>
+          {LINKS.map(({ href, label }) => (
             <Link
-              href="/"
-              className="flex items-center shrink-0 group"
-              aria-label="Bayt-Talib — Accueil"
+              key={href}
+              href={href}
+              aria-current={isActive(href) ? "page" : undefined}
+              className={`rounded-lg px-3 py-2 text-sm font-normal transition-colors hover:text-majorelle ${
+                isActive(href) ? "text-majorelle" : "text-ink"
+              }`}
             >
-              <span className="font-display text-xl font-bold tracking-tight text-gray-900 group-hover:text-brand-600 transition-colors">
-                Bayt-Talib
-              </span>
+              {label}
             </Link>
+          ))}
 
-            {/* ── Desktop nav ── */}
-            <nav className="hidden md:flex items-center gap-1" aria-label="Navigation principale">
-              {NAV_LINKS.map(({ href, label }) => (
-                <Link
-                  key={href}
-                  href={href}
-                  className={`relative px-3 py-2 text-sm font-medium rounded-lg transition-colors duration-150 ${
-                    isActive(href)
-                      ? "text-brand-600 bg-brand-50"
-                      : "text-gray-600 hover:text-gray-900 hover:bg-gray-50"
-                  }`}
-                >
-                  {label}
-                  {isActive(href) && (
-                    <span className="absolute bottom-0 left-3 right-3 h-0.5 bg-brand-600 rounded-full" />
-                  )}
-                </Link>
-              ))}
-            </nav>
-
-            {/* ── Right: auth ── */}
-            <div className="flex items-center gap-2">
-              {user ? (
-                <>
-                  {/* Messages */}
-                  <Link
-                    href="/dashboard/messages"
-                    className="hidden md:flex w-9 h-9 items-center justify-center rounded-lg text-gray-500 hover:text-brand-600 hover:bg-brand-50 transition-colors"
-                    aria-label="Messagerie"
-                  >
-                    <MessageSquare className="w-5 h-5" />
-                  </Link>
-
-                  {/* User menu */}
-                  <div className="relative hidden md:block">
-                    <button
-                      onClick={() => setUserMenuOpen((v) => !v)}
-                      className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-gray-200 hover:border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-all"
-                      aria-haspopup="true"
-                      aria-expanded={userMenuOpen}
-                    >
-                      <div className="w-6 h-6 brand-gradient rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0">
-                        {user.name?.charAt(0)?.toUpperCase() ?? "U"}
-                      </div>
-                      <span className="max-w-[100px] truncate">{user.name?.split(" ")[0]}</span>
-                      <ChevronDown className={`w-3.5 h-3.5 transition-transform ${userMenuOpen ? "rotate-180" : ""}`} />
-                    </button>
-
-                    {userMenuOpen && (
-                      <div className="absolute right-0 mt-2 w-52 bg-white rounded-xl border border-gray-100 shadow-xl py-1 z-50">
-                        <div className="px-4 py-2.5 border-b border-gray-100">
-                          <p className="text-xs text-gray-500 truncate">{user.email}</p>
-                        </div>
-                        <Link href="/dashboard" className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50">
-                          <LayoutDashboard className="w-4 h-4 text-gray-400" /> Tableau de bord
-                        </Link>
-                        <Link href="/dashboard/messages" className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50">
-                          <MessageSquare className="w-4 h-4 text-gray-400" /> Messagerie
-                        </Link>
-                        <div className="border-t border-gray-100 mt-1 pt-1">
-                          <button
-                            onClick={() => signOut({ callbackUrl: "/" })}
-                            className="flex w-full items-center gap-2.5 px-4 py-2.5 text-sm text-danger hover:bg-red-50"
-                          >
-                            <LogOut className="w-4 h-4" /> Se déconnecter
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </>
-              ) : (
-                <>
-                  <Link
-                    href="/auth/signin"
-                    className="hidden md:inline-flex items-center px-4 py-2 text-sm font-medium text-gray-700 rounded-lg border border-gray-200 hover:border-gray-300 hover:bg-gray-50 transition-all"
-                  >
-                    Se connecter
-                  </Link>
-                  <Link
-                    href="/auth/signup"
-                    className="hidden md:inline-flex items-center px-4 py-2 text-sm font-semibold text-white brand-gradient rounded-lg shadow-sm hover:shadow-md transition-all"
-                  >
-                    Créer un compte
-                  </Link>
-                </>
-              )}
-
-              {/* Mobile hamburger */}
+          {user ? (
+            <div className="relative ml-3" ref={menuRef}>
               <button
-                className="md:hidden w-9 h-9 flex items-center justify-center rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors"
-                onClick={() => setMobileOpen((v) => !v)}
-                aria-label={mobileOpen ? "Fermer le menu" : "Ouvrir le menu"}
-                aria-expanded={mobileOpen}
+                type="button"
+                onClick={() => setMenuOpen((v) => !v)}
+                className="flex items-center gap-2 rounded-full border border-line py-1 pl-1 pr-3 text-sm transition-colors hover:border-ink"
+                aria-haspopup="menu"
+                aria-expanded={menuOpen}
               >
-                {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-majorelle text-sm font-medium text-white">
+                  {initial}
+                </span>
+                <span className="max-w-[110px] truncate">{user.name?.split(" ")[0] ?? "Mon compte"}</span>
+                <ChevronDown className={`h-4 w-4 transition-transform ${menuOpen ? "rotate-180" : ""}`} aria-hidden="true" />
               </button>
+
+              {menuOpen && (
+                <div role="menu" className="absolute right-0 mt-2 w-60 overflow-hidden rounded-2xl border border-line-soft bg-white py-2 shadow-[var(--shadow-card)]">
+                  <p className="truncate px-4 pb-2 pt-1 text-xs text-ink-soft">{user.email}</p>
+                  {[
+                    { href: "/dashboard", label: "Tableau de bord", icon: LayoutDashboard },
+                    { href: "/dashboard/messages", label: "Messagerie", icon: MessageSquare },
+                    { href: "/dashboard/bookings", label: "Mes demandes", icon: CalendarCheck },
+                    { href: "/dashboard/favorites", label: "Mes favoris", icon: Heart },
+                    { href: "/publish", label: "Publier une annonce", icon: PlusCircle },
+                    ...(user.role === "ADMIN" ? [{ href: "/admin", label: "Administration", icon: ShieldCheck }] : []),
+                  ].map(({ href, label, icon: Icon }) => (
+                    <Link key={href} href={href} role="menuitem" className="flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-cloud">
+                      <Icon className="h-4 w-4 text-ink-soft" aria-hidden="true" /> {label}
+                    </Link>
+                  ))}
+                  <div className="my-1 border-t border-line-soft" />
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => signOut({ callbackUrl: "/" })}
+                    className="flex w-full items-center gap-3 px-4 py-2.5 text-sm text-danger hover:bg-cloud"
+                  >
+                    <LogOut className="h-4 w-4" aria-hidden="true" /> Se déconnecter
+                  </button>
+                </div>
+              )}
             </div>
+          ) : (
+            <span className="ml-2 flex items-center text-sm">
+              <Link href="/auth/signup" className="rounded-lg px-2 py-2 hover:text-majorelle">Inscription</Link>
+              <span className="text-line" aria-hidden="true">|</span>
+              <Link href="/auth/signin" className="rounded-lg px-2 py-2 hover:text-majorelle">Connexion</Link>
+            </span>
+          )}
+        </nav>
+
+        <button
+          type="button"
+          className="flex h-10 w-10 items-center justify-center rounded-xl border border-line lg:hidden"
+          onClick={() => setMobileOpen((v) => !v)}
+          aria-label={mobileOpen ? "Fermer le menu" : "Ouvrir le menu"}
+          aria-expanded={mobileOpen}
+          aria-controls="mobile-menu"
+        >
+          {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+        </button>
+      </div>
+
+      {mobileOpen && (
+        <div id="mobile-menu" className="border-t border-line-soft bg-white lg:hidden">
+          <nav className="space-y-1 px-5 py-4" aria-label="Menu mobile">
+            {LINKS.map(({ href, label }) => (
+              <Link key={href} href={href} className="block rounded-xl px-3 py-3 text-base hover:bg-cloud">
+                {label}
+              </Link>
+            ))}
+            <Link href="/hosts" className="block rounded-xl px-3 py-3 text-base hover:bg-cloud">
+              Je suis propriétaire
+            </Link>
+          </nav>
+          <div className="space-y-2 border-t border-line-soft px-5 pb-6 pt-4">
+            {user ? (
+              <>
+                <Link href="/dashboard" className="btn btn-outline w-full">Tableau de bord</Link>
+                <button type="button" onClick={() => signOut({ callbackUrl: "/" })} className="btn w-full text-danger">
+                  Se déconnecter
+                </button>
+              </>
+            ) : (
+              <>
+                <Link href="/auth/signup" className="btn btn-primary w-full">Créer un compte</Link>
+                <Link href="/auth/signin" className="btn btn-outline w-full">Se connecter</Link>
+              </>
+            )}
           </div>
         </div>
-
-        {/* ── Mobile slide-down menu ── */}
-        {mobileOpen && (
-          <div className="md:hidden border-t border-gray-100 bg-white">
-            <nav className="px-4 py-4 space-y-1" aria-label="Menu mobile">
-              {NAV_LINKS.map(({ href, label, icon: Icon }) => (
-                <Link
-                  key={href}
-                  href={href}
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
-                    isActive(href)
-                      ? "bg-brand-50 text-brand-600"
-                      : "text-gray-700 hover:bg-gray-50"
-                  }`}
-                >
-                  <Icon className="w-4 h-4 shrink-0" />
-                  {label}
-                </Link>
-              ))}
-            </nav>
-
-            <div className="px-4 pb-5 pt-2 border-t border-gray-100 space-y-2">
-              {user ? (
-                <>
-                  <div className="flex items-center gap-3 px-3 py-2">
-                    <div className="w-8 h-8 brand-gradient rounded-full flex items-center justify-center text-white text-sm font-bold">
-                      {user.name?.charAt(0)?.toUpperCase() ?? "U"}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-gray-900 truncate">{user.name}</p>
-                      <p className="text-xs text-gray-500 truncate">{user.email}</p>
-                    </div>
-                  </div>
-                  <Link href="/dashboard" className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50">
-                    <LayoutDashboard className="w-4 h-4 text-gray-400" /> Tableau de bord
-                  </Link>
-                  <button
-                    onClick={() => signOut({ callbackUrl: "/" })}
-                    className="flex w-full items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-danger hover:bg-red-50"
-                  >
-                    <LogOut className="w-4 h-4" /> Se déconnecter
-                  </button>
-                </>
-              ) : (
-                <>
-                  <Link href="/auth/signin" className="flex items-center justify-center w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50">
-                    Se connecter
-                  </Link>
-                  <Link href="/auth/signup" className="flex items-center justify-center w-full px-4 py-2.5 rounded-xl brand-gradient text-white text-sm font-semibold shadow-sm">
-                    Créer un compte
-                  </Link>
-                </>
-              )}
-            </div>
-          </div>
-        )}
-      </header>
-
-      {/* Overlay to close user menu */}
-      {userMenuOpen && (
-        <div
-          className="fixed inset-0 z-40"
-          onClick={() => setUserMenuOpen(false)}
-          aria-hidden="true"
-        />
       )}
-    </>
+    </header>
   );
 }

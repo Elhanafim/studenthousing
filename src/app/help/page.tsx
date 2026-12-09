@@ -1,150 +1,172 @@
-import Link from "next/link";
-import { HelpCircle, MessageSquare, Phone, Mail, ChevronDown, BookOpen, Shield, Home, FileText, CreditCard, AlertCircle } from "lucide-react";
+import type { Metadata } from "next";
+import { AlertCircle, Mail, Phone } from "lucide-react";
+import HelpCenter, { type HelpCategory } from "@/components/help/HelpCenter";
+import { SUPPORT } from "@/lib/site";
 
-export const metadata = { title: "Centre d'aide | Bayt-Talib" };
+export const metadata: Metadata = {
+  title: "Centre d'aide",
+  description: "Recherche, demandes de location, loyer, sécurité, publication : les réponses à vos questions sur Bayt-Talib.",
+};
 
-const CATEGORIES = [
+const CATEGORIES: HelpCategory[] = [
   {
-    icon: <Home className="w-5 h-5" />,
+    id: "chercher",
     title: "Chercher un logement",
+    icon: "home",
     faqs: [
-      { q: "Comment fonctionne la recherche ?", r: "Utilisez les filtres (ville, type, prix, disponibilité) sur la page Recherche. Vous pouvez aussi activer « Hôtes vérifiés uniquement » pour plus de sécurité." },
-      { q: "Que signifie « Annonce vérifiée » ?", r: "Notre équipe a contrôlé l'existence du logement, l'identité du propriétaire et la conformité des photos. C'est un gage de sérieux." },
-      { q: "Puis-je visiter le logement avant de m'engager ?", r: "Oui. Utilisez la messagerie pour contacter le propriétaire et organiser une visite. Aucun paiement n'est demandé avant la signature du contrat." },
-      { q: "Quels sont les types de logements disponibles ?", r: "Chambres, studios, appartements, colivings et logements chez l'habitant (homestay) — partout au Maroc." },
+      {
+        q: "Comment fonctionne la recherche ?",
+        a: "Choisissez une ville, puis affinez avec les filtres : type de logement, budget, date d'arrivée. Dans « Filtres », activez « Hôtes vérifiés uniquement » ou « Logements meublés ».",
+      },
+      {
+        q: "Que signifie « Annonce vérifiée » ?",
+        a: "Notre équipe a contrôlé l'existence du logement, l'identité de l'hôte et la conformité des photos. Une annonce sans badge est en cours d'examen : visitez toujours avant de vous engager.",
+      },
+      {
+        q: "Puis-je visiter le logement avant de m'engager ?",
+        a: "Oui. Sur la page de l'annonce, réservez l'un des créneaux de visite proposés par l'hôte. Sinon, une fois votre demande envoyée, demandez-lui une visite depuis la messagerie : il l'accepte ou la refuse. Aucun paiement n'est demandé avant la signature du bail.",
+      },
+      {
+        q: "Quels types de logements trouve-t-on ?",
+        a: "Des chambres, des studios, des appartements, des colivings et des logements chez l'habitant, partout au Maroc.",
+      },
     ],
   },
   {
-    icon: <FileText className="w-5 h-5" />,
-    title: "Dossier de location",
+    id: "demandes",
+    title: "Demandes de location",
+    icon: "file",
     faqs: [
-      { q: "Qu'est-ce qu'un dossier numérique ?", r: "C'est votre profil de locataire : CIN, carte étudiante, justificatif de revenus ou garant, et une lettre de motivation. Vous le créez une fois et le réutilisez pour toutes vos candidatures." },
-      { q: "Quels documents dois-je fournir ?", r: "Au minimum : CIN ou passeport, carte étudiante ou certificat de scolarité, et le nom d'un garant (parent, tuteur ou employeur)." },
-      { q: "Mon dossier est-il visible par tous les propriétaires ?", r: "Non. Il n'est transmis qu'au propriétaire à qui vous envoyez une demande de logement, et uniquement quand vous choisissez de le partager." },
-      { q: "Puis-je mettre à jour mon dossier après l'avoir créé ?", r: "Oui, à tout moment depuis votre tableau de bord → Mon dossier." },
+      {
+        q: "Comment envoyer une demande ?",
+        a: "Sur l'annonce, indiquez votre date d'arrivée, la durée souhaitée et, si vous le voulez, un message de présentation, puis choisissez « Envoyer une demande ». C'est gratuit et sans engagement.",
+      },
+      {
+        q: "Que voit l'hôte de ma demande ?",
+        a: "Votre nom, votre université, vos dates et votre message. Votre email et votre numéro de téléphone ne lui sont pas affichés : vous échangez par la messagerie Bayt-Talib.",
+      },
+      {
+        q: "Comment suivre mes demandes ?",
+        a: "Dans votre tableau de bord, rubrique « Mes demandes » : chaque demande affiche son statut. Vous recevez aussi un message dès que l'hôte l'accepte ou la refuse.",
+      },
+      {
+        q: "Ma demande a été refusée : que faire ?",
+        a: "Cherchez un autre logement, ou envoyez une nouvelle demande pour le même logement si vos dates ont changé.",
+      },
+      {
+        q: "Quels documents prévoir pour signer le bail ?",
+        a: "Les hôtes demandent souvent une CIN ou un passeport, une carte étudiante ou un certificat de scolarité, et les coordonnées d'un garant. Ne les envoyez qu'après avoir visité le logement.",
+      },
     ],
   },
   {
-    icon: <CreditCard className="w-5 h-5" />,
-    title: "Caution & Loyer",
+    id: "loyer",
+    title: "Caution et loyer",
+    icon: "wallet",
     faqs: [
-      { q: "Quelle caution les propriétaires peuvent-ils demander ?", r: "En pratique, la caution au Maroc est généralement d'1 à 2 mois de loyer. Elle doit être restituée en fin de bail si le logement est rendu en bon état." },
-      { q: "Le loyer est-il négociable ?", r: "Cela dépend du propriétaire. La messagerie vous permet de discuter des conditions avant de vous engager." },
-      { q: "Bayt-Talib prend-il une commission ?", r: "Actuellement non. La plateforme est gratuite pour les étudiants et les propriétaires." },
-      { q: "Que faire si un propriétaire demande un virement avant visite ?", r: "N'envoyez jamais d'argent sans avoir visité le logement et signé un contrat. Signalez-le immédiatement à notre équipe via le bouton « Signaler »." },
+      {
+        q: "Quelle caution un hôte peut-il demander ?",
+        a: "Au Maroc, la caution correspond en général à un ou deux mois de loyer. Elle doit vous être rendue en fin de bail si le logement est restitué en bon état.",
+      },
+      { q: "Le loyer est-il négociable ?", a: "Cela dépend de l'hôte. La messagerie vous permet d'en discuter avant de vous engager." },
+      { q: "Bayt-Talib prend-il une commission ?", a: "Non. La plateforme est gratuite pour les étudiants comme pour les hôtes." },
+      {
+        q: "Un hôte me demande un virement avant la visite : que faire ?",
+        a: "N'envoyez jamais d'argent sans avoir visité le logement et signé un bail. Signalez-le-nous tout de suite par email ou par téléphone.",
+      },
     ],
   },
   {
-    icon: <Shield className="w-5 h-5" />,
-    title: "Sécurité & Fraudes",
+    id: "securite",
+    title: "Sécurité et fraude",
+    icon: "shield",
     faqs: [
-      { q: "Comment éviter les arnaques ?", r: "Ne payez jamais avant de visiter. Méfiez-vous des prix trop bas. Vérifiez que l'annonce porte le badge « Vérifié ». Passez toujours par la messagerie de la plateforme." },
-      { q: "Comment signaler une annonce frauduleuse ?", r: "Cliquez sur « Signaler » sur la fiche de l'annonce, ou contactez-nous à securite@studenthome.ma." },
-      { q: "Mes données personnelles sont-elles protégées ?", r: "Oui. Nous ne partageons jamais vos coordonnées directement. Toute communication passe par notre messagerie sécurisée." },
-      { q: "Que faire en cas de litige avec un propriétaire ?", r: "Contactez notre service client. Nous documentons toutes les échanges sur la plateforme pour vous aider en cas de conflit." },
+      {
+        q: "Comment éviter les arnaques ?",
+        a: "Ne payez jamais avant de visiter, méfiez-vous des prix trop bas, privilégiez les annonces vérifiées et gardez vos échanges dans la messagerie Bayt-Talib.",
+      },
+      {
+        q: "Comment signaler une annonce suspecte ?",
+        a: `Écrivez-nous à ${SUPPORT.email} ou appelez le ${SUPPORT.phone} en indiquant le lien de l'annonce. Nous traitons ces signalements en priorité.`,
+      },
+      {
+        q: "Mes données personnelles sont-elles protégées ?",
+        a: "Votre email et votre numéro ne sont pas affichés sur le site : les échanges passent par la messagerie Bayt-Talib, et chaque demande n'est visible que par l'hôte du logement.",
+      },
+      {
+        q: "Que faire en cas de litige avec un hôte ?",
+        a: "Contactez notre support. Les échanges passés par la messagerie sont conservés, ce qui nous aide à vous accompagner en cas de conflit.",
+      },
+    ],
+  },
+  {
+    id: "publier",
+    title: "Publier une annonce",
+    icon: "building",
+    faqs: [
+      { q: "Combien coûte la publication ?", a: "Rien : la publication est gratuite et sans commission." },
+      {
+        q: "Quand mon annonce reçoit-elle le badge « Vérifié » ?",
+        a: "Votre annonce est visible dès sa publication. Notre équipe l'examine sous 24 à 48 h et lui attribue le badge une fois validée.",
+      },
+      {
+        q: "Je suis locataire : puis-je proposer ma chambre ?",
+        a: "Oui, pour une colocation, une sous-location ou une cession de chambre, avec l'accord écrit de votre propriétaire. Les conditions sont détaillées dans la charte des hôtes.",
+      },
     ],
   },
 ];
 
 export default function HelpPage() {
   return (
-    <div className="min-h-screen bg-[#FAFBFE]">
+    <>
+      <HelpCenter categories={CATEGORIES}>
+        <h1 className="display-1">Centre d&apos;aide</h1>
+        <p className="mx-auto mt-6 max-w-lg text-[17px] text-ink-soft">Trouvez rapidement une réponse à vos questions.</p>
+      </HelpCenter>
 
-      {/* Hero */}
-      <section className="bg-white border-b border-gray-100 py-16">
-        <div className="max-w-3xl mx-auto px-4 text-center">
-          <div className="w-16 h-16 clay-gradient rounded-[1.5rem] flex items-center justify-center text-white mx-auto mb-6 shadow-lg">
-            <HelpCircle className="w-8 h-8" />
-          </div>
-          <h1 className="text-4xl font-black text-primary mb-4">Centre d&apos;aide</h1>
-          <p className="text-gray-400 font-light text-lg mb-8">
-            Trouvez rapidement des réponses à vos questions.
-          </p>
+      {/* ── Contact ───────────────────────────────────────── */}
+      <section className="bg-cloud py-20 md:py-24">
+        <div className="mx-auto max-w-[880px] px-5">
+          <h2 className="display-2 text-center">Vous n&apos;avez pas trouvé votre réponse ?</h2>
+          <p className="mt-4 text-center text-ink-soft">Notre équipe vous répond {SUPPORT.hoursLong}.</p>
 
-          {/* Search (visual only) */}
-          <div className="relative max-w-xl mx-auto">
-            <BookOpen className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-            <input
-              type="text"
-              placeholder="Chercher dans l'aide…"
-              className="w-full pl-14 pr-6 py-4 rounded-2xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-4 focus:ring-accent/10 outline-none text-sm font-medium"
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* FAQ categories */}
-      <section className="max-w-4xl mx-auto px-4 py-16 space-y-12">
-        {CATEGORIES.map((cat) => (
-          <div key={cat.title}>
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 bg-accent/10 rounded-2xl flex items-center justify-center text-accent">{cat.icon}</div>
-              <h2 className="text-2xl font-black text-primary">{cat.title}</h2>
-            </div>
-            <div className="space-y-3">
-              {cat.faqs.map((faq) => (
-                <details key={faq.q} className="group bg-white rounded-[1.5rem] border border-gray-100 shadow-sm overflow-hidden">
-                  <summary className="flex items-center justify-between p-6 cursor-pointer list-none hover:bg-gray-50 transition-colors">
-                    <span className="font-bold text-primary text-sm pr-4">{faq.q}</span>
-                    <ChevronDown className="w-5 h-5 text-gray-400 shrink-0 group-open:rotate-180 transition-transform duration-300" />
-                  </summary>
-                  <div className="px-6 pb-6">
-                    <p className="text-gray-500 font-light text-sm leading-relaxed border-t border-gray-50 pt-4">{faq.r}</p>
-                  </div>
-                </details>
-              ))}
-            </div>
-          </div>
-        ))}
-      </section>
-
-      {/* Contact section */}
-      <section className="bg-white border-t border-gray-100 py-16">
-        <div className="max-w-4xl mx-auto px-4">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl font-black text-primary mb-3">Vous n&apos;avez pas trouvé votre réponse ?</h2>
-            <p className="text-gray-400 font-light">Notre équipe est disponible du lundi au samedi, de 9h à 19h.</p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <Link href="/dashboard/messages" className="group bg-white rounded-[2rem] border border-gray-100 shadow-sm p-8 text-center hover:shadow-lg transition-all">
-              <div className="w-12 h-12 bg-accent/10 rounded-2xl flex items-center justify-center text-accent mx-auto mb-4 group-hover:scale-110 transition-transform">
-                <MessageSquare className="w-6 h-6" />
-              </div>
-              <h3 className="font-black text-primary mb-2">Chat en direct</h3>
-              <p className="text-gray-400 text-sm font-light">Réponse en moins d&apos;une heure.</p>
-            </Link>
-
-            <a href="mailto:sehajjimi@gmail.com" className="group bg-white rounded-[2rem] border border-gray-100 shadow-sm p-8 text-center hover:shadow-lg transition-all">
-              <div className="w-12 h-12 bg-accent/10 rounded-2xl flex items-center justify-center text-accent mx-auto mb-4 group-hover:scale-110 transition-transform">
-                <Mail className="w-6 h-6" />
-              </div>
-              <h3 className="font-black text-primary mb-2">Email</h3>
-              <p className="text-gray-400 text-sm font-light">sehajjimi@gmail.com</p>
+          <div className="mt-12 grid gap-5 sm:grid-cols-2">
+            <a href={`mailto:${SUPPORT.email}`} className="group rounded-3xl bg-white p-8 text-center transition-shadow hover:shadow-[var(--shadow-card)]">
+              <span className="icon-disc mx-auto">
+                <Mail className="h-[18px] w-[18px]" aria-hidden="true" />
+              </span>
+              <p className="mt-4 text-lg font-medium">Email</p>
+              <p className="mt-1 text-[15px] text-ink-soft group-hover:underline group-hover:underline-offset-4">{SUPPORT.email}</p>
             </a>
-
-            <a href="tel:+212522000000" className="group bg-white rounded-[2rem] border border-gray-100 shadow-sm p-8 text-center hover:shadow-lg transition-all">
-              <div className="w-12 h-12 bg-accent/10 rounded-2xl flex items-center justify-center text-accent mx-auto mb-4 group-hover:scale-110 transition-transform">
-                <Phone className="w-6 h-6" />
-              </div>
-              <h3 className="font-black text-primary mb-2">Téléphone</h3>
-              <p className="text-gray-400 text-sm font-light">+212 5 22 00 00 00<br />Lun–Sam · 9h–19h</p>
+            <a href={SUPPORT.phoneHref} className="group rounded-3xl bg-white p-8 text-center transition-shadow hover:shadow-[var(--shadow-card)]">
+              <span className="icon-disc mx-auto">
+                <Phone className="h-[18px] w-[18px]" aria-hidden="true" />
+              </span>
+              <p className="mt-4 text-lg font-medium">Téléphone</p>
+              <p className="mt-1 text-[15px] text-ink-soft group-hover:underline group-hover:underline-offset-4">
+                {SUPPORT.phone} · {SUPPORT.hours}
+              </p>
             </a>
           </div>
 
-          <div className="mt-10 bg-amber-50 border border-amber-200 rounded-[2rem] p-7 flex items-start gap-4">
-            <AlertCircle className="w-6 h-6 text-amber-600 shrink-0 mt-0.5" />
+          <div className="mt-6 flex items-start gap-4 rounded-3xl bg-rose-50 p-7">
+            <span className="icon-disc bg-white">
+              <AlertCircle className="h-[18px] w-[18px] text-danger" aria-hidden="true" />
+            </span>
             <div>
-              <h4 className="font-black text-amber-800 mb-1">Signaler une fraude</h4>
-              <p className="text-amber-700 text-sm font-light">
-                Si vous avez été victime d&apos;une arnaque ou si vous suspectez une annonce frauduleuse, contactez-nous immédiatement à{" "}
-                <a href="mailto:securite@studenthome.ma" className="font-bold underline">securite@studenthome.ma</a>.
-                Nous traitons ces signalements en priorité.
+              <h3 className="text-lg font-medium">Signaler une fraude</h3>
+              <p className="mt-1 text-[15px] leading-relaxed text-ink-soft">
+                Victime d&apos;une arnaque ou annonce suspecte ? Écrivez-nous à{" "}
+                <a href={`mailto:${SUPPORT.email}`} className="link-underline text-ink">
+                  {SUPPORT.email}
+                </a>{" "}
+                avec le lien de l&apos;annonce : nous traitons ces signalements en priorité.
               </p>
             </div>
           </div>
         </div>
       </section>
-    </div>
+    </>
   );
 }

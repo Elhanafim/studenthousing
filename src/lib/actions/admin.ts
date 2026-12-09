@@ -1,17 +1,17 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { auth } from "@/lib/auth";
+import { requireVerifiedUser } from "@/lib/auth-guard";
+import type { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { notifyListingModerated } from "@/lib/notifications";
 
 async function requireAdmin() {
-  const session = await auth();
-  if (!session?.user) return null;
-  const userId = (session.user as any).id as string;
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { role: true } });
+  const guard = await requireVerifiedUser();
+  if (!guard.ok) return null;
+  const user = await prisma.user.findUnique({ where: { id: guard.userId }, select: { role: true } });
   if (user?.role !== "ADMIN") return null;
-  return userId;
+  return guard.userId;
 }
 
 export async function getAdminStats() {
@@ -37,7 +37,7 @@ export async function getAllListings(status?: string) {
   const adminId = await requireAdmin();
   if (!adminId) return { error: "Accès réservé." };
 
-  const where: any = {};
+  const where: Prisma.ListingWhereInput = {};
   if (status === "pending") { where.isVerified = false; where.isActive = true; }
   else if (status === "active") { where.isVerified = true; where.isActive = true; }
   else if (status === "rejected") { where.isActive = false; }

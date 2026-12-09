@@ -23,23 +23,23 @@ export default function VerificationBadge({
   const configs = {
     full: {
       label: "Identité vérifiée",
-      bg: "bg-green-50",
-      text: "text-green-700",
-      border: "border-green-200",
+      bg: "bg-mint-50",
+      text: "text-mint",
+      border: "border-mint/20",
       Icon: ShieldCheck,
     },
     partial: {
       label: "Téléphone vérifié",
-      bg: "bg-blue-50",
-      text: "text-blue-700",
-      border: "border-blue-200",
+      bg: "bg-chaouen",
+      text: "text-majorelle",
+      border: "border-chaouen-200",
       Icon: Phone,
     },
     email: {
       label: "Email vérifié",
-      bg: "bg-amber-50",
-      text: "text-amber-700",
-      border: "border-amber-200",
+      bg: "bg-sand",
+      text: "text-warning",
+      border: "border-sand-200",
       Icon: FileCheck,
     },
   };

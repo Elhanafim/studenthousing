@@ -199,17 +199,9 @@ export function bookingRequestEmail(p: {
   });
 }
 
+// The host's decisions, the only status changes a booking request can make
+// (see BOOKING_TRANSITIONS). The student is told about each one.
 const BOOKING_STATUS_COPY: Record<string, { subject: string; title: string; body: string }> = {
-  APPLICATION_SENT: {
-    subject: "Dossier reçu",
-    title: "Un candidat vous a envoyé son dossier",
-    body: "Le dossier de location est disponible dans votre espace.",
-  },
-  PENDING_HOST_REVIEW: {
-    subject: "Dossier en cours d'examen",
-    title: "Votre dossier est en cours d'examen",
-    body: "L'hôte examine votre candidature. Vous serez prévenu(e) dès qu'une décision sera prise.",
-  },
   ACCEPTED: {
     subject: "Demande acceptée",
     title: "Bonne nouvelle : votre demande a été acceptée !",
