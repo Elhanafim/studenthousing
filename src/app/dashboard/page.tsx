@@ -131,7 +131,7 @@ export default async function DashboardPage() {
             {(() => {
               const stats: { label: string; value: string | number; icon: React.ElementType }[] = isHost ? [
                 { label: "Annonces publiées",    value: listings.length,                          icon: Building2 },
-                { label: "Annonces actives",     value: listings.filter((l: any) => l.isActive).length, icon: CheckCircle },
+                { label: "Annonces actives",     value: listings.filter((l) => l.isActive).length, icon: CheckCircle },
                 { label: "Visites planifiées",   value: visitCount,                               icon: Calendar },
                 { label: "Messages non lus",     value: unreadMessages,                           icon: MessageSquare },
               ] : [
@@ -173,7 +173,7 @@ export default async function DashboardPage() {
                   </div>
                 ) : (
                   <div className="divide-y divide-line-soft">
-                    {listings.map((l: any) => (
+                    {listings.map((l) => (
                       <div key={l.id} className="flex items-center gap-4 px-6 py-4 hover:bg-cloud transition-colors">
                         <div className="relative w-14 h-14 rounded-xl overflow-hidden bg-cloud shrink-0">
                           {l.images[0] ? (
@@ -244,7 +244,7 @@ export default async function DashboardPage() {
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-line-soft">
-                          {tenantBookings.map((b: any) => {
+                          {tenantBookings.map((b) => {
                             const sc = STATUS_CONFIG[b.status];
                             return (
                               <tr key={b.id} className="hover:bg-cloud transition-colors">

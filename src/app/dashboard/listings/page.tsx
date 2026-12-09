@@ -18,9 +18,8 @@ const TYPE_LABELS: Record<string, string> = {
 
 export default async function DashboardListingsPage() {
   const session = await auth();
-  if (!session?.user) redirect("/auth/signin");
-
-  const userId = (session.user as any).id as string;
+  const userId = (session?.user as { id?: string } | undefined)?.id;
+  if (!userId) redirect("/auth/signin");
 
   const listings = await prisma.listing.findMany({
     where: { hostId: userId },

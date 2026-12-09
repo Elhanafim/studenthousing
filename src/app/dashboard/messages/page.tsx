@@ -14,9 +14,9 @@ export default async function MessagesPage({
   searchParams: Promise<{ threadId?: string }>;
 }) {
   const session = await auth();
-  if (!session?.user) redirect("/auth/signin");
+  const userId = (session?.user as { id?: string } | undefined)?.id;
+  if (!userId) redirect("/auth/signin");
 
-  const userId = (session.user as any).id as string;
   const { threadId } = await searchParams;
 
   // All messages involving this user, ordered newest first

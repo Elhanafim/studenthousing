@@ -255,7 +255,7 @@ export default function VisitsClient({ hostedSlots, bookedSlots, myListings }: V
             <div className="text-center py-16 bg-white rounded-2xl ring-1 ring-line-soft">
               <Building2 className="w-10 h-10 text-line mx-auto mb-3" />
               <p className="text-ink-soft text-sm font-medium">Aucune visite planifiée</p>
-              <p className="text-ink-soft text-xs mt-1">Réservez une visite depuis la page d'un logement.</p>
+              <p className="text-ink-soft text-xs mt-1">Réservez une visite depuis la page d&apos;un logement.</p>
             </div>
           ) : bookedSlots.map((slot) => {
             const status = slotStatus(slot.date, true);

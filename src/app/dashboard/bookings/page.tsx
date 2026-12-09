@@ -21,10 +21,8 @@ const STATUS_STYLES: Record<BookingStatus, { label: string; cls: string }> = {
 
 export default async function BookingsPage() {
   const session = await auth();
-  if (!session?.user) redirect("/auth/signin");
-
-  const user = session.user as any;
-  const userId = user.id as string;
+  const userId = (session?.user as { id?: string } | undefined)?.id;
+  if (!userId) redirect("/auth/signin");
 
   const dbUser = await prisma.user.findUnique({ where: { id: userId }, select: { role: true } });
   const isHost = dbUser?.role === "HOST";

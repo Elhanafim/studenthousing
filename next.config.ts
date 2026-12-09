@@ -33,6 +33,13 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  async redirects() {
+    return [
+      // The old listing form, replaced by /publish. Early versions of the navbar,
+      // footer and dashboard linked here, so keep those bookmarks working.
+      { source: "/dashboard/listings/create", destination: "/publish", permanent: true },
+    ];
+  },
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "images.unsplash.com" },

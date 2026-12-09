@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Cookie, X, Settings } from "lucide-react";
 
@@ -18,22 +18,25 @@ function setCookie(name: string, value: string, days: number) {
   document.cookie = `${name}=${encodeURIComponent(value)}; expires=${expires}; path=/; SameSite=Strict; Secure`;
 }
 
+// The consent cookie is only readable in the browser: the server render and hydration
+// assume consent was given, and the banner appears right after hydration if it was not.
+// The cookie only changes through save() below, so there is nothing to subscribe to.
+const subscribe = () => () => {};
+const hasConsentCookie = () => Boolean(getCookie(COOKIE_NAME));
+const assumeConsentOnServer = () => true;
+
 export default function CookieBanner() {
-  const [visible, setVisible] = useState(false);
+  const hasConsent = useSyncExternalStore(subscribe, hasConsentCookie, assumeConsentOnServer);
+  const [dismissed, setDismissed] = useState(false);
   const [customOpen, setCustomOpen] = useState(false);
   const [prefs, setPrefs] = useState({ analytics: false, marketing: false });
 
-  useEffect(() => {
-    const stored = getCookie(COOKIE_NAME);
-    if (!stored) setVisible(true);
-  }, []);
-
   const save = (analytics: boolean, marketing: boolean) => {
     setCookie(COOKIE_NAME, JSON.stringify({ essential: true, analytics, marketing }), COOKIE_DAYS);
-    setVisible(false);
+    setDismissed(true);
   };
 
-  if (!visible) return null;
+  if (hasConsent || dismissed) return null;
 
   return (
     <div

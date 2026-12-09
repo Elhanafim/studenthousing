@@ -4,8 +4,7 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Users, Clock, DoorOpen, ArrowRight, ArrowLeft,
-  Building2, MapPin, DollarSign, CheckCircle,
-  ShieldCheck, Calendar, Home,
+  MapPin, CheckCircle, ShieldCheck, Calendar,
 } from "lucide-react";
 import { createListing } from "@/lib/actions/listings";
 import { MOROCCO_CITIES } from "@/lib/moroccoCities";
@@ -138,7 +137,7 @@ export default function PublishWizard() {
       availableFrom: formData.availableFrom || undefined,
     };
 
-    const res = await createListing(payload as any);
+    const res = await createListing(payload);
     setLoading(false);
 
     if (res.error) {

@@ -67,8 +67,8 @@ export default function MediaUploadStep({
     try {
       const urls = await Promise.all(valid.map((f) => uploadFile(f, "image")));
       onImagesChange([...images, ...urls]);
-    } catch (err: any) {
-      setImgError(err?.message ?? "Erreur lors de l'upload. Réessayez.");
+    } catch (err) {
+      setImgError(err instanceof Error ? err.message : "Erreur lors de l'upload. Réessayez.");
     } finally {
       setImgUploading(false);
     }
@@ -92,8 +92,8 @@ export default function MediaUploadStep({
     try {
       const url = await uploadFile(file, "video");
       onVideosChange([...videos, url]);
-    } catch (err: any) {
-      setVidError(err?.message ?? "Erreur lors de l'upload. Réessayez.");
+    } catch (err) {
+      setVidError(err instanceof Error ? err.message : "Erreur lors de l'upload. Réessayez.");
     } finally {
       setVidUploading(false);
     }

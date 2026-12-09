@@ -14,7 +14,7 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import {
-  Building, CheckCircle, XCircle, MapPin, User, Shield,
+  Building, CheckCircle, XCircle, MapPin, User,
   ShieldCheck, Users, MessageSquare, LayoutDashboard, Trash2,
   AlertCircle, Clock,
 } from "lucide-react";
@@ -30,9 +30,9 @@ export default async function AdminPage({
   searchParams: Promise<{ tab?: string; status?: string }>;
 }) {
   const session = await auth();
-  if (!session?.user) redirect("/auth/signin");
+  const userId = (session?.user as { id?: string } | undefined)?.id;
+  if (!userId) redirect("/auth/signin");
 
-  const userId = (session.user as any).id as string;
   const dbUser = await prisma.user.findUnique({ where: { id: userId }, select: { role: true } });
 
   if (dbUser?.role !== "ADMIN") {
@@ -59,7 +59,7 @@ export default async function AdminPage({
     rejected: { label: "Rejeté",   cls: "bg-rose-50 text-danger" },
   };
 
-  function getListingStatus(l: any) {
+  function getListingStatus(l: { isActive: boolean; isVerified: boolean }) {
     if (!l.isActive) return "rejected";
     if (!l.isVerified) return "pending";
     return "active";
@@ -129,7 +129,7 @@ export default async function AdminPage({
           {/* ── OVERVIEW ── */}
           {activeTab === "overview" && stats && (
             <div>
-              <h1 className="text-2xl font-bold text-ink mb-6">Vue d'ensemble</h1>
+              <h1 className="text-2xl font-bold text-ink mb-6">Vue d&apos;ensemble</h1>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-8">
                 {[
                   { label: "Utilisateurs totaux",      value: stats.totalUsers,    icon: Users,         color: "text-majorelle",  bg: "bg-chaouen" },
@@ -206,7 +206,7 @@ export default async function AdminPage({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-line-soft">
-                      {listings.map((listing: any) => {
+                      {listings.map((listing) => {
                         const st = getListingStatus(listing);
                         const sc = statusLabel[st];
                         const img = listing.images[0]?.url;
@@ -295,7 +295,7 @@ export default async function AdminPage({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-line-soft">
-                      {users.map((u: any) => (
+                      {users.map((u) => (
                         <tr key={u.id} className="hover:bg-cloud transition-colors">
                           <td className="px-6 py-4">
                             <div className="flex items-center gap-3">

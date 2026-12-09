@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import Image from "next/image";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { Camera, Save, Loader2 } from "lucide-react";
@@ -18,13 +19,21 @@ export default function ProfileSettingsPage() {
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
 
+  // Fill in the email and photo from the session when it loads. Compare values, not the
+  // session object: NextAuth re-fetches it on every tab focus, which must not wipe edits.
+  const sessionUser = status === "authenticated" ? session?.user : undefined;
+  const sessionEmail = sessionUser?.email ?? "";
+  const sessionImage = sessionUser?.image ?? null;
+  const [filledFrom, setFilledFrom] = useState<{ email: string; image: string | null } | null>(null);
+  if (sessionUser && (filledFrom?.email !== sessionEmail || filledFrom?.image !== sessionImage)) {
+    setFilledFrom({ email: sessionEmail, image: sessionImage });
+    setEmail(sessionEmail);
+    setImage(sessionImage);
+  }
+
   useEffect(() => {
     if (status === "unauthenticated") router.push("/auth/signin");
-    if (status === "authenticated" && session?.user) {
-      setEmail(session.user.email ?? "");
-      setImage(session.user.image ?? null);
-    }
-  }, [status, session, router]);
+  }, [status, router]);
 
   useEffect(() => {
     async function loadProfile() {
@@ -68,8 +77,6 @@ export default function ProfileSettingsPage() {
 
   if (status === "loading") return null;
 
-  const user = session?.user as any;
-
   return (
     <div className="max-w-2xl mx-auto px-4 py-10">
       <div className="mb-8">
@@ -84,10 +91,10 @@ export default function ProfileSettingsPage() {
           <div className="flex items-center gap-6">
             <div className="relative">
               {image ? (
-                <img src={image} alt="Photo de profil" className="w-20 h-20 rounded-full object-cover ring-2 ring-line-soft" />
+                <Image src={image} alt="Photo de profil" width={80} height={80} className="w-20 h-20 rounded-full object-cover ring-2 ring-line-soft" />
               ) : (
                 <div className="w-20 h-20 rounded-full bg-brand-100 flex items-center justify-center text-brand-600 text-2xl font-bold ring-2 ring-line-soft">
-                  {user?.name?.charAt(0)?.toUpperCase() ?? "?"}
+                  {session?.user?.name?.charAt(0)?.toUpperCase() ?? "?"}
                 </div>
               )}
               <button

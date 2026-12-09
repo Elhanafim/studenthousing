@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { Send, Loader2, CalendarCheck, Video, X, Check, XCircle } from "lucide-react";
+import { Send, Loader2, CalendarCheck, X, Check, XCircle } from "lucide-react";
 import { sendMessage } from "@/lib/actions/messages";
 import { sendVisitRequest, respondToVisitRequest } from "@/lib/actions/visits";
 import { useRouter } from "next/navigation";

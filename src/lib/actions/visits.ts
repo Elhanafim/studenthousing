@@ -10,8 +10,8 @@ export async function createVisitSlot(data: {
   durationMinutes?: number;
 }) {
   const session = await auth();
-  if (!session?.user) return { error: "Non autorisé." };
-  const hostId = (session.user as any).id as string;
+  const hostId = (session?.user as { id?: string } | undefined)?.id;
+  if (!hostId) return { error: "Non autorisé." };
 
   // Verify the listing belongs to this host
   const listing = await prisma.listing.findUnique({ where: { id: data.listingId } });
@@ -33,8 +33,8 @@ export async function createVisitSlot(data: {
 
 export async function deleteVisitSlot(slotId: string) {
   const session = await auth();
-  if (!session?.user) return { error: "Non autorisé." };
-  const userId = (session.user as any).id as string;
+  const userId = (session?.user as { id?: string } | undefined)?.id;
+  if (!userId) return { error: "Non autorisé." };
 
   const slot = await prisma.visitSlot.findUnique({ where: { id: slotId } });
   if (!slot) return { error: "Créneau introuvable." };
@@ -48,8 +48,8 @@ export async function deleteVisitSlot(slotId: string) {
 
 export async function bookVisitSlot(slotId: string) {
   const session = await auth();
-  if (!session?.user) return { error: "Non autorisé." };
-  const tenantId = (session.user as any).id as string;
+  const tenantId = (session?.user as { id?: string } | undefined)?.id;
+  if (!tenantId) return { error: "Non autorisé." };
 
   const slot = await prisma.visitSlot.findUnique({
     where: { id: slotId },
@@ -105,8 +105,8 @@ export async function sendVisitRequest(data: {
   proposedAt: string; // ISO string
 }) {
   const session = await auth();
-  if (!session?.user) return { error: "Non autorisé." };
-  const tenantId = (session.user as any).id as string;
+  const tenantId = (session?.user as { id?: string } | undefined)?.id;
+  if (!tenantId) return { error: "Non autorisé." };
 
   if (tenantId === data.hostId) return { error: "Vous ne pouvez pas vous envoyer une demande." };
 
@@ -149,8 +149,8 @@ export async function sendVisitRequest(data: {
 
 export async function respondToVisitRequest(visitRequestId: string, response: "ACCEPTED" | "REJECTED") {
   const session = await auth();
-  if (!session?.user) return { error: "Non autorisé." };
-  const userId = (session.user as any).id as string;
+  const userId = (session?.user as { id?: string } | undefined)?.id;
+  if (!userId) return { error: "Non autorisé." };
 
   const vr = await prisma.visitRequest.findUnique({
     where: { id: visitRequestId },

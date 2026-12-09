@@ -96,8 +96,8 @@ export async function updateBookingStatus(
   hostNote?: string
 ) {
   const session = await auth();
-  if (!session?.user) return { error: "Non autorisé." };
-  const userId = (session.user as any).id as string;
+  const userId = (session?.user as { id?: string } | undefined)?.id;
+  if (!userId) return { error: "Non autorisé." };
 
   try {
     const booking = await prisma.bookingRequest.findUnique({

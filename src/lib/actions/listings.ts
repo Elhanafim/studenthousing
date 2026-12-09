@@ -94,9 +94,9 @@ export async function createListing(data: z.infer<typeof listingSchema>) {
 export async function deleteListingById(listingId: string) {
   try {
     const session = await auth();
-    if (!session?.user) return { error: "Non autorisé." };
+    const hostId = (session?.user as { id?: string } | undefined)?.id;
+    if (!hostId) return { error: "Non autorisé." };
 
-    const hostId = (session.user as any).id as string;
     const listing = await prisma.listing.findUnique({ where: { id: listingId } });
     if (!listing) return { error: "Annonce introuvable." };
     if (listing.hostId !== hostId) return { error: "Vous n'êtes pas propriétaire de cette annonce." };
