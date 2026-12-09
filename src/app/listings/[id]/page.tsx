@@ -24,7 +24,7 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
     sessionUser?.id
       ? prisma.user.findUnique({
           where: { id: sessionUser.id },
-          select: { role: true, applicationFile: { select: { id: true } } },
+          select: { role: true },
         })
       : null,
   ]);
@@ -35,15 +35,12 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
     ? { id: sessionUser.id, role: dbUser?.role ?? "STUDENT" }
     : null;
 
-  const hasDossier = !!dbUser?.applicationFile;
-
   return (
     <>
       <ListingDetailClient
         listing={listing}
         currentUser={currentUser}
         existingBooking={existingBooking}
-        hasDossier={hasDossier}
       />
     </>
   );

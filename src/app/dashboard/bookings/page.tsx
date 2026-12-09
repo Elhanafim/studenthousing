@@ -1,18 +1,19 @@
 import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
-import { getBookingsForTenant, getBookingsForHost, updateBookingStatus } from "@/lib/actions/bookings";
+import { getBookingsForTenant, getBookingsForHost } from "@/lib/actions/bookings";
 import { prisma } from "@/lib/prisma";
 import Image from "next/image";
 import Link from "next/link";
-import { MapPin, Building, Calendar, Clock, CheckCircle, XCircle } from "lucide-react";
+import { MapPin, Building, Calendar, Clock } from "lucide-react";
 import { BookingStatus } from "@prisma/client";
+import HostBookingActions from "@/components/bookings/HostBookingActions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Mes demandes | Bayt-Talib" };
 
 const STATUS_STYLES: Record<BookingStatus, { label: string; cls: string }> = {
   INQUIRY: { label: "Demande envoyée", cls: "bg-blue-100 text-blue-700" },
-  APPLICATION_SENT: { label: "Dossier soumis", cls: "bg-indigo-100 text-indigo-700" },
+  APPLICATION_SENT: { label: "Demande envoyée", cls: "bg-indigo-100 text-indigo-700" },
   PENDING_HOST_REVIEW: { label: "En cours d'examen", cls: "bg-amber-100 text-amber-700" },
   ACCEPTED: { label: "Acceptée", cls: "bg-green-100 text-green-700" },
   REJECTED: { label: "Refusée", cls: "bg-red-100 text-red-700" },
@@ -156,11 +157,6 @@ export default async function BookingsPage() {
                       <div className="flex-1 min-w-0">
                         <div className="font-bold text-primary text-sm">{tenant.name}</div>
                         {tenant.university && <div className="text-xs text-gray-400">{tenant.university}</div>}
-                        {tenant.applicationFile?.isComplete && (
-                          <div className="flex items-center gap-1 text-green-600 text-xs font-bold mt-0.5">
-                            <CheckCircle className="w-3 h-3" /> Dossier complet
-                          </div>
-                        )}
                       </div>
                       {booking.moveInDate && (
                         <div className="text-right text-xs text-gray-400">
@@ -180,41 +176,7 @@ export default async function BookingsPage() {
                     )}
 
                     {/* Action buttons */}
-                    {booking.status === "PENDING_HOST_REVIEW" && (
-                      <div className="flex gap-3">
-                        <form action={async () => { "use server"; await updateBookingStatus(booking.id, "ACCEPTED"); }}>
-                          <button type="submit" className="flex items-center gap-2 px-6 py-3 bg-green-600 text-white rounded-2xl font-bold text-sm hover:bg-green-700 transition-colors shadow">
-                            <CheckCircle className="w-4 h-4" /> Accepter
-                          </button>
-                        </form>
-                        <form action={async () => { "use server"; await updateBookingStatus(booking.id, "REJECTED"); }}>
-                          <button type="submit" className="flex items-center gap-2 px-6 py-3 bg-red-100 text-red-700 rounded-2xl font-bold text-sm hover:bg-red-200 transition-colors">
-                            <XCircle className="w-4 h-4" /> Refuser
-                          </button>
-                        </form>
-                      </div>
-                    )}
-                    {booking.status === "INQUIRY" && (
-                      <div className="flex gap-3">
-                        <form action={async () => { "use server"; await updateBookingStatus(booking.id, "PENDING_HOST_REVIEW"); }}>
-                          <button type="submit" className="flex items-center gap-2 px-6 py-3 bg-accent text-white rounded-2xl font-bold text-sm hover:bg-accent/90 transition-colors shadow">
-                            Demander le dossier
-                          </button>
-                        </form>
-                        <form action={async () => { "use server"; await updateBookingStatus(booking.id, "REJECTED"); }}>
-                          <button type="submit" className="flex items-center gap-2 px-6 py-3 bg-red-100 text-red-700 rounded-2xl font-bold text-sm hover:bg-red-200 transition-colors">
-                            <XCircle className="w-4 h-4" /> Refuser
-                          </button>
-                        </form>
-                      </div>
-                    )}
-                    {booking.status === "ACCEPTED" && (
-                      <form action={async () => { "use server"; await updateBookingStatus(booking.id, "BOOKED"); }}>
-                        <button type="submit" className="flex items-center gap-2 px-6 py-3 bg-emerald-600 text-white rounded-2xl font-bold text-sm hover:bg-emerald-700 transition-colors shadow">
-                          <CheckCircle className="w-4 h-4" /> Confirmer la réservation
-                        </button>
-                      </form>
-                    )}
+                    <HostBookingActions bookingId={booking.id} status={booking.status} />
                   </div>
                 );
               })

@@ -6,6 +6,7 @@ import { requireVerifiedUser } from "@/lib/auth-guard";
 import { BookingStatus } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { canTransition } from "@/lib/utils/bookings";
 
 const bookingSchema = z.object({
   listingId: z.string(),
@@ -13,16 +14,6 @@ const bookingSchema = z.object({
   durationMonths: z.number().min(1).max(24).optional(),
   tenantNote: z.string().max(1000).optional(),
 });
-
-// Valid status transitions
-const TRANSITIONS: Record<BookingStatus, BookingStatus[]> = {
-  INQUIRY: ["APPLICATION_SENT", "REJECTED"],
-  APPLICATION_SENT: ["PENDING_HOST_REVIEW", "REJECTED"],
-  PENDING_HOST_REVIEW: ["ACCEPTED", "REJECTED"],
-  ACCEPTED: ["BOOKED"],
-  REJECTED: [],
-  BOOKED: [],
-};
 
 export async function createBookingRequest(data: z.infer<typeof bookingSchema>) {
   const guard = await requireVerifiedUser();
@@ -106,14 +97,16 @@ export async function updateBookingStatus(
     });
     if (!booking) return { error: "Demande introuvable." };
 
-    // Only host can update (except tenant can cancel INQUIRY)
-    const isHost = booking.hostId === userId;
-    const isTenant = booking.tenantId === userId;
-    if (!isHost && !isTenant) return { error: "Non autorisé." };
+    // Only the host decides on a request: accept, refuse, then confirm.
+    // A server action can be called directly, so the student must not be
+    // able to accept or confirm their own request.
+    if (booking.hostId !== userId) return { error: "Non autorisé." };
 
-    const allowed = TRANSITIONS[booking.status];
-    if (!allowed.includes(newStatus)) {
-      return { error: `Transition non autorisée : ${booking.status} → ${newStatus}` };
+    if (!canTransition(booking.status, newStatus)) {
+      console.warn(`[booking] refused transition ${booking.status} → ${newStatus} on ${bookingId}`);
+      return {
+        error: "Cette action n'est plus possible pour cette demande. Actualisez la page pour voir son statut actuel.",
+      };
     }
 
     const updated = await prisma.bookingRequest.update({
@@ -121,13 +114,11 @@ export async function updateBookingStatus(
       data: { status: newStatus, hostNote: hostNote ?? booking.hostNote },
     });
 
-    // Notify the other party
-    const notifyUserId = isHost ? booking.tenantId : booking.hostId;
+    // Notify the student
     const statusMessages: Partial<Record<BookingStatus, string>> = {
       ACCEPTED: `✅ Votre demande pour "${booking.listing.title}" a été acceptée !`,
       REJECTED: `❌ Votre demande pour "${booking.listing.title}" a été refusée.${hostNote ? ` Motif : ${hostNote}` : ""}`,
       BOOKED: `🎉 Réservation confirmée pour "${booking.listing.title}" !`,
-      PENDING_HOST_REVIEW: `📋 Votre dossier pour "${booking.listing.title}" est en cours d'examen.`,
     };
     const notifContent = statusMessages[newStatus];
     if (notifContent) {
@@ -135,7 +126,7 @@ export async function updateBookingStatus(
         data: {
           content: notifContent,
           senderId: userId,
-          receiverId: notifyUserId,
+          receiverId: booking.tenantId,
           listingId: booking.listingId,
           bookingRequestId: bookingId,
         },
@@ -172,7 +163,6 @@ export async function getBookingsForHost(hostId: string) {
           image: true,
           university: true,
           isVerified: true,
-          applicationFile: true,
         },
       },
     },

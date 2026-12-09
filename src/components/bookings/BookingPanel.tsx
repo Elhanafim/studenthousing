@@ -14,9 +14,9 @@ const STATUS_CONFIG: Record<BookingStatus, { label: string; color: string; descr
     description: "Votre demande a été transmise à l'hôte.",
   },
   APPLICATION_SENT: {
-    label: "Dossier soumis",
+    label: "Demande envoyée",
     color: "bg-indigo-100 text-indigo-700",
-    description: "Votre dossier a été envoyé à l'hôte.",
+    description: "Votre demande a été transmise à l'hôte.",
   },
   PENDING_HOST_REVIEW: {
     label: "En cours d'examen",
@@ -46,7 +46,6 @@ interface BookingPanelProps {
   price: number;
   currentUser: { id: string; role: string } | null;
   existingBooking: { status: BookingStatus; id: string } | null;
-  hasDossier: boolean;
 }
 
 export default function BookingPanel({
@@ -55,7 +54,6 @@ export default function BookingPanel({
   price,
   currentUser,
   existingBooking,
-  hasDossier,
 }: BookingPanelProps) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
@@ -165,19 +163,6 @@ export default function BookingPanel({
       {error && (
         <div className="bg-red-50 border border-red-200 rounded-xl p-3 text-red-700 text-sm">
           {error}
-        </div>
-      )}
-
-      {!hasDossier && (
-        <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm">
-          <p className="text-amber-800 font-medium mb-1">💡 Conseil</p>
-          <p className="text-amber-700 font-light">
-            Créez votre{" "}
-            <Link href="/dashboard/dossier" className="font-bold underline">
-              dossier de location
-            </Link>{" "}
-            pour booster votre candidature.
-          </p>
         </div>
       )}
 
