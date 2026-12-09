@@ -152,12 +152,12 @@ export default async function DashboardPage({
                     <p className="text-sm text-amber-700 mt-0.5">
                       {Object.prototype.hasOwnProperty.call(VERIFY_BANNER_TEXT, verifyStatus)
                         ? VERIFY_BANNER_TEXT[verifyStatus]
-                        : <>Cliquez sur le lien envoyé à <strong>{dbUser.email}</strong> pour contacter des hôtes, envoyer des demandes et publier des annonces.</>}
+                        : <>Cliquez sur le lien envoyé à <strong className="break-all">{dbUser.email}</strong> pour contacter des hôtes, envoyer des demandes et publier des annonces.</>}
                     </p>
                   </div>
                 </div>
                 <form action={resendVerificationEmail} className="shrink-0 sm:ml-auto">
-                  <button type="submit" className="px-4 py-2 bg-amber-600 text-white text-sm font-semibold rounded-xl hover:bg-amber-700 transition-colors">
+                  <button type="submit" className="px-4 py-2 bg-amber-700 text-white text-sm font-semibold rounded-xl hover:bg-amber-800 transition-colors">
                     Renvoyer le lien
                   </button>
                 </form>

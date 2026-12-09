@@ -330,8 +330,8 @@ export default function SignUpWizard() {
               Bienvenue sur <strong>Bayt-Talib</strong>. Un lien de confirmation a été envoyé à{" "}
               <strong>{formData.email}</strong>.
             </p>
-            <p className="text-sm text-gray-400 mb-8">
-              Vous pouvez vous connecter dès maintenant. Confirmez votre email pour contacter
+            <p className="text-sm text-gray-500 mb-8">
+              Vous pouvez vous connecter dès maintenant. Confirmez votre adresse email pour contacter
               des hôtes, envoyer des demandes et publier des annonces. Pensez à vérifier vos spams.
             </p>
             <button

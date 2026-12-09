@@ -156,15 +156,16 @@ export default function ProfileSettingsPage() {
             <label className="block text-xs text-gray-500 mb-2">Adresse email <span className="text-red-500">*</span></label>
             <input
               type="email"
+              aria-describedby="email-status"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
               className="w-full px-4 py-2.5 text-sm rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-brand-200 focus:outline-none transition"
             />
             {notice ? (
-              <p role="status" className="text-xs text-green-700 mt-2">{notice}</p>
+              <p id="email-status" role="status" className="text-xs text-green-700 mt-1">{notice}</p>
             ) : !emailVerified ? (
-              <p className="text-xs text-amber-700 mt-2">
+              <p id="email-status" className="text-xs text-amber-700 mt-1">
                 Adresse non confirmée — cliquez sur le lien reçu par email ou renvoyez-le depuis votre tableau de bord.
               </p>
             ) : null}
@@ -186,9 +187,9 @@ export default function ProfileSettingsPage() {
           <h2 className="text-sm font-semibold text-gray-900 mb-4">Notifications par email</h2>
           <label className="flex items-center justify-between gap-3 cursor-pointer">
             <span>
-              <span className="block text-sm text-gray-700">Activité de mon compte</span>
-              <span className="block text-xs text-gray-400 mt-1">
-                Nouveaux messages, demandes de location, visites et validation de vos annonces.
+              <span className="block text-xs font-semibold text-gray-700">Activité de mon compte</span>
+              <span className="block text-xs text-gray-500 mt-1">
+                Nouveaux messages, candidatures, visites et validation de vos annonces.
               </span>
             </span>
             <input
@@ -198,7 +199,7 @@ export default function ProfileSettingsPage() {
               className="w-5 h-5 accent-brand-600 shrink-0"
             />
           </label>
-          <p className="text-xs text-gray-400 mt-4">
+          <p className="text-xs text-gray-500 mt-4">
             Les emails liés à la sécurité de votre compte (confirmation d&apos;adresse) sont toujours envoyés.
           </p>
         </div>
