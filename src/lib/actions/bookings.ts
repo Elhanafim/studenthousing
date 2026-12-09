@@ -148,34 +148,3 @@ export async function updateBookingStatus(
     return { error: "Impossible de mettre à jour la demande." };
   }
 }
-
-export async function getBookingsForTenant(tenantId: string) {
-  return prisma.bookingRequest.findMany({
-    where: { tenantId },
-    include: {
-      listing: { include: { images: { take: 1 } } },
-      host: { select: { id: true, name: true, image: true, isVerified: true } },
-    },
-    orderBy: { updatedAt: "desc" },
-  });
-}
-
-export async function getBookingsForHost(hostId: string) {
-  return prisma.bookingRequest.findMany({
-    where: { hostId },
-    include: {
-      listing: { include: { images: { take: 1 } } },
-      tenant: {
-        select: {
-          id: true,
-          name: true,
-          image: true,
-          university: true,
-          isVerified: true,
-          applicationFile: true,
-        },
-      },
-    },
-    orderBy: { updatedAt: "desc" },
-  });
-}

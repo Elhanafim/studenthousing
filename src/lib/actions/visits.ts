@@ -187,12 +187,3 @@ export async function respondToVisitRequest(visitRequestId: string, response: "A
   revalidatePath("/dashboard/messages");
   return { success: true };
 }
-
-export async function getHostVisitSlots(hostId: string) {
-  const slots = await prisma.visitSlot.findMany({
-    where: { hostId },
-    include: { listing: { select: { title: true } }, bookedBy: { select: { name: true, email: true } } },
-    orderBy: { date: "asc" },
-  });
-  return slots;
-}

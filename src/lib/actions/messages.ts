@@ -42,51 +42,6 @@ export async function sendMessage(data: z.infer<typeof messageSchema>) {
   }
 }
 
-export async function getConversations(userId: string) {
-  const messages = await prisma.message.findMany({
-    where: { OR: [{ senderId: userId }, { receiverId: userId }] },
-    include: {
-      sender: { select: { id: true, name: true, image: true } },
-      receiver: { select: { id: true, name: true, image: true } },
-      listing: { select: { id: true, title: true, city: true, images: { take: 1 } } },
-    },
-    orderBy: { createdAt: "desc" },
-  });
-
-  // Group by (listing + partner) to form conversation threads
-  const threads = new Map<string, typeof messages>();
-  for (const msg of messages) {
-    const partnerId = msg.senderId === userId ? msg.receiverId : msg.senderId;
-    const key = `${msg.listingId ?? "direct"}-${partnerId}`;
-    if (!threads.has(key)) threads.set(key, []);
-    threads.get(key)!.push(msg);
-  }
-
-  return Array.from(threads.entries()).map(([key, msgs]) => {
-    const latest = msgs[0];
-    const partnerId = latest.senderId === userId ? latest.receiverId : latest.senderId;
-    const partner = latest.senderId === userId ? latest.receiver : latest.sender;
-    const unreadCount = msgs.filter((m) => m.receiverId === userId && !m.isRead).length;
-    return { key, partner, listing: latest.listing, latestMessage: latest, unreadCount, messages: msgs };
-  });
-}
-
-export async function getThread(listingId: string | null, partnerId: string, userId: string) {
-  return prisma.message.findMany({
-    where: {
-      OR: [
-        { senderId: userId, receiverId: partnerId },
-        { senderId: partnerId, receiverId: userId },
-      ],
-      ...(listingId ? { listingId } : {}),
-    },
-    include: {
-      sender: { select: { id: true, name: true, image: true } },
-    },
-    orderBy: { createdAt: "asc" },
-  });
-}
-
 export async function markAsRead(messageId: string) {
   const session = await auth();
   if (!session?.user) return { error: "Non autorisé." };
@@ -98,8 +53,4 @@ export async function markAsRead(messageId: string) {
   });
   revalidatePath("/dashboard/messages");
   return { success: true };
-}
-
-export async function getUnreadCount(userId: string): Promise<number> {
-  return prisma.message.count({ where: { receiverId: userId, isRead: false } });
 }
