@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState } from "react";
-import { CheckCircle, XCircle } from "lucide-react";
+import { useFormStatus } from "react-dom";
+import { CheckCircle, Loader2, XCircle } from "lucide-react";
 import type { BookingStatus } from "@prisma/client";
 import { updateBookingStatus } from "@/lib/actions/bookings";
 import { canTransition } from "@/lib/utils/bookings";
@@ -11,13 +12,30 @@ interface HostBookingActionsProps {
   status: BookingStatus;
 }
 
+const ACCEPT_STYLE =
+  "flex items-center gap-2 px-6 py-3 bg-mint text-white rounded-2xl font-bold text-sm hover:bg-mint/90 transition-colors shadow disabled:opacity-50";
+const REFUSE_STYLE =
+  "flex items-center gap-2 px-6 py-3 bg-rose-50 text-danger rounded-2xl font-bold text-sm hover:bg-rose transition-colors disabled:opacity-50";
+
+/** One decision button. While the form is sent, every button is disabled and the clicked one shows a spinner. */
+function DecisionButton({ value, icon, label, className }: { value: BookingStatus; icon: React.ReactNode; label: string; className: string }) {
+  const { pending, data } = useFormStatus();
+  const sending = pending && data?.get("status") === value;
+  return (
+    <button type="submit" name="status" value={value} disabled={pending} className={className}>
+      {sending ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : icon}
+      {label}
+    </button>
+  );
+}
+
 /**
  * The host's buttons for one booking request. Shows only the changes the
  * server allows from the current status, and the error it returns if one
  * is refused.
  */
 export default function HostBookingActions({ bookingId, status }: HostBookingActionsProps) {
-  const [error, formAction, pending] = useActionState(
+  const [error, formAction] = useActionState(
     async (_previousError: string | null, formData: FormData) => {
       const result = await updateBookingStatus(bookingId, formData.get("status") as BookingStatus);
       return result.error ?? null;
@@ -40,37 +58,13 @@ export default function HostBookingActions({ bookingId, status }: HostBookingAct
 
       <div className="flex gap-3">
         {canAccept && (
-          <button
-            type="submit"
-            name="status"
-            value="ACCEPTED"
-            disabled={pending}
-            className="flex items-center gap-2 px-6 py-3 bg-mint text-white rounded-2xl font-bold text-sm hover:bg-mint/90 transition-colors shadow disabled:opacity-60"
-          >
-            <CheckCircle className="w-4 h-4" /> Accepter
-          </button>
+          <DecisionButton value="ACCEPTED" icon={<CheckCircle className="w-4 h-4" aria-hidden="true" />} label="Accepter" className={ACCEPT_STYLE} />
         )}
         {canReject && (
-          <button
-            type="submit"
-            name="status"
-            value="REJECTED"
-            disabled={pending}
-            className="flex items-center gap-2 px-6 py-3 bg-rose-50 text-danger rounded-2xl font-bold text-sm hover:bg-rose transition-colors disabled:opacity-60"
-          >
-            <XCircle className="w-4 h-4" /> Refuser
-          </button>
+          <DecisionButton value="REJECTED" icon={<XCircle className="w-4 h-4" aria-hidden="true" />} label="Refuser" className={REFUSE_STYLE} />
         )}
         {canConfirm && (
-          <button
-            type="submit"
-            name="status"
-            value="BOOKED"
-            disabled={pending}
-            className="flex items-center gap-2 px-6 py-3 bg-mint text-white rounded-2xl font-bold text-sm hover:bg-mint/90 transition-colors shadow disabled:opacity-60"
-          >
-            <CheckCircle className="w-4 h-4" /> Confirmer la réservation
-          </button>
+          <DecisionButton value="BOOKED" icon={<CheckCircle className="w-4 h-4" aria-hidden="true" />} label="Confirmer la réservation" className={ACCEPT_STYLE} />
         )}
       </div>
     </form>
