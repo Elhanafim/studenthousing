@@ -98,8 +98,10 @@ export default function MessageThread({
 
   async function handleRespond(visitRequestId: string, response: "ACCEPTED" | "REJECTED") {
     setLoading(true);
-    await respondToVisitRequest(visitRequestId, response);
+    setError("");
+    const result = await respondToVisitRequest(visitRequestId, response);
     setLoading(false);
+    if (result.error) setError(result.error);
     router.refresh();
   }
 
