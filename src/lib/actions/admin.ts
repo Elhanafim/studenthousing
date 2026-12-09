@@ -2,12 +2,13 @@
 
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
+import type { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 
 async function requireAdmin() {
   const session = await auth();
-  if (!session?.user) return null;
-  const userId = (session.user as any).id as string;
+  const userId = (session?.user as { id?: string } | undefined)?.id;
+  if (!userId) return null;
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { role: true } });
   if (user?.role !== "ADMIN") return null;
   return userId;
@@ -36,7 +37,7 @@ export async function getAllListings(status?: string) {
   const adminId = await requireAdmin();
   if (!adminId) return { error: "Accès réservé." };
 
-  const where: any = {};
+  const where: Prisma.ListingWhereInput = {};
   if (status === "pending") { where.isVerified = false; where.isActive = true; }
   else if (status === "active") { where.isVerified = true; where.isActive = true; }
   else if (status === "rejected") { where.isActive = false; }

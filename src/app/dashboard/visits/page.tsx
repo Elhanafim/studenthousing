@@ -9,9 +9,8 @@ export const metadata: Metadata = { title: "Mes visites" };
 
 export default async function VisitsPage() {
   const session = await auth();
-  if (!session?.user) redirect("/auth/signin");
-
-  const userId = (session.user as any).id as string;
+  const userId = (session?.user as { id?: string } | undefined)?.id;
+  if (!userId) redirect("/auth/signin");
 
   // Slots the user hosts
   const hostedSlots = await prisma.visitSlot.findMany({

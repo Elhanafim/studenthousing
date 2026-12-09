@@ -27,7 +27,7 @@ const securityHeaders = [
       `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com",
-      `img-src 'self' data: https://images.unsplash.com ${cloudinaryCsp}`,
+      `img-src 'self' data: https://images.unsplash.com ${cloudinaryCsp} https://tile.openstreetmap.org`,
       "connect-src 'self'",
       "object-src 'none'",
       "base-uri 'self'",
@@ -46,6 +46,13 @@ const nextConfig: NextConfig = {
         source: "/(.*)",
         headers: securityHeaders,
       },
+    ];
+  },
+  async redirects() {
+    return [
+      // The old listing form, replaced by /publish. Early versions of the navbar,
+      // footer and dashboard linked here, so keep those bookmarks working.
+      { source: "/dashboard/listings/create", destination: "/publish", permanent: true },
     ];
   },
   images: {
