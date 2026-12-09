@@ -400,7 +400,7 @@ export default function HomeClient({ listings }: { listings: any[] }) {
               Votre sécurité, notre priorité.
             </h2>
             <p className="text-blue-100 text-sm mb-8 max-w-lg mx-auto leading-relaxed">
-              Hôtes vérifiés, annonces contrôlées, dossier sécurisé — nous protégeons chaque étape
+              Hôtes vérifiés, annonces contrôlées, messagerie sécurisée — nous protégeons chaque étape
               de votre recherche de logement.
             </p>
             <div className="flex flex-wrap justify-center gap-6 mb-8">

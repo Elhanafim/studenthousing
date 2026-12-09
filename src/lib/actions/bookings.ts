@@ -14,9 +14,10 @@ const bookingSchema = z.object({
   tenantNote: z.string().max(1000).optional(),
 });
 
-// Valid status transitions
+// Valid status transitions: the host accepts or refuses a new request (INQUIRY),
+// then confirms an accepted one (BOOKED).
 const TRANSITIONS: Record<BookingStatus, BookingStatus[]> = {
-  INQUIRY: ["APPLICATION_SENT", "REJECTED"],
+  INQUIRY: ["ACCEPTED", "REJECTED"],
   APPLICATION_SENT: ["PENDING_HOST_REVIEW", "REJECTED"],
   PENDING_HOST_REVIEW: ["ACCEPTED", "REJECTED"],
   ACCEPTED: ["BOOKED"],
@@ -73,7 +74,7 @@ export async function createBookingRequest(data: z.infer<typeof bookingSchema>) 
     // Send an initial system message to the host
     await prisma.message.create({
       data: {
-        content: `Nouvelle demande de visite pour votre annonce "${listing.title}"${validated.tenantNote ? `\n\nMessage : ${validated.tenantNote}` : ""}`,
+        content: `Nouvelle demande de réservation pour votre annonce "${listing.title}"${validated.tenantNote ? `\n\nMessage : ${validated.tenantNote}` : ""}`,
         senderId: tenantId,
         receiverId: listing.hostId,
         listingId: validated.listingId,
@@ -109,7 +110,8 @@ export async function updateBookingStatus(
     // Only host can update (except tenant can cancel INQUIRY)
     const isHost = booking.hostId === userId;
     const isTenant = booking.tenantId === userId;
-    if (!isHost && !isTenant) return { error: "Non autorisé." };
+    const tenantCancelsInquiry = isTenant && booking.status === "INQUIRY" && newStatus === "REJECTED";
+    if (!isHost && !tenantCancelsInquiry) return { error: "Non autorisé." };
 
     const allowed = TRANSITIONS[booking.status];
     if (!allowed.includes(newStatus)) {
@@ -127,7 +129,7 @@ export async function updateBookingStatus(
       ACCEPTED: `✅ Votre demande pour "${booking.listing.title}" a été acceptée !`,
       REJECTED: `❌ Votre demande pour "${booking.listing.title}" a été refusée.${hostNote ? ` Motif : ${hostNote}` : ""}`,
       BOOKED: `🎉 Réservation confirmée pour "${booking.listing.title}" !`,
-      PENDING_HOST_REVIEW: `📋 Votre dossier pour "${booking.listing.title}" est en cours d'examen.`,
+      PENDING_HOST_REVIEW: `📋 Votre demande pour "${booking.listing.title}" est en cours d'examen.`,
     };
     const notifContent = statusMessages[newStatus];
     if (notifContent) {
@@ -172,7 +174,6 @@ export async function getBookingsForHost(hostId: string) {
           image: true,
           university: true,
           isVerified: true,
-          applicationFile: true,
         },
       },
     },

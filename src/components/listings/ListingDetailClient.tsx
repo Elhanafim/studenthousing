@@ -19,7 +19,6 @@ interface ListingDetailClientProps {
   listing: any;
   currentUser: { id: string; role: string } | null;
   existingBooking: { id: string; status: BookingStatus } | null;
-  hasDossier: boolean;
 }
 
 const FALLBACK_IMAGES = [
@@ -30,7 +29,7 @@ const FALLBACK_IMAGES = [
   "https://images.unsplash.com/photo-1484154218962-a197022b5858?auto=format&fit=crop&q=80&w=800",
 ];
 
-export default function ListingDetailClient({ listing, currentUser, existingBooking, hasDossier }: ListingDetailClientProps) {
+export default function ListingDetailClient({ listing, currentUser, existingBooking }: ListingDetailClientProps) {
   const images = listing.images as { url: string }[];
 
   return (
@@ -202,7 +201,6 @@ export default function ListingDetailClient({ listing, currentUser, existingBook
                 price={listing.price}
                 currentUser={currentUser}
                 existingBooking={existingBooking}
-                hasDossier={hasDossier}
               />
             </div>
 

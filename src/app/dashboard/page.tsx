@@ -20,7 +20,7 @@ const TYPE_LABELS: Record<string, string> = {
 
 const STATUS_CONFIG: Record<string, { label: string; cls: string }> = {
   INQUIRY:             { label: "Demande envoyée",       cls: "bg-blue-100 text-blue-700" },
-  APPLICATION_SENT:    { label: "Dossier envoyé",        cls: "bg-indigo-100 text-indigo-700" },
+  APPLICATION_SENT:    { label: "Demande envoyée",       cls: "bg-indigo-100 text-indigo-700" },
   PENDING_HOST_REVIEW: { label: "En attente d'examen",   cls: "bg-amber-100 text-amber-700" },
   ACCEPTED:            { label: "Accepté",               cls: "bg-accent-100 text-accent-700" },
   REJECTED:            { label: "Refusé",                cls: "bg-red-100 text-red-700" },
@@ -59,7 +59,7 @@ export default async function DashboardPage() {
   ]);
 
   const pendingBookings = isHost
-    ? await prisma.bookingRequest.count({ where: { hostId: user.id, status: "PENDING_HOST_REVIEW" } })
+    ? await prisma.bookingRequest.count({ where: { hostId: user.id, status: { in: ["INQUIRY", "PENDING_HOST_REVIEW"] } } })
     : 0;
 
   const today = new Date().toLocaleDateString("fr-MA", {
