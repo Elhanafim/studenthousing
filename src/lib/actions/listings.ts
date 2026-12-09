@@ -2,7 +2,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
-import { requireVerifiedUser } from "@/lib/auth-guard";
+import { requireUser, requireVerifiedUser } from "@/lib/auth-guard";
 import { revalidatePath } from "next/cache";
 
 const listingSchema = z.object({
@@ -92,7 +92,7 @@ export async function createListing(data: z.infer<typeof listingSchema>) {
 
 export async function deleteListingById(listingId: string) {
   try {
-    const guard = await requireVerifiedUser();
+    const guard = await requireUser();
     if (!guard.ok) return { error: guard.error };
     const hostId = guard.userId;
 

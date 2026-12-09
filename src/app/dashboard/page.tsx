@@ -6,11 +6,12 @@ import Link from "next/link";
 import {
   PlusCircle, MapPin, Building2, CheckCircle, Clock,
   Search, MessageSquare, Calendar,
-  LayoutDashboard, Heart, BookOpen, Settings,
+  LayoutDashboard, Heart, BookOpen, Settings, AlertCircle,
 } from "lucide-react";
 import type { Metadata } from "next";
 import { AWAITING_HOST_STATUSES } from "@/lib/utils/bookings";
 import { formatMAD } from "@/lib/listingFormat";
+import { resendVerificationEmail } from "@/lib/actions/verification";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Tableau de bord" };
@@ -29,7 +30,23 @@ const STATUS_CONFIG: Record<string, { label: string; cls: string }> = {
   BOOKED:              { label: "Réservé",               cls: "bg-brand-100 text-brand-700" },
 };
 
-export default async function DashboardPage() {
+// Second line of the email-confirmation banner, by ?verify=… outcome
+// (set by /api/auth/verify-email and the resend action).
+const VERIFY_BANNER_TEXT: Record<string, string> = {
+  sent: "Un nouveau lien vient de vous être envoyé. Il est valable 24 heures.",
+  cooldown: "Un lien vient d'être envoyé. Patientez une minute avant d'en demander un autre.",
+  failed: "L'envoi a échoué. Réessayez dans quelques instants.",
+  expired: "Ce lien de confirmation a expiré : demandez-en un nouveau.",
+  invalid: "Ce lien de confirmation n'est plus valide : demandez-en un nouveau.",
+};
+
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
+  const { verify } = await searchParams;
+  const verifyStatus = typeof verify === "string" ? verify : "";
   const session = await auth();
   if (!session?.user) redirect("/auth/signin");
 
@@ -37,7 +54,7 @@ export default async function DashboardPage() {
 
   const dbUser = await prisma.user.findUnique({
     where: { id: user.id },
-    select: { role: true, name: true, isVerified: true, university: true },
+    select: { role: true, name: true, isVerified: true, university: true, email: true, emailVerified: true },
   });
 
   const isHost = dbUser?.role === "HOST";
@@ -128,6 +145,34 @@ export default async function DashboardPage() {
                 </Link>
               )}
             </div>
+
+            {/* Email confirmation */}
+            {dbUser && !dbUser.emailVerified && (
+              <div role="status" className="bg-sand border border-sand-200 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center gap-4 mb-8">
+                <div className="flex items-start gap-4 flex-1 min-w-0">
+                  <AlertCircle className="w-6 h-6 text-warning shrink-0" aria-hidden="true" />
+                  <div className="min-w-0">
+                    <p className="font-semibold text-warning">Confirmez votre adresse email</p>
+                    <p className="text-sm text-warning mt-0.5">
+                      {Object.prototype.hasOwnProperty.call(VERIFY_BANNER_TEXT, verifyStatus)
+                        ? VERIFY_BANNER_TEXT[verifyStatus]
+                        : <>Cliquez sur le lien envoyé à <strong className="break-all">{dbUser.email}</strong> pour contacter des hôtes, envoyer des demandes et publier des annonces.</>}
+                    </p>
+                  </div>
+                </div>
+                <form action={resendVerificationEmail} className="shrink-0 sm:ml-auto">
+                  <button type="submit" className="px-4 py-2 bg-warning text-white text-sm font-semibold rounded-xl hover:bg-warning/90 transition-colors">
+                    Renvoyer le lien
+                  </button>
+                </form>
+              </div>
+            )}
+            {dbUser?.emailVerified && verifyStatus === "success" && (
+              <p role="status" className="mb-8 flex items-center gap-2 rounded-2xl border border-mint/20 bg-mint-50 p-4 text-sm text-mint">
+                <CheckCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                Adresse email confirmée. Toutes les fonctionnalités sont désormais disponibles.
+              </p>
+            )}
 
             {/* Stats */}
             {(() => {

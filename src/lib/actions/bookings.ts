@@ -2,10 +2,12 @@
 
 import { prisma } from "@/lib/prisma";
 import { requireVerifiedUser } from "@/lib/auth-guard";
+import { notifyBookingRequest, notifyBookingStatus } from "@/lib/notifications";
 import { BookingStatus } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { canTransition } from "@/lib/utils/bookings";
+import { logSafe } from "@/lib/utils/log";
 
 const bookingSchema = z.object({
   listingId: z.string(),
@@ -71,6 +73,8 @@ export async function createBookingRequest(data: z.infer<typeof bookingSchema>) 
       },
     });
 
+    notifyBookingRequest({ bookingId: booking.id, hostId: listing.hostId });
+
     revalidatePath("/dashboard/bookings");
     return { success: true, booking };
   } catch (error) {
@@ -102,7 +106,7 @@ export async function updateBookingStatus(
     if (booking.hostId !== userId) return { error: "Non autorisé." };
 
     if (!canTransition(booking.status, newStatus)) {
-      console.warn(`[booking] refused transition ${booking.status} → ${newStatus} on ${bookingId}`);
+      console.warn("[booking] refused transition %s → %s on %s", booking.status, logSafe(newStatus), logSafe(bookingId));
       return {
         error: "Cette action n'est plus possible pour cette demande. Actualisez la page pour voir son statut actuel.",
       };
@@ -131,6 +135,7 @@ export async function updateBookingStatus(
         },
       });
     }
+    notifyBookingStatus({ bookingId, recipientId: booking.tenantId, status: newStatus });
 
     revalidatePath("/dashboard/bookings");
     return { success: true, booking: updated };

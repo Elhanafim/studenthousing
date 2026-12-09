@@ -15,6 +15,9 @@ export default function ProfileSettingsPage() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [image, setImage] = useState<string | null>(null);
+  const [emailVerified, setEmailVerified] = useState(true);
+  const [emailNotifications, setEmailNotifications] = useState(true);
+  const [notice, setNotice] = useState("");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
@@ -43,6 +46,9 @@ export default function ProfileSettingsPage() {
         setBio(data.about ?? "");
         setPhone(data.phone ?? "");
         if (data.image) setImage(data.image);
+        if (data.email) setEmail(data.email);
+        setEmailVerified(!!data.emailVerified);
+        setEmailNotifications(data.emailNotifications ?? true);
       }
     }
     if (status === "authenticated") loadProfile();
@@ -52,13 +58,19 @@ export default function ProfileSettingsPage() {
     e.preventDefault();
     setSaving(true);
     setError("");
+    setNotice("");
     const res = await fetch("/api/profile", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ about: bio, phone, email, image }),
+      body: JSON.stringify({ about: bio, phone, email, image, emailNotifications }),
     });
     setSaving(false);
     if (res.ok) {
+      const d = await res.json();
+      if (d.emailChanged) {
+        setEmailVerified(false);
+        setNotice(`Un lien de confirmation a été envoyé à ${email}.`);
+      }
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
     } else {
@@ -151,11 +163,19 @@ export default function ProfileSettingsPage() {
             <label className="block text-xs text-ink-soft mb-2">Adresse email <span className="text-danger">*</span></label>
             <input
               type="email"
+              aria-describedby={notice || !emailVerified ? "email-status" : undefined}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
               className="w-full px-4 py-2.5 text-sm rounded-xl border border-line-soft bg-cloud focus:bg-white focus:ring-2 focus:ring-brand-200 focus:outline-none transition"
             />
+            {notice ? (
+              <p id="email-status" role="status" className="text-xs text-mint mt-1">{notice}</p>
+            ) : !emailVerified ? (
+              <p id="email-status" className="text-xs text-warning mt-1">
+                Adresse non confirmée — cliquez sur le lien reçu par email ou renvoyez-le depuis votre tableau de bord.
+              </p>
+            ) : null}
           </div>
           <div>
             <label className="block text-xs text-ink-soft mb-2">Numéro de téléphone <span className="text-ink-soft">(facultatif)</span></label>
@@ -167,6 +187,28 @@ export default function ProfileSettingsPage() {
               className="w-full px-4 py-2.5 text-sm rounded-xl border border-line-soft bg-cloud focus:bg-white focus:ring-2 focus:ring-brand-200 focus:outline-none transition"
             />
           </div>
+        </div>
+
+        {/* Email notifications */}
+        <div className="bg-white rounded-2xl ring-1 ring-line-soft p-6">
+          <h2 className="text-sm font-semibold text-ink mb-4">Notifications par email</h2>
+          <label className="flex items-center justify-between gap-3 cursor-pointer">
+            <span>
+              <span className="block text-xs font-semibold text-ink">Activité de mon compte</span>
+              <span className="block text-xs text-ink-soft mt-1">
+                Nouveaux messages, demandes de location, visites et validation de vos annonces.
+              </span>
+            </span>
+            <input
+              type="checkbox"
+              checked={emailNotifications}
+              onChange={(e) => setEmailNotifications(e.target.checked)}
+              className="w-5 h-5 accent-brand-600 shrink-0"
+            />
+          </label>
+          <p className="text-xs text-ink-soft mt-4">
+            Les emails liés à la sécurité de votre compte (confirmation d&apos;adresse) sont toujours envoyés.
+          </p>
         </div>
 
         {error && <p className="text-danger text-sm text-center">{error}</p>}

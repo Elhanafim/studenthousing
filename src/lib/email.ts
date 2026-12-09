@@ -1,151 +1,105 @@
-// Brevo transactional email — replaces Resend
-// API docs: https://developers.brevo.com/reference/sendtransacemail
+// Transactional email transport — Resend.
+// Docs: https://resend.com/docs/api-reference/emails/send-email
+//
+// Configuration (see .env.example):
+//   RESEND_API_KEY  — Resend API key (re_…)
+//   EMAIL_FROM      — sender on a domain verified in Resend, e.g. noreply@bayt-talib.ma
+//                     or "Bayt-Talib <noreply@bayt-talib.ma>"
+//   EMAIL_FROM_NAME — optional display name when EMAIL_FROM is a bare address (default "Bayt-Talib")
+//
+// Without RESEND_API_KEY, emails are printed to the server console in
+// development (so links can be clicked locally) and reported as failures in
+// production.
 
-const BREVO_API_URL = "https://api.brevo.com/v3/smtp/email";
+import { Resend } from "resend";
+import { logSafe } from "@/lib/utils/log";
 
-function getAppUrl(): string {
-  // Priority: APP_URL → NEXT_PUBLIC_APP_URL → NEXTAUTH_URL → localhost
-  // Set APP_URL in Vercel env vars to your deployed domain (no trailing slash)
-  // e.g. https://studenthome.ma or https://yourapp.vercel.app
-  return (
-    process.env.APP_URL ??
-    process.env.NEXT_PUBLIC_APP_URL ??
-    process.env.NEXTAUTH_URL ??
-    "http://localhost:3000"
-  );
+export type EmailContent = {
+  subject: string;
+  html: string;
+  text: string;
+};
+
+export type SendResult = { ok: true } | { ok: false; error: string };
+
+// Resend's shared test sender: delivers ONLY to the Resend account owner's own
+// address. Real users need EMAIL_FROM on a verified domain.
+const TEST_SENDER = "onboarding@resend.dev";
+
+/** Public base URL used in email links (no trailing slash). */
+export function getAppUrl(): string {
+  // Priority: APP_URL → NEXT_PUBLIC_APP_URL → NEXTAUTH_URL → Vercel production domain → localhost
+  const explicit =
+    process.env.APP_URL ?? process.env.NEXT_PUBLIC_APP_URL ?? process.env.NEXTAUTH_URL;
+  if (explicit) return explicit.replace(/\/+$/, "");
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+    return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
+  }
+  return "http://localhost:3000";
 }
 
-export async function sendVerificationEmail(
-  email: string,
-  rawToken: string,
-  name?: string
-): Promise<void> {
-  const apiKey = process.env.BREVO_API_KEY;
+// Created on first use: the Resend constructor throws without an API key,
+// which would otherwise break `next build`.
+let client: Resend | null = null;
+function getClient(apiKey: string): Resend {
+  client ??= new Resend(apiKey);
+  return client;
+}
+
+function senderAddress(): string {
+  const from = process.env.EMAIL_FROM?.trim();
+  const name = process.env.EMAIL_FROM_NAME ?? "Bayt-Talib";
+  if (!from) {
+    console.warn(
+      `[email] EMAIL_FROM is not set — using ${TEST_SENDER}, which only delivers to your own Resend account address.`
+    );
+    return `${name} <${TEST_SENDER}>`;
+  }
+  return from.includes("<") ? from : `${name} <${from}>`;
+}
+
+export async function sendEmail(to: string, content: EmailContent): Promise<SendResult> {
+  const apiKey = process.env.RESEND_API_KEY;
+
   if (!apiKey) {
-    throw new Error("[brevo] BREVO_API_KEY is not set.");
-  }
-
-  const senderEmail = process.env.EMAIL_FROM;
-  if (!senderEmail) {
-    throw new Error("[brevo] EMAIL_FROM is not set.");
-  }
-
-  const baseUrl = getAppUrl();
-  const verifyUrl = `${baseUrl}/api/auth/verify-email?token=${rawToken}`;
-  const displayName = name ?? "étudiant(e)";
-
-  console.log(`[brevo] Sending verification email to ${email}`);
-  console.log(`[brevo] Verify URL base: ${baseUrl}`);
-
-  const payload = {
-    sender: { name: "StudentHome.ma", email: senderEmail },
-    to: [{ email }],
-    subject: "Confirmez votre adresse email — StudentHome.ma",
-    htmlContent: buildEmailHtml(displayName, verifyUrl, baseUrl),
-    textContent: buildEmailText(displayName, verifyUrl),
-  };
-
-  const res = await fetch(BREVO_API_URL, {
-    method: "POST",
-    headers: {
-      "api-key": apiKey,
-      "Content-Type": "application/json",
-      Accept: "application/json",
-    },
-    body: JSON.stringify(payload),
-  });
-
-  if (!res.ok) {
-    let errorBody: unknown;
-    try {
-      errorBody = await res.json();
-    } catch {
-      errorBody = await res.text();
+    if (process.env.NODE_ENV !== "production") {
+      // Every body line gets a "  | " gutter, so text a user wrote can never
+      // start a line of its own in the log.
+      console.log(
+        [
+          "[email] RESEND_API_KEY not set — printing email instead of sending.",
+          `  To:      ${logSafe(to)}`,
+          `  Subject: ${logSafe(content.subject)}`,
+          ...content.text.split("\n").map((line) => `  | ${logSafe(line)}`),
+          "",
+        ].join("\n")
+      );
+      return { ok: true };
     }
-    console.error(`[brevo] API error ${res.status}:`, JSON.stringify(errorBody));
-    throw new Error(`[brevo] Failed to send email (HTTP ${res.status})`);
+    console.error("[email] RESEND_API_KEY is not set — email not sent.");
+    return { ok: false, error: "Email service not configured" };
   }
 
-  const data = await res.json() as { messageId?: string };
-  console.log(`[brevo] Email sent successfully to ${email}, messageId: ${data.messageId ?? "n/a"}`);
-}
+  try {
+    const { data, error } = await getClient(apiKey).emails.send({
+      from: senderAddress(),
+      to,
+      subject: content.subject,
+      html: content.html,
+      text: content.text,
+    });
 
-function buildEmailHtml(displayName: string, verifyUrl: string, baseUrl: string): string {
-  return `
-<!DOCTYPE html>
-<html lang="fr">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
-<body style="margin:0;padding:0;background:#f5f5f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">
-  <div style="max-width:520px;margin:40px auto;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.08);">
+    if (error) {
+      // Common: "validation_error" with a 403 when EMAIL_FROM's domain is not
+      // verified in Resend, or when using the test sender for other recipients.
+      console.error(`[email] Resend error (${error.statusCode ?? "?"} ${error.name}): ${error.message}`);
+      return { ok: false, error: error.message };
+    }
 
-    <!-- Header -->
-    <div style="background:linear-gradient(135deg,#1e40af,#7c3aed);padding:32px 24px;text-align:center;">
-      <h1 style="margin:0;color:#ffffff;font-size:24px;font-weight:700;letter-spacing:-0.02em;">StudentHome.ma</h1>
-      <p style="margin:4px 0 0;color:rgba(255,255,255,0.75);font-size:13px;">Logement étudiant au Maroc</p>
-    </div>
-
-    <!-- Body -->
-    <div style="padding:32px 28px;">
-      <h2 style="margin:0 0 12px;color:#111827;font-size:20px;font-weight:600;">
-        Bonjour ${displayName} 👋
-      </h2>
-      <p style="margin:0 0 8px;color:#374151;font-size:15px;line-height:1.6;">
-        Bienvenue sur <strong>StudentHome.ma</strong> — la plateforme de logement étudiant au Maroc.
-      </p>
-      <p style="margin:0 0 28px;color:#374151;font-size:15px;line-height:1.6;">
-        Cliquez sur le bouton ci-dessous pour confirmer votre adresse email et activer votre compte.
-        Ce lien est valable <strong>24 heures</strong>.
-      </p>
-
-      <!-- CTA -->
-      <div style="text-align:center;margin-bottom:28px;">
-        <a href="${verifyUrl}"
-           style="display:inline-block;padding:14px 36px;background:linear-gradient(135deg,#1e40af,#7c3aed);color:#ffffff;border-radius:10px;text-decoration:none;font-size:15px;font-weight:600;letter-spacing:0.01em;">
-          Confirmer mon email
-        </a>
-      </div>
-
-      <!-- Security note -->
-      <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:14px 16px;margin-bottom:24px;">
-        <p style="margin:0;color:#6b7280;font-size:12px;line-height:1.6;">
-          🔒 Si vous n'avez pas créé de compte sur StudentHome.ma, ignorez cet email.
-          Votre adresse ne sera pas utilisée.
-        </p>
-      </div>
-
-      <!-- Fallback link -->
-      <p style="margin:0 0 4px;color:#9ca3af;font-size:12px;">Si le bouton ne fonctionne pas, copiez ce lien :</p>
-      <p style="margin:0 0 24px;font-size:11px;word-break:break-all;">
-        <a href="${verifyUrl}" style="color:#1e40af;text-decoration:none;">${verifyUrl}</a>
-      </p>
-    </div>
-
-    <!-- Footer -->
-    <div style="background:#f9fafb;border-top:1px solid #e5e7eb;padding:16px 28px;text-align:center;">
-      <p style="margin:0;color:#9ca3af;font-size:11px;line-height:1.5;">
-        Lien expiré ?
-        <a href="${baseUrl}/auth/signin" style="color:#1e40af;text-decoration:none;">
-          Renvoyer l'email de vérification
-        </a>
-        depuis la page de connexion.
-      </p>
-    </div>
-  </div>
-</body>
-</html>`.trim();
-}
-
-function buildEmailText(displayName: string, verifyUrl: string): string {
-  return [
-    `Bonjour ${displayName},`,
-    "",
-    "Bienvenue sur StudentHome.ma — la plateforme de logement étudiant au Maroc.",
-    "",
-    "Confirmez votre adresse email en cliquant sur ce lien (valable 24h) :",
-    verifyUrl,
-    "",
-    "Si vous n'avez pas créé de compte, ignorez cet email.",
-    "",
-    "— L'équipe StudentHome.ma",
-  ].join("\n");
+    console.log('[email] "%s" sent, id: %s', logSafe(content.subject), data.id);
+    return { ok: true };
+  } catch (err) {
+    console.error("[email] Error while sending with Resend:", err);
+    return { ok: false, error: "Network error" };
+  }
 }

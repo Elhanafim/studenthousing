@@ -1,7 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { requireVerifiedUser } from "@/lib/auth-guard";
+import { requireUser } from "@/lib/auth-guard";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
@@ -34,7 +34,7 @@ function computeDossierCompleteness(data: DossierFormData): boolean {
 }
 
 export async function upsertDossier(data: DossierFormData) {
-  const guard = await requireVerifiedUser();
+  const guard = await requireUser();
   if (!guard.ok) return { error: guard.error };
   const userId = guard.userId;
 

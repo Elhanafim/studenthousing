@@ -24,6 +24,9 @@ async function main() {
       password: hashedPassword,
       role: "HOST",
       isVerified: true,
+      // A demo account has no inbox to confirm from; without this it could not
+      // answer requests or publish (those actions need a confirmed email).
+      emailVerified: new Date(),
     },
   });
 

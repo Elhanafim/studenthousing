@@ -280,7 +280,13 @@ export default function SignUpWizard() {
               Votre compte est créé
             </h1>
             <p className="mt-3 text-[15px] text-ink-soft">
-              Bienvenue sur Bayt-Talib ! Connectez-vous pour {role === "HOST" ? "publier votre première annonce" : "commencer vos recherches"}.
+              Bienvenue sur Bayt-Talib ! Un lien de confirmation a été envoyé à{" "}
+              <strong className="break-all">{formData.email}</strong>.
+            </p>
+            <p className="mt-3 text-sm text-ink-soft">
+              {role === "HOST"
+                ? "Vous pouvez vous connecter dès maintenant. Confirmez votre adresse email pour publier votre première annonce. Pensez à vérifier vos spams."
+                : "Vous pouvez vous connecter dès maintenant pour commencer vos recherches. Confirmez votre adresse email pour contacter des hôtes et envoyer des demandes. Pensez à vérifier vos spams."}
             </p>
             <Link
               href={role === "HOST" ? "/auth/signin?callbackUrl=/publish" : "/auth/signin"}

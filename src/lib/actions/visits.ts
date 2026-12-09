@@ -1,7 +1,8 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { requireVerifiedUser } from "@/lib/auth-guard";
+import { requireUser, requireVerifiedUser } from "@/lib/auth-guard";
+import { notifyVisitRequest, notifyVisitResponse, notifyVisitSlotBooked } from "@/lib/notifications";
 import { revalidatePath } from "next/cache";
 
 export async function createVisitSlot(data: {
@@ -32,7 +33,7 @@ export async function createVisitSlot(data: {
 }
 
 export async function deleteVisitSlot(slotId: string) {
-  const guard = await requireVerifiedUser();
+  const guard = await requireUser();
   if (!guard.ok) return { error: guard.error };
   const userId = guard.userId;
 
@@ -93,6 +94,7 @@ export async function bookVisitSlot(slotId: string) {
       content: `Bonjour, j'ai réservé le créneau de visite du ${dateStr} à ${timeStr} pour votre annonce "${slot.listing.title}".`,
     },
   });
+  notifyVisitSlotBooked({ slotId, hostId: slot.hostId });
 
   revalidatePath(`/listings/${slot.listingId}`);
   revalidatePath("/dashboard/visits");
@@ -133,9 +135,9 @@ export async function sendVisitRequest(data: {
   });
 
   const dateStr = proposedDate.toLocaleDateString("fr-MA", {
-    weekday: "long", day: "numeric", month: "long", year: "numeric",
+    weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Casablanca",
   });
-  const timeStr = proposedDate.toLocaleTimeString("fr-MA", { hour: "2-digit", minute: "2-digit" });
+  const timeStr = proposedDate.toLocaleTimeString("fr-MA", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Casablanca" });
 
   await prisma.message.create({
     data: {
@@ -146,6 +148,7 @@ export async function sendVisitRequest(data: {
       content: `📅 Demande de visite pour le ${dateStr} à ${timeStr} — ${listing.title}`,
     },
   });
+  notifyVisitRequest({ visitRequestId: visitRequest.id, hostId });
 
   revalidatePath("/dashboard/messages");
   revalidatePath(`/listings/${data.listingId}`);
@@ -171,9 +174,9 @@ export async function respondToVisitRequest(visitRequestId: string, response: "A
   });
 
   const dateStr = vr.proposedAt.toLocaleDateString("fr-MA", {
-    weekday: "long", day: "numeric", month: "long",
+    weekday: "long", day: "numeric", month: "long", timeZone: "Africa/Casablanca",
   });
-  const timeStr = vr.proposedAt.toLocaleTimeString("fr-MA", { hour: "2-digit", minute: "2-digit" });
+  const timeStr = vr.proposedAt.toLocaleTimeString("fr-MA", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Casablanca" });
 
   const replyContent =
     response === "ACCEPTED"
@@ -188,6 +191,7 @@ export async function respondToVisitRequest(visitRequestId: string, response: "A
       content: replyContent,
     },
   });
+  notifyVisitResponse({ visitRequestId, tenantId: vr.tenantId, accepted: response === "ACCEPTED" });
 
   revalidatePath("/dashboard/messages");
   return { success: true };

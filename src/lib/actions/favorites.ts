@@ -1,7 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { requireVerifiedUser } from "@/lib/auth-guard";
+import { requireUser } from "@/lib/auth-guard";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
@@ -9,7 +9,7 @@ const listingIdSchema = z.string().min(1).max(64);
 
 /** Adds or removes a listing from the signed-in user's favourites. */
 export async function toggleFavorite(listingId: string): Promise<{ favorited?: boolean; error?: string }> {
-  const guard = await requireVerifiedUser();
+  const guard = await requireUser();
   if (!guard.ok) return { error: guard.error };
 
   const parsed = listingIdSchema.safeParse(listingId);

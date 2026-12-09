@@ -17,9 +17,29 @@ function safeCallback(raw: string | null): string | null {
   }
 }
 
+// Outcome of the link in the confirmation email (?verify=… set by /api/auth/verify-email).
+const VERIFY_NOTICES: Record<string, { text: string; cls: string }> = {
+  success: {
+    text: "Adresse email confirmée ! Connectez-vous pour continuer.",
+    cls: "bg-mint-50 text-mint",
+  },
+  expired: {
+    text: "Ce lien de confirmation a expiré. Connectez-vous pour en recevoir un nouveau depuis votre tableau de bord.",
+    cls: "bg-sand text-warning",
+  },
+  invalid: {
+    text: "Ce lien de confirmation n'est plus valide. Connectez-vous pour en recevoir un nouveau depuis votre tableau de bord.",
+    cls: "bg-sand text-warning",
+  },
+};
+
 export default function SignInForm() {
   const router = useRouter();
   const params = useSearchParams();
+  const verifyParam = params.get("verify") ?? "";
+  const verifyNotice = Object.prototype.hasOwnProperty.call(VERIFY_NOTICES, verifyParam)
+    ? VERIFY_NOTICES[verifyParam]
+    : null;
   const [formData, setFormData] = useState({ email: "", password: "" });
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
@@ -50,6 +70,12 @@ export default function SignInForm() {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
+      {verifyNotice && (
+        <p role="status" className={`rounded-xl px-4 py-3 text-center text-sm ${verifyNotice.cls}`}>
+          {verifyNotice.text}
+        </p>
+      )}
+
       <div>
         <label htmlFor="signin-email" className="field-label">
           Adresse email
