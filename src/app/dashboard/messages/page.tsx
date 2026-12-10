@@ -8,16 +8,56 @@ import Link from "next/link";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Messages | Bayt-Talib" };
 
+type Thread = {
+  key: string;
+  partner: { id: string; name: string | null };
+  listingTitle: string | null;
+  listingId: string | null;
+  hostId: string | null;
+  lastMessage: string;
+  lastAt: Date;
+  unread: number;
+};
+
+/**
+ * The conversation with a listing's host before anyone has written in it:
+ * "Contacter l'hôte" on a listing links to its key, `${hostId}__${listingId}`.
+ * Null unless the listing exists, the partner is its host, and the viewer is
+ * someone else. The first message creates the conversation (sendMessage).
+ */
+async function newHostThread(key: string, userId: string): Promise<Thread | null> {
+  const [partnerId, listingId, ...rest] = key.split("__");
+  if (!partnerId || !listingId || rest.length > 0 || partnerId === userId) return null;
+
+  const listing = await prisma.listing.findUnique({
+    where: { id: listingId },
+    select: { id: true, title: true, hostId: true, host: { select: { id: true, name: true } } },
+  });
+  if (!listing || listing.hostId !== partnerId) return null;
+
+  return {
+    key,
+    partner: listing.host,
+    listingTitle: listing.title,
+    listingId: listing.id,
+    hostId: listing.hostId,
+    lastMessage: "Nouvelle conversation",
+    lastAt: new Date(),
+    unread: 0,
+  };
+}
+
 export default async function MessagesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ threadId?: string }>;
+  searchParams: Promise<{ threadId?: string | string[] }>;
 }) {
   const session = await auth();
   const userId = (session?.user as { id?: string } | undefined)?.id;
   if (!userId) redirect("/auth/signin");
 
-  const { threadId } = await searchParams;
+  const params = await searchParams;
+  const threadId = typeof params.threadId === "string" ? params.threadId : undefined;
 
   // All messages involving this user, ordered newest first
   const allMessages = await prisma.message.findMany({
@@ -32,10 +72,7 @@ export default async function MessagesPage({
   });
 
   // Group into conversation threads (by partner + listing)
-  const threads = new Map<
-    string,
-    { key: string; partner: { id: string; name: string | null }; listingTitle: string | null; listingId: string | null; hostId: string | null; lastMessage: string; lastAt: Date; unread: number }
-  >();
+  const threads = new Map<string, Thread>();
 
   for (const msg of allMessages) {
     const partner = msg.senderId === userId ? msg.receiver : msg.sender;
@@ -60,11 +97,16 @@ export default async function MessagesPage({
   const conversationList = Array.from(threads.values());
 
   // Active thread
-  let activeThread: typeof conversationList[0] | null = null;
+  let activeThread: Thread | null = null;
   let threadMessages: typeof allMessages = [];
 
   if (threadId) {
     activeThread = conversationList.find((t) => t.key === threadId) ?? null;
+    if (!activeThread) {
+      // No message yet: open it empty, listed first, so the first one can be written
+      activeThread = await newHostThread(threadId, userId);
+      if (activeThread) conversationList.unshift(activeThread);
+    }
     if (activeThread) {
       const partnerId = activeThread.partner.id;
       const listingId = activeThread.listingId;

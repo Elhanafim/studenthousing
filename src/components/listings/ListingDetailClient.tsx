@@ -574,7 +574,7 @@ export default function ListingDetailClient({
                 </div>
                 {listing.host.about && <p className="mt-4 whitespace-pre-line text-[15px] text-ink-soft">{listing.host.about}</p>}
                 {currentUser?.id !== listing.hostId && (
-                  <Link href={currentUser ? `/dashboard/messages?newTo=${listing.host.id}` : signInHref} className="btn btn-outline mt-6">
+                  <Link href={currentUser ? threadHref : signInHref} className="btn btn-outline mt-6">
                     <MessageSquare className="h-4 w-4" aria-hidden="true" /> Contacter l&apos;hôte
                   </Link>
                 )}

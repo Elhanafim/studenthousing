@@ -22,6 +22,36 @@ export async function sendMessage(data: z.infer<typeof messageSchema>) {
 
   try {
     const validated = messageSchema.parse(data);
+    const receiverId = validated.receiverId;
+    if (receiverId === senderId) return { error: "Vous ne pouvez pas vous envoyer un message." };
+
+    // The messages page opens a conversation with a listing's host from a link,
+    // before any message exists, and a server action can be called directly:
+    // a message about a listing must go between its host and someone else.
+    if (validated.listingId) {
+      const listing = await prisma.listing.findUnique({
+        where: { id: validated.listingId },
+        select: { hostId: true, isActive: true },
+      });
+      if (!listing) return { error: "Annonce introuvable." };
+      if (listing.hostId !== senderId && listing.hostId !== receiverId) return { error: "Non autorisé." };
+      if (!listing.isActive) {
+        // Like booking requests and visits: no new conversation about a listing
+        // taken offline. One already started goes on.
+        const started = await prisma.message.findFirst({
+          where: {
+            listingId: validated.listingId,
+            OR: [
+              { senderId, receiverId },
+              { senderId: receiverId, receiverId: senderId },
+            ],
+          },
+          select: { id: true },
+        });
+        if (!started) return { error: "Cette annonce n'est plus disponible." };
+      }
+    }
+
     const message = await prisma.message.create({
       data: {
         content: validated.content,
