@@ -294,12 +294,12 @@ export default function MessageThread({
           onChange={(e) => setContent(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && handleSend()}
           placeholder="Écrire un message…"
-          className="flex-1 px-4 py-3 rounded-2xl border border-line-soft bg-cloud text-sm outline-none focus:ring-2 focus:ring-accent/20 font-medium"
+          className="flex-1 min-w-0 px-4 py-3 rounded-2xl border border-line-soft bg-cloud text-sm outline-none focus:ring-2 focus:ring-accent/20 font-medium"
         />
         <button
           onClick={() => handleSend()}
           disabled={loading || !content.trim()}
-          className="clay-gradient text-white w-12 h-12 rounded-2xl flex items-center justify-center shadow hover:shadow-[var(--shadow-card)] transition-all disabled:opacity-50"
+          className="clay-gradient text-white w-12 h-12 shrink-0 rounded-2xl flex items-center justify-center shadow hover:shadow-[var(--shadow-card)] transition-all disabled:opacity-50"
         >
           {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
         </button>
