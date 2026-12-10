@@ -90,15 +90,25 @@ export default async function MessagesPage({
 
       <div className="max-w-7xl mx-auto px-4 py-8">
         <div className="mb-6">
-          <Link href="/dashboard" className="text-sm text-ink-soft hover:text-accent font-medium transition-colors mb-3 inline-block">
+          {/* Below md an open conversation replaces the list, so its back link returns to the list */}
+          {activeThread && (
+            <Link href="/dashboard/messages" className="text-sm text-ink-soft hover:text-accent font-medium transition-colors mb-3 inline-block md:hidden">
+              ← Conversations
+            </Link>
+          )}
+          <Link href="/dashboard" className={`text-sm text-ink-soft hover:text-accent font-medium transition-colors mb-3 ${activeThread ? "hidden md:inline-block" : "inline-block"}`}>
             ← Tableau de bord
           </Link>
           <h1 className="text-3xl font-black text-primary">Messages</h1>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 h-[calc(100vh-220px)]">
+        {/* Below md only one panel shows at a time and it takes the whole height: the
+            thread when a conversation is open, the list otherwise. dvh follows the phone's
+            visible area as its browser bars come and go; min-h matches MessageThread's own
+            minimum so the panel never clips its input. */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 h-[calc(100dvh-220px)] min-h-[400px] md:h-[calc(100vh-220px)] md:min-h-0">
           {/* Conversation list */}
-          <div className="bg-white rounded-3xl border border-line-soft shadow-sm overflow-y-auto">
+          <div className={`bg-white rounded-3xl border border-line-soft shadow-sm overflow-y-auto ${activeThread ? "hidden md:block" : ""}`}>
             {conversationList.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-full p-8 text-center">
                 <MessageSquare className="w-12 h-12 text-line-soft mb-3" />
@@ -139,7 +149,7 @@ export default async function MessagesPage({
           </div>
 
           {/* Thread panel */}
-          <div className="md:col-span-2 bg-white rounded-3xl border border-line-soft shadow-sm flex flex-col overflow-hidden">
+          <div className={`md:col-span-2 bg-white rounded-3xl border border-line-soft shadow-sm flex-col overflow-hidden ${activeThread ? "flex" : "hidden md:flex"}`}>
             {activeThread ? (
               <MessageThread
                 messages={threadMessages.map((m) => ({
