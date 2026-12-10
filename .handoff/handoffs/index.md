@@ -1,0 +1,1 @@
+2026-12-10T19:07:26.928Z | password omit, rsc payload leak, prisma omit, listing detail, listingselect, auth.ts, prisma.ts, pr 17 | Goal: stop private User fields (bcrypt hash, email, phone, age, gender, safetyAnswers) reaching browser via RSC payload | 2026-12-10/handoff-2026-12-10T19-07-26-928Z.md
