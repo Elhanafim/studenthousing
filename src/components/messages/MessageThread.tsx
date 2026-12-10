@@ -45,17 +45,27 @@ export default function MessageThread({
   const [visitTime, setVisitTime] = useState("10:00");
   const [visitLoading, setVisitLoading] = useState(false);
   const [visitError, setVisitError] = useState("");
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  // Which conversation the list was last scrolled for, to tell "just opened" from "new message".
+  const scrolledThreadRef = useRef<string | null>(null);
   const router = useRouter();
+  const threadKey = `${receiverId}__${listingId ?? "dm"}`;
 
   const isHost = currentUserId === hostId;
   const minDate = new Date();
   minDate.setDate(minDate.getDate() + 1);
   const minDateStr = minDate.toISOString().split("T")[0];
 
+  // Scroll only the message list, never the window (scrollIntoView would scroll every
+  // scrollable ancestor). Jump straight to the newest message when a conversation
+  // opens; glide only for messages that arrive while it is open.
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+    const list = listRef.current;
+    if (!list) return;
+    const isOpenThread = scrolledThreadRef.current === threadKey;
+    list.scrollTo({ top: list.scrollHeight, behavior: isOpenThread ? "smooth" : "instant" });
+    scrolledThreadRef.current = threadKey;
+  }, [messages, threadKey]);
 
   async function handleSend(text?: string) {
     const msg = text ?? content.trim();
@@ -195,7 +205,7 @@ export default function MessageThread({
       )}
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto p-5 space-y-3">
+      <div ref={listRef} className="flex-1 overflow-y-auto p-5 space-y-3">
         {messages.length === 0 && (
           <div className="text-center py-12 text-ink-soft text-sm font-light">
             Démarrez la conversation…
@@ -282,7 +292,6 @@ export default function MessageThread({
             </div>
           );
         })}
-        <div ref={bottomRef} />
       </div>
 
       {/* Input */}
