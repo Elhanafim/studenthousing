@@ -52,6 +52,7 @@ export type DedupeRow = {
   sourceListingId: string | null;
   cityId: string | null;
   title: string;
+  description: string | null;
   fingerprint: string | null;
   priceMonthly: number | null;
   type: string | null;
@@ -68,6 +69,16 @@ export type DedupeRow = {
 
 export type Signal = { key: string; weight: number; detail?: string };
 
+const UNIT_WORDS = new Set(["dh", "dhs", "mad", "dirhams", "dirham", "mois", "month", "m2", "m²", "euros", "eur", "prix", "درهم", "الشهر"]);
+/** Title words without numbers, currencies and units: prices are compared separately. */
+function titleWords(title: string): string[] {
+  return tokens(title).filter((t) => !/^\d+$/.test(t) && !UNIT_WORDS.has(t));
+}
+
+function containsWord(text: string, word: string): boolean {
+  return ` ${text} `.includes(` ${word} `);
+}
+
 /** Score in [0, 1] and the signals behind it. Different cities never match. */
 export function compare(a: DedupeRow, b: DedupeRow, priceTolerance = 0.12): { score: number; signals: Signal[] } {
   const signals: Signal[] = [];
@@ -78,13 +89,23 @@ export function compare(a: DedupeRow, b: DedupeRow, priceTolerance = 0.12): { sc
 
   if (a.contactHash && a.contactHash === b.contactHash) signals.push({ key: "same_contact", weight: 0.3 });
 
+  // Text: the stronger of the fingerprint distance and the word overlap of the descriptions.
+  let text: Signal | null = null;
   if (a.fingerprint && b.fingerprint) {
     const d = hamming(a.fingerprint, b.fingerprint);
-    if (d <= 3) signals.push({ key: "text_near_identical", weight: 0.35, detail: `distance ${d}` });
-    else if (d <= 8) signals.push({ key: "text_similar", weight: 0.2, detail: `distance ${d}` });
+    if (d <= 3) text = { key: "text_near_identical", weight: 0.35, detail: `distance ${d}` };
+    else if (d <= 8) text = { key: "text_similar", weight: 0.2, detail: `distance ${d}` };
   }
+  const da = tokens(a.description);
+  const db = tokens(b.description);
+  if (da.length >= 8 && db.length >= 8) {
+    const jd = jaccard(da, db);
+    const w = jd >= 0.8 ? 0.35 : jd >= 0.6 ? 0.3 : jd >= 0.45 ? 0.15 : 0;
+    if (w && (!text || w > text.weight)) text = { key: "description_overlap", weight: w, detail: jd.toFixed(2) };
+  }
+  if (text) signals.push(text);
 
-  const j = jaccard(tokens(a.title), tokens(b.title));
+  const j = jaccard(titleWords(a.title), titleWords(b.title));
   if (j >= 0.8) signals.push({ key: "title_same", weight: 0.2, detail: j.toFixed(2) });
   else if (j >= 0.5) signals.push({ key: "title_close", weight: 0.1, detail: j.toFixed(2) });
 
@@ -105,6 +126,14 @@ export function compare(a: DedupeRow, b: DedupeRow, priceTolerance = 0.12): { sc
   }
   if (a.neighborhoodName && b.neighborhoodName) {
     if (fold(a.neighborhoodName) === fold(b.neighborhoodName)) signals.push({ key: "same_neighborhood", weight: 0.1 });
+    else signals.push({ key: "neighborhood_differs", weight: -0.2 });
+  } else {
+    // One side names the neighbourhood only in its text.
+    const [named, other] = a.neighborhoodName ? [a, b] : [b, a];
+    const n = fold(named.neighborhoodName);
+    if (n.length >= 3 && containsWord(fold(`${other.title} ${other.description ?? ""}`), n)) {
+      signals.push({ key: "same_neighborhood", weight: 0.1, detail: "nommé dans le texte" });
+    }
   }
   if (a.lat != null && a.lng != null && b.lat != null && b.lng != null && a.geoPrecision === "EXACT" && b.geoPrecision === "EXACT") {
     const d = haversineM({ lat: a.lat, lng: a.lng }, { lat: b.lat, lng: b.lng });

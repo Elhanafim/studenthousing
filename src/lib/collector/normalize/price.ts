@@ -9,10 +9,11 @@ export type ParsedPrice = { amount: number; currency: string; period: PricePerio
 const CURRENCY = String.raw`(?:mad|dhs?|dirhams?|drh|dh\.|درهم|دراهم|eur|euros?|€|usd|\$)`;
 const NUMBER = String.raw`(\d{1,3}(?:[ .  ,]\d{3})+|\d+)(?:[.,](\d{1,2}))?`;
 const PERIODS: [RegExp, PricePeriod][] = [
-  [/\b(?:par|\/|per|a|à)\s*(?:mois|month|mo)\b|\bmensuel|\bmonthly|شهري|في الشهر|للشهر|\/\s*شهر/i, "MONTH"],
-  [/\b(?:par|\/|per)\s*(?:semaine|week|sem)\b|hebdo|weekly|أسبوع/i, "WEEK"],
-  [/\b(?:par|\/|per)\s*(?:nuit|jour|night|day)\b|nightly|ليلة|يوم/i, "DAY"],
-  [/\b(?:par|\/|per)\s*(?:an|année|year)\b|annuel|yearly|سنوي/i, "YEAR"],
+  // "/" is not a word character: "\b/" would never match "DH / mois".
+  [/(?:\bpar|\/|\bper|\ba|à)\s*(?:mois|month|mo)\b|\bmensuel|\bmonthly|شهري|في الشهر|للشهر|\/\s*شهر/i, "MONTH"],
+  [/(?:\bpar|\/|\bper)\s*(?:semaine|week|sem)\b|hebdo|weekly|أسبوع/i, "WEEK"],
+  [/(?:\bpar|\/|\bper)\s*(?:nuit|jour|night|day)\b|nightly|ليلة|يوم/i, "DAY"],
+  [/(?:\bpar|\/|\bper)\s*(?:an|année|year)\b|annuel|yearly|سنوي/i, "YEAR"],
 ];
 
 function toNumber(intPart: string, decimals?: string): number {

@@ -8,7 +8,7 @@ import { COLLECTOR } from "../config";
 import { compare, confidenceOf, type DedupeRow } from "./similarity";
 
 const SELECT = {
-  id: true, sourceId: true, sourceListingId: true, cityId: true, title: true, fingerprint: true, priceMonthly: true,
+  id: true, sourceId: true, sourceListingId: true, cityId: true, title: true, description: true, fingerprint: true, priceMonthly: true,
   type: true, bedrooms: true, sizeM2: true, neighborhoodName: true, lat: true, lng: true, geoPrecision: true,
   contactHash: true, propertyId: true, updatedAt: true,
   images: { select: { sha256: true, dhash: true }, where: { status: { not: "BROKEN" } } },

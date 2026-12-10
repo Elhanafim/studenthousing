@@ -137,10 +137,10 @@ const RENTED = [
   /\bn est plus disponible\b/,
   /\bno longer available\b/,
   /\b(has been|already) (rented|let|taken)\b/,
-  /تم (الكراء|الإيجار|كراء)/,
+  /تم (الكراء|الايجار|كراء)/,
   /لم يعد متاحا/,
 ];
-const EXPIRED = [/\bannonce (a )?expire/, /\bcette annonce (a ete|est) (supprimee|desactivee|retiree)\b/, /\blisting (has )?expired\b/, /انتهت صلاحية الإعلان/];
+const EXPIRED = [/\bannonce (a )?expire/, /\bcette annonce (a ete|est) (supprimee|desactivee|retiree)\b/, /\blisting (has )?expired\b/, /انتهت صلاحيه الاعلان/];
 
 export function detectMarkers(html: string): { outcome: "RENTED" | "EXPIRED"; marker: string } | null {
   const text = fold(htmlToText(html).slice(0, 200_000)).replace(/’/g, " ");

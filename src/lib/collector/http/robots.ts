@@ -40,7 +40,7 @@ function normalizePath(path: string): string {
   }
 }
 
-export function parseRobots(body: string, token = COLLECTOR.robotsToken): Omit<RobotsPolicy, "state"> {
+export function parseRobots(body: string, token: string = COLLECTOR.robotsToken): Omit<RobotsPolicy, "state"> {
   const groups: Group[] = [];
   const sitemaps: string[] = [];
   let current: Group | null = null;

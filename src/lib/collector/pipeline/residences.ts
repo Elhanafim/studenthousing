@@ -14,11 +14,11 @@ export type ResidenceOutcome = { status: "created" | "updated" | "unchanged"; id
 
 const KIND_RULES: [RegExp, ResidenceKind][] = [
   [/\b(cite|cites) universitaire|\bcu\b|الحي الجامعي|حي جامعي|onousc/, "PUBLIC_UNIVERSITY_RESIDENCE"],
-  [/\binternat\b|داخلية/, "INTERNAT"],
-  [/\bfoyer\b|دار الطالب|دار الطالبة/, "FOYER"],
+  [/\binternat\b|داخليه/, "INTERNAT"],
+  [/\bfoyer\b|دار الطالب|دار الطالبه/, "FOYER"],
   [/\bco ?living\b/, "COLIVING"],
   [/campus|universite|university|ecole|school|institut/, "UNIVERSITY_CAMPUS_HOUSING"],
-  [/residence (etudiante|universitaire|des etudiants|pour etudiants)|student (residence|housing|house)|سكن (طلابي|الطلبة)|إقامة (طلابية|جامعية)/, "PRIVATE_STUDENT_RESIDENCE"],
+  [/residence (etudiante|universitaire|des etudiants|pour etudiants)|student (residence|housing|house)|سكن (طلابي|الطلبه)|اقامه (طلابيه|جامعيه)/, "PRIVATE_STUDENT_RESIDENCE"],
 ];
 
 export function classifyResidence(name: string, hint: string | null | undefined, description?: string | null): ResidenceKind {
@@ -26,7 +26,7 @@ export function classifyResidence(name: string, hint: string | null | undefined,
   // A residence that says "université" only in its description is not campus housing.
   for (const [re, kind] of KIND_RULES) {
     if (kind === "UNIVERSITY_CAMPUS_HOUSING") {
-      if (re.test(fold(`${hint ?? ""} ${name}`)) && /residence|housing|logement|dorm|cite|سكن|إقامة/.test(text)) return kind;
+      if (re.test(fold(`${hint ?? ""} ${name}`)) && /residence|housing|logement|dorm|cite|سكن|اقامه/.test(text)) return kind;
       continue;
     }
     if (re.test(text)) return kind;

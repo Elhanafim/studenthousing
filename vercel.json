@@ -4,6 +4,10 @@
     "follow-up-emails": {
       "schedule": "0 * * * *",
       "path": "/api/schedules/follow-up-emails"
+    },
+    "collector-tick": {
+      "schedule": "*/15 * * * *",
+      "path": "/api/schedules/collector"
     }
   }
 }

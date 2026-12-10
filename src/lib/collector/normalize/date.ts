@@ -37,8 +37,12 @@ export function parseMachineDate(value: unknown, now = new Date()): ParsedDate |
     const d = new Date(`${s}T00:00:00Z`);
     return plausible(d, now) ? { date: d, precision: "DAY" } : null;
   }
-  if (/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(s) || /^[A-Za-z]{3}, \d{1,2} [A-Za-z]{3} \d{4}/.test(s)) {
+  if (/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(s)) {
     const d = new Date(s.replace(" ", "T"));
+    return plausible(d, now) ? { date: d, precision: "EXACT" } : null;
+  }
+  if (/^(?:[A-Za-z]{3}, )?\d{1,2} [A-Za-z]{3} \d{4} \d{2}:\d{2}/.test(s)) {
+    const d = new Date(s); // RFC 2822 (RSS pubDate, HTTP dates)
     return plausible(d, now) ? { date: d, precision: "EXACT" } : null;
   }
   return null;
@@ -52,20 +56,23 @@ export function parseHumanDate(input: string | null | undefined, fetchedAt: Date
   const s = fold(asciiDigits(input));
 
   // Relative labels
-  if (/\b(aujourd hui|today|اليوم)\b/.test(s)) return relative(fetchedAt, 0, "DAY");
-  if (/\b(hier|yesterday|امس|البارحه)\b/.test(s)) return relative(fetchedAt, 1, "DAY");
-  if (/\b(avant hier)\b/.test(s)) return relative(fetchedAt, 2, "DAY");
-  const rel = s.match(/(?:il y a|ago|depuis|منذ|قبل)?\s*(\d{1,3})\s*(minutes?|mins?|min|heures?|hours?|h|jours?|days?|j|semaines?|weeks?|sem|mois|months?|دقيقه|دقائق|ساعه|ساعات|يوم|ايام|اسبوع|اسابيع|شهر|اشهر)\b/);
+  // \b is ASCII-only in JavaScript: Arabic words need Unicode-aware boundaries.
+  const word = (alts: string) => new RegExp(`(?<![\\p{L}\\p{N}])(?:${alts})(?![\\p{L}\\p{N}])`, "u");
+  if (word("avant hier").test(s)) return relative(fetchedAt, 2, "DAY");
+  if (word("aujourd hui|today|اليوم").test(s)) return relative(fetchedAt, 0, "DAY");
+  if (word("hier|yesterday|امس|البارحه").test(s)) return relative(fetchedAt, 1, "DAY");
+  const rel = s.match(/(?:il y a|ago|depuis|منذ|قبل)?\s*(\d{1,3})\s*(minutes?|mins?|min|heures?|hours?|h|jours?|days?|j|semaines?|weeks?|sem|mois|months?|دقيقه|دقائق|ساعه|ساعات|يوم|ايام|اسبوع|اسابيع|شهر|اشهر)(?![\p{L}\p{N}])/u);
   if (rel && /(il y a|ago|depuis|منذ|قبل)/.test(s)) {
     const n = Number(rel[1]);
     const unit = rel[2];
     if (/^(min|dqyq|دقيق|دقا)/.test(unit) || unit.startsWith("min")) return relativeMs(fetchedAt, n * 60_000);
     if (/^(h|heure|hour|ساع)/.test(unit)) return relativeMs(fetchedAt, n * 3_600_000);
-    if (/^(j|jour|day|يوم|ايام)/.test(unit)) return relative(fetchedAt, n, "APPROXIMATE");
-    if (/^(sem|week|اسبوع|اسابيع)/.test(unit)) return relative(fetchedAt, n * 7, "APPROXIMATE");
-    if (/^(mois|month|شهر|اشهر)/.test(unit)) return relative(fetchedAt, n * 30, "APPROXIMATE");
+    // "3 days ago" is 72 hours before the page was read, not midnight three days back.
+    if (/^(j|jour|day|يوم|ايام)/.test(unit)) return relativeMs(fetchedAt, n * DAY_MS);
+    if (/^(sem|week|اسبوع|اسابيع)/.test(unit)) return relativeMs(fetchedAt, n * 7 * DAY_MS);
+    if (/^(mois|month|شهر|اشهر)/.test(unit)) return relativeMs(fetchedAt, n * 30 * DAY_MS);
   }
-  if (/منذ يومين|قبل يومين/.test(input)) return relative(fetchedAt, 2, "APPROXIMATE");
+  if (/منذ يومين|قبل يومين/.test(input)) return relativeMs(fetchedAt, 2 * DAY_MS);
 
   // dd/mm/yyyy or dd-mm-yyyy (Moroccan sites use day-first)
   const dmY = s.match(/\b(\d{1,2})[ /.-](\d{1,2})[ /.-](\d{4})\b/);
@@ -90,6 +97,8 @@ function relative(from: Date, days: number, precision: DatePrecision): ParsedDat
   const d = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate() - days));
   return { date: d, precision };
 }
+
+const DAY_MS = 86_400_000;
 
 function relativeMs(from: Date, ms: number): ParsedDate {
   return { date: new Date(from.getTime() - ms), precision: "APPROXIMATE" };
