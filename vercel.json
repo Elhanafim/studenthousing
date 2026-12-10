@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "follow-up-emails": {
+      "schedule": "0 * * * *",
+      "path": "/api/schedules/follow-up-emails"
+    }
+  }
+}
