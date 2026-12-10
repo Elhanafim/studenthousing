@@ -16,8 +16,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           throw new Error("Veuillez saisir votre email et mot de passe");
         }
 
+        // The client omits the password hash by default (src/lib/prisma.ts); this is
+        // the one query that asks for it.
         const user = await prisma.user.findUnique({
           where: { email: credentials.email as string },
+          select: { id: true, email: true, name: true, role: true, password: true },
         });
 
         if (!user || !user.password) {
