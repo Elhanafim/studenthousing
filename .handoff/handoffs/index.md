@@ -1,0 +1,1 @@
+2026-12-10T18:59:10.676Z | seed-admin, password reset, admin credentials, password hash leak, rsc payload, listing detail select, pr 16, auth secret | Goal: close two security holes in Bayt-Talib student-housing app (Next.js 16, Prisma 7, next-auth v5 credentials, repo E | 2026-12-10/handoff-2026-12-10T18-59-10-676Z.md
