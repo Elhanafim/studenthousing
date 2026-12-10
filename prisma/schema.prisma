@@ -72,6 +72,7 @@ model User {
   // Account emails (verification, security notices) are always sent.
   emailNotifications Boolean   @default(true)
   verificationTokens EmailVerificationToken[]
+  sentEmails         SentEmail[]
 
   // Relations
   listings         Listing[]
@@ -238,6 +239,19 @@ model EmailVerificationToken {
   createdAt DateTime @default(now())
 
   @@index([userId])
+}
+
+// Follow-up emails already sent (welcome, verification reminders, onboarding nudge).
+// The unique pair lets a sender claim an email before sending it, so overlapping
+// runs can never send the same one twice. Kinds are listed in src/lib/follow-up-emails.ts.
+model SentEmail {
+  id     String   @id @default(cuid())
+  userId String
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind   String
+  sentAt DateTime @default(now())
+
+  @@unique([userId, kind])
 }
 
 model ApplicationFile {

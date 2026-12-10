@@ -135,6 +135,47 @@ export function verificationEmail(p: { name?: string | null; url: string }): Ema
   });
 }
 
+/** Reminder for an account whose email is still unconfirmed; carries a fresh link. */
+export function verificationReminderEmail(p: { name?: string | null; url: string; final: boolean }): EmailContent {
+  return render(
+    p.final ? `Dernier rappel : confirmez votre email — ${BRAND}` : `Confirmez votre email pour activer votre compte — ${BRAND}`,
+    {
+      preheader: "Votre adresse email n'est pas encore confirmée.",
+      greetingName: p.name,
+      title: p.final ? "Dernier rappel : confirmez votre adresse email" : "Votre compte attend votre confirmation",
+      paragraphs: [
+        `Vous avez créé un compte ${BRAND}, mais votre adresse email n'est pas encore confirmée.`,
+        "Tant qu'elle ne l'est pas, vous ne pouvez ni contacter d'hôtes, ni envoyer de demandes, ni publier d'annonce. Un clic suffit :",
+      ],
+      cta: { label: "Confirmer mon email", url: p.url },
+      note: p.final
+        ? "C'est notre dernier rappel. Ce lien est valable 24 heures ; vous pourrez toujours en demander un nouveau depuis votre tableau de bord."
+        : "Ce lien est valable 24 heures. Si vous n'avez pas créé de compte, ignorez simplement cet email.",
+    }
+  );
+}
+
+/** Sent once, when the user confirms their email address for the first time. */
+export function welcomeEmail(p: { name?: string | null; isHost: boolean; url: string }): EmailContent {
+  return render(`Bienvenue sur ${BRAND} !`, {
+    preheader: "Votre adresse email est confirmée : votre compte est prêt.",
+    greetingName: p.name,
+    title: "Votre compte est prêt 🎉",
+    paragraphs: p.isHost
+      ? [
+          "Merci d'avoir confirmé votre adresse email : vous pouvez maintenant publier vos logements et échanger avec des étudiants.",
+          "Une annonce avec de bonnes photos, un prix clair et des créneaux de visite reçoit beaucoup plus de demandes. Notre équipe vérifie chaque annonce avant sa mise en ligne.",
+        ]
+      : [
+          "Merci d'avoir confirmé votre adresse email : vous pouvez maintenant contacter des hôtes, demander des visites et envoyer des demandes de logement.",
+          "Astuce : complétez votre dossier locataire (pièce d'identité, justificatif étudiant, garant). Les hôtes répondent en priorité aux dossiers complets.",
+        ],
+    cta: p.isHost
+      ? { label: "Publier mon logement", url: p.url }
+      : { label: "Trouver un logement", url: p.url },
+  });
+}
+
 export function emailChangedNotice(p: { name?: string | null; newEmail: string; url: string }): EmailContent {
   return render(`Votre adresse email a été modifiée — ${BRAND}`, {
     preheader: "L'adresse email de votre compte vient d'être modifiée.",
@@ -149,6 +190,36 @@ export function emailChangedNotice(p: { name?: string | null; newEmail: string; 
 }
 
 // ─── Activity notifications (opt-out in profile settings) ───────────────────
+
+/** A few days after signup: the one step that makes the account useful is still missing. */
+export function onboardingNudgeEmail(p: {
+  name?: string | null;
+  isHost: boolean;
+  url: string;
+  manageUrl: string;
+}): EmailContent {
+  return p.isHost
+    ? render(`Publiez votre premier logement — ${BRAND}`, {
+        preheader: "Des étudiants cherchent un logement près de chez vous.",
+        greetingName: p.name,
+        title: "Votre premier logement vous attend",
+        paragraphs: [
+          "Vous n'avez pas encore publié d'annonce. Il ne faut que quelques minutes : photos, prix, disponibilités, et notre équipe la vérifie avant sa mise en ligne.",
+        ],
+        cta: { label: "Publier mon logement", url: p.url },
+        manageUrl: p.manageUrl,
+      })
+    : render(`Complétez votre dossier locataire — ${BRAND}`, {
+        preheader: "Les hôtes répondent en priorité aux dossiers complets.",
+        greetingName: p.name,
+        title: "Un dossier complet, des réponses plus rapides",
+        paragraphs: [
+          "Votre dossier locataire n'est pas encore complet. Ajoutez votre pièce d'identité, votre justificatif étudiant et votre garant : les hôtes voient tout d'un coup d'œil et vous répondent plus vite.",
+        ],
+        cta: { label: "Compléter mon dossier", url: p.url },
+        manageUrl: p.manageUrl,
+      });
+}
 
 export function newMessageEmail(p: {
   recipientName?: string | null;

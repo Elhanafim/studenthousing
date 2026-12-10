@@ -12,7 +12,8 @@
     "lint": "eslint",
     "postinstall": "prisma generate",
     "seed:admin": "npx tsx --env-file=.env scripts/seed-admin.ts",
-    "seed:admin:reset": "npx tsx --env-file=.env scripts/seed-admin.ts --reset-password"
+    "seed:admin:reset": "npx tsx --env-file=.env scripts/seed-admin.ts --reset-password",
+    "reset:users": "npx tsx --env-file=.env scripts/reset-users.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
