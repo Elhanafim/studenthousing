@@ -33,7 +33,7 @@ type Kind = (typeof FOLLOW_UP)[keyof typeof FOLLOW_UP];
 
 // Most emails of one kind sent per run; the rest wait for the next run.
 const BATCH_SIZE = 25;
-// Pause between sends, to stay under Resend's per-second request limit.
+// Pause between sends: Resend limits requests per second, and it spreads out Gmail sends too.
 const SEND_SPACING_MS = 600;
 // A run stops after this many failures in a row: the email service is down or misconfigured.
 const MAX_CONSECUTIVE_FAILURES = 3;
