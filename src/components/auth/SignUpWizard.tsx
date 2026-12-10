@@ -285,8 +285,8 @@ export default function SignUpWizard() {
             </p>
             <p className="mt-3 text-sm text-ink-soft">
               {role === "HOST"
-                ? "Vous pouvez vous connecter dès maintenant. Confirmez votre adresse email pour publier votre première annonce. Pensez à vérifier vos spams."
-                : "Vous pouvez vous connecter dès maintenant pour commencer vos recherches. Confirmez votre adresse email pour contacter des hôtes et envoyer des demandes. Pensez à vérifier vos spams."}
+                ? "Vous pouvez vous connecter dès maintenant. Confirmez votre adresse email pour publier votre première annonce. Pensez à vérifier vos spams : si notre email s'y trouve, indiquez qu'il ne s'agit pas d'un spam pour bien recevoir les suivants."
+                : "Vous pouvez vous connecter dès maintenant pour commencer vos recherches. Confirmez votre adresse email pour contacter des hôtes et envoyer des demandes. Pensez à vérifier vos spams : si notre email s'y trouve, indiquez qu'il ne s'agit pas d'un spam pour bien recevoir les suivants."}
             </p>
             <Link
               href={role === "HOST" ? "/auth/signin?callbackUrl=/publish" : "/auth/signin"}
