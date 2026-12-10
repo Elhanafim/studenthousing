@@ -1,20 +1,29 @@
 /**
  * Seed the admin user.
- * Usage: npx tsx scripts/seed-admin.ts
+ * Usage: npm run seed:admin   (loads .env)
  *
- * Make sure your .env is set with ADMIN_EMAIL, ADMIN_PASSWORD, and DATABASE_URL.
+ * Requires ADMIN_EMAIL, ADMIN_PASSWORD and DATABASE_URL in the environment (or .env).
+ * There are no defaults: the script stops if either admin variable is missing.
  */
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
 import bcrypt from "bcryptjs";
 
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL?.trim() ?? "";
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? "";
+
+const missing = [!ADMIN_EMAIL && "ADMIN_EMAIL", !ADMIN_PASSWORD && "ADMIN_PASSWORD"].filter(Boolean);
+if (missing.length > 0) {
+  console.error(
+    `❌ Missing ${missing.join(" and ")}. Set ${missing.length > 1 ? "them" : "it"} in the environment or .env, then run the script again.`
+  );
+  process.exit(1);
+}
+
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const adapter = new PrismaPg(pool);
 const prisma = new PrismaClient({ adapter } as any);
-
-const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? "mohamed345el@gmail.com";
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? "Elhanafi2005@";
 
 async function main() {
   const existing = await prisma.user.findUnique({ where: { email: ADMIN_EMAIL } });
