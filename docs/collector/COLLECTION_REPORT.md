@@ -5,7 +5,7 @@ estimated. The runs were made from a development environment against a local Pos
 of the schema, through the environment's outbound proxy, with the same code and pace as production.
 **Production has not been collected yet**: these figures show what the first production runs can be expected to find.
 
-Snapshot: **11 December 2026, 08:38 UTC**. The OpenStreetMap run was still in progress at that time.
+Snapshot: **11 December 2026, 10:11 UTC**. The OpenStreetMap run was still in progress at that time: regions 1–9 were complete, and region 10 (Guelmim-Oued Noun) was under way.
 
 ## Geography and registry (seed)
 
@@ -33,32 +33,45 @@ Snapshot: **11 December 2026, 08:38 UTC**. The OpenStreetMap run was still in pr
 ## Residences — OpenStreetMap (`DISCOVER_RESIDENCES`)
 
 The run covers the 12 regions in 138 tiles of at most 1°, one Overpass request per tile, at least 10 s apart.
+It started on 11/12 at 08:14 UTC.
 
 | | At the snapshot |
 |---|---|
-| Tiles done | 19 of 138: Casablanca-Settat 6/6, Rabat-Salé-Kénitra 4/4, Fès-Meknès 9/9 |
-| Residences in the database | 24 |
-| — approved automatically (public) | 7: Cité universitaire Souissi, Souissi I, Souissi II and الحي الجامعي الدولي (Rabat), Cité universitaire Al Massira (Kénitra), Cité universitaire (Fès), Résidence universitaire (Meknès) |
-| — waiting for an admin (`NOT_CONFIRMED`) | 16: ENSIAS buildings A–E (Rabat), Résidences n°1–6 (El Jadida), Berrechid dormitories and foyer, "H - Bâtiment d'hébergement" (Casablanca), "NAKHIL 4" (Meknès) |
-| — rejected | 1: "Ancienne résidence étudiante" (Fquih Ben Salah), a former residence. The filter added since rejects this case automatically |
-| Gender policy set | 3, all from explicit OSM tags or names (2 female only, 1 male only). The other 21 are `NOT_SPECIFIED` and the public pages say nothing |
-| By region | Casablanca-Settat 10, Rabat-Salé-Kénitra 10, Fès-Meknès 3, Béni Mellal-Khénifra 1 |
+| Tiles done | 80 of 138. Complete: Casablanca-Settat, Rabat-Salé-Kénitra, Fès-Meknès, Tanger-Tétouan-Al Hoceïma, Marrakech-Safi, Souss-Massa, Oriental, Béni Mellal-Khénifra, Drâa-Tafilalet. In progress: Guelmim-Oued Noun (3 of 10). Not reached yet: Laâyoune-Sakia El Hamra, Dakhla-Oued Ed-Dahab |
+| Requests made by the job | 298 (every server tried counts, including failures) |
+| OSM elements received / kept by the housing filter | 62 / 41. The other 21 were places named after a cité but not housing (pharmacies, shops, mosques, clinics…), or former residences |
+| Of the 41 kept | 30 created, 6 updates to an already known residence, 5 rejected ("Ville marocaine non identifiée": no city could be matched, so none was guessed) |
+| **Residences in the database** | **30** |
+| — approved automatically (public) | **12**. Rabat: Cité universitaire Souissi, Souissi I, Souissi II, الحي الجامعي الدولي. Also Cité universitaire Al Massira (Kénitra), Cité universitaire (Fès), Résidence universitaire (Meknès), Cité universitaire (Taza), Cité universitaire de Tétouan, Cité universitaire Cadi Ayyad (Marrakech), Cité universitaire (Errachidia), Maison de l'étudiant (Kasba Tadla) |
+| — waiting for an admin (`NOT_CONFIRMED`) | **17**. ENSIAS buildings A–E (Rabat), Résidences n°1–6 (El Jadida), Berrechid girls' and boys' dormitories and Foyer féminin, "H - Bâtiment d'hébergement" (Casablanca), "NAKHIL 4" (Meknès), "Dar Taliba" (Oujda) |
+| — rejected | 1: "Ancienne résidence étudiante" (Fquih Ben Salah), a former residence. The filter added during the run now rejects such names automatically |
+| Gender policy set | 3, all from explicit OSM tags or names (2 female only, 1 male only). The other 27 are `NOT_SPECIFIED`, and the public pages say nothing about gender for them. "Dar Taliba" usually means a girls' hostel, but nothing in its data says so, so it is not set |
+| By region (total / public) | Casablanca-Settat 10 / 0 · Rabat-Salé-Kénitra 10 / 5 · Fès-Meknès 4 / 3 · Béni Mellal-Khénifra 2 / 1 · Tanger-Tétouan-Al Hoceïma 1 / 1 · Marrakech-Safi 1 / 1 · Drâa-Tafilalet 1 / 1 · Oriental 1 / 0 · Souss-Massa 0 |
 
-What an admin must decide for the 16 pending ones: whether a school's dormitory (ENSIAS,
-Berrechid) or an unnamed building counts as student accommodation that students can apply to.
-The engine does not decide that from a tag.
+What an admin must decide for the 17 pending ones: whether a school's dormitory (ENSIAS,
+Berrechid), a girls' hostel or an unnamed building counts as student accommodation that
+students can apply to. The engine does not decide that from a tag.
 
-### Overpass availability (counted in the logs of the current run, since 11/12 08:14 UTC)
+**Gaps that are not facts about Morocco.** Souss-Massa (8 tiles) and five of the six Marrakech-Safi
+tiles came back empty. So did 60 of the 81 tile answers overall. Agadir, for one, has a university.
+Only one server answered at all, and in an earlier run that morning it returned empty results for
+Casablanca and Rabat tiles that later gave data (18 elements for Rabat tile 1). These empty tiles may therefore be mirror gaps rather
+than unmapped areas. A spot check around Agadir got HTTP 504 and was not repeated. The
+weekly run queries every tile again.
+
+### Overpass availability (counted in the logs of this run)
 
 | Server | Failures counted | Kind |
 |---|---|---|
-| overpass.private.coffee | 26 | 25 × HTTP 200 carrying a database runtime error, 1 × 504 |
-| overpass-api.de | 22 | Connection reset (network) |
-| maps.mail.ru | 9 | HTTP 504 |
+| overpass.private.coffee | 116 | 114 × HTTP 200 carrying a database runtime error, 2 × 504 |
+| overpass-api.de | 108 | Connection reset (network) |
+| maps.mail.ru | 45 | HTTP 504 |
 
-Only maps.mail.ru returned data during these runs. On 4 occasions no server answered for a
-tile, and the job retried later from that tile. An empty answer cannot be told apart from an
-area with nothing mapped, so empty tiles will be looked at again by the next weekly run.
+Only maps.mail.ru returned data. On 26 occasions no server answered a tile. Each time the job
+waited and resumed from its saved cursor. Only one finished tile was requested twice: Casablanca-Settat 6/6,
+whose checkpoint had not been saved when a failure followed it.
+Since the queue change made during this run, a failure counts toward the job's limit
+only if no tile was completed since the previous failure.
 
 ## External listings
 
