@@ -54,10 +54,31 @@ const FACILITY_TAGS: [string, string, string][] = [
   ["laundry", "yes", "laundry"],
 ];
 
+// Tags that say an element is something other than housing: a pharmacy, mosque or restaurant
+// named after the nearby cité universitaire is not a residence.
+const OTHER_PURPOSE_KEYS = ["shop", "healthcare", "office", "tourism", "leisure", "craft", "sport", "religion", "public_transport", "railway", "highway", "landuse"];
+const HOUSING_AMENITY = new Set(["dormitory", "student_accommodation"]);
+const HOUSING_BUILDING = new Set(["dormitory", "residential", "apartments", "yes", "house", "hall_of_residence"]);
+const STARTS_AS_RESIDENCE = new RegExp(`^\\s*((la|le|al|el)\\s+)?${RESIDENCE_NAME}`, "i");
+
+/**
+ * Whether an element is student housing. An explicit tag (building=dormitory, a housing amenity)
+ * is enough; a name match alone needs the name to begin with the residence phrase and no tag
+ * that gives the element another purpose.
+ */
+export function isStudentHousing(t: Record<string, string>, name: string): boolean {
+  if (t.building === "dormitory" || HOUSING_AMENITY.has(t.amenity ?? "")) return true;
+  if (t.amenity) return false;
+  if (OTHER_PURPOSE_KEYS.some((k) => t[k])) return false;
+  if (t.building && !HOUSING_BUILDING.has(t.building)) return false;
+  return [name, t["name:fr"], t["name:ar"]].some((n) => n && STARTS_AS_RESIDENCE.test(n));
+}
+
 export function residenceFromOsm(e: OsmElement, fetchedAt: Date): RawResidence | null {
   const t = e.tags ?? {};
   const name = t.name ?? t["name:fr"] ?? t["name:ar"];
   if (!name) return null;
+  if (!isStudentHousing(t, name)) return null;
   const lat = e.lat ?? e.center?.lat ?? null;
   const lng = e.lon ?? e.center?.lon ?? null;
   if (t["addr:country"] && t["addr:country"].toUpperCase() !== "MA") return null;
@@ -112,7 +133,27 @@ export function universityFromOsm(e: OsmElement): RawUniversity | null {
   };
 }
 
-type Cursor = { region: number };
+/** Splits a bounding box into tiles of at most `step` degrees a side: a whole region in one query times out on public servers. */
+export function tiles([south, west, north, east]: [number, number, number, number], step = 1): [number, number, number, number][] {
+  const out: [number, number, number, number][] = [];
+  const rows = Math.max(1, Math.ceil((north - south) / step - 1e-9));
+  const cols = Math.max(1, Math.ceil((east - west) / step - 1e-9));
+  const round = (n: number) => Math.round(n * 1e4) / 1e4;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      out.push([
+        round(south + ((north - south) * r) / rows),
+        round(west + ((east - west) * c) / cols),
+        round(south + ((north - south) * (r + 1)) / rows),
+        round(west + ((east - west) * (c + 1)) / cols),
+      ]);
+    }
+  }
+  return out;
+}
+
+// `region` is the cursor of jobs saved before regions were split into tiles.
+type Cursor = { tile: number } | { region: number };
 
 export const osmOverpass: SourceAdapter = {
   key: "osm-overpass",
@@ -122,10 +163,15 @@ export const osmOverpass: SourceAdapter = {
   async *discover(ctx, what) {
     const endpoints = COLLECTOR.overpassEndpoints();
     const regions = [...REGIONS].sort((a, b) => a.priority - b.priority).filter((r) => !ctx.scope.regionId || r.code === ctx.scope.regionId || r.slug === ctx.scope.regionId);
-    const start = (ctx.cursor as Cursor | null)?.region ?? 0;
-    for (let i = start; i < regions.length; i++) {
-      const region = regions[i];
-      const query = what === "universities" ? universityQuery(REGION_BBOX[region.code]) : residenceQuery(REGION_BBOX[region.code]);
+    const work = regions.flatMap((region) => {
+      const parts = tiles(REGION_BBOX[region.code]);
+      return parts.map((bbox, k) => ({ region, bbox, label: parts.length > 1 ? `${region.name} (zone ${k + 1}/${parts.length})` : region.name }));
+    });
+    const cursor = ctx.cursor as Cursor | null;
+    const start = !cursor ? 0 : "tile" in cursor ? cursor.tile : Math.max(0, work.findIndex((w) => w.region === regions[cursor.region]));
+    for (let i = start; i < work.length; i++) {
+      const { bbox, label } = work[i];
+      const query = what === "universities" ? universityQuery(bbox) : residenceQuery(bbox);
       let json: { elements?: OsmElement[] } | null = null;
       let lastError = "";
       for (const endpoint of endpoints) {
@@ -155,7 +201,7 @@ export const osmOverpass: SourceAdapter = {
         }
         ctx.log.warn(`Overpass indisponible : ${lastError}`);
       }
-      if (!json) throw new FetchError(`Aucun serveur Overpass n'a répondu pour ${region.name} (${lastError})`, "NETWORK", true);
+      if (!json) throw new FetchError(`Aucun serveur Overpass n'a répondu pour ${label} (${lastError})`, "NETWORK", true);
       const now = new Date();
       let n = 0;
       for (const e of json.elements ?? []) {
@@ -167,8 +213,8 @@ export const osmOverpass: SourceAdapter = {
           if (r) { n++; yield { kind: "residence", item: r }; }
         }
       }
-      ctx.log.info(`${region.name} : ${n} éléments OpenStreetMap`);
-      yield { kind: "checkpoint", cursor: { region: i + 1 } satisfies Cursor, done: i + 1, total: regions.length };
+      ctx.log.info(`${label} : ${n} éléments OpenStreetMap retenus sur ${json.elements?.length ?? 0} reçus`);
+      yield { kind: "checkpoint", cursor: { tile: i + 1 } satisfies Cursor, done: i + 1, total: work.length };
     }
   },
   async test(ctx) {

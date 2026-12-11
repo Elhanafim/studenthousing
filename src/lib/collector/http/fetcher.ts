@@ -98,6 +98,10 @@ function openTunnel(proxy: URL, host: string, port: number, timeoutMs: number): 
       timeout: timeoutMs,
     });
     req.on("connect", (res, socket) => {
+      // The CONNECT request lets go of the socket here: its idle timeout must not keep running
+      // (it would destroy the tunnel mid-request), and from now on the caller owns its errors.
+      socket.setTimeout(0);
+      socket.removeAllListeners("timeout");
       if (res.statusCode !== 200) {
         socket.destroy();
         reject(new FetchError(`Proxy CONNECT ${res.statusCode}`, "NETWORK", (res.statusCode ?? 500) >= 500 || res.statusCode === 429));
@@ -158,12 +162,22 @@ async function once(url: URL, opts: FetchOptions): Promise<{ status: number; hea
   const proxy = noProxy(host) ? null : proxyUrl();
 
   let createConnection: (() => Socket) | undefined;
+  // Sockets this function opened itself: the HTTP client listens to them only while a request
+  // uses them, so they keep an error listener for their whole life and are closed when we are done.
+  const owned: Socket[] = [];
   if (proxy) {
     await checkResolvable(host);
     const raw = await openTunnel(proxy, host, port, timeoutMs);
     const socket = isHttps ? tls.connect({ socket: raw, servername: host }) : raw;
+    for (const s of new Set([raw, socket])) {
+      s.on("error", () => {}); // reported through the request while it runs; ignored after
+      owned.push(s);
+    }
     createConnection = () => socket;
   }
+  const release = () => {
+    for (const s of owned) s.destroy();
+  };
 
   const headers: Record<string, string> = {
     "user-agent": COLLECTOR.userAgent(),
@@ -181,6 +195,7 @@ async function once(url: URL, opts: FetchOptions): Promise<{ status: number; hea
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      release();
       reject(e);
     };
     const req = mod.request(
@@ -192,7 +207,9 @@ async function once(url: URL, opts: FetchOptions): Promise<{ status: number; hea
         method: opts.method ?? "GET",
         headers,
         servername: isHttps && !/^[\d.:]+$/.test(host) ? host : undefined,
-        ...(createConnection ? { createConnection, agent: false } : { lookup: safeLookup, agent: false }),
+        // With `agent: false` Node builds a throwaway Agent that ignores `createConnection` and
+        // dials the host itself, so the tunnel must be passed with no agent at all.
+        ...(createConnection ? { createConnection } : { lookup: safeLookup, agent: false }),
       } as https.RequestOptions,
       (res) => {
         const chunks: Buffer[] = [];
@@ -210,6 +227,7 @@ async function once(url: URL, opts: FetchOptions): Promise<{ status: number; hea
           if (settled) return;
           settled = true;
           clearTimeout(timer);
+          release();
           try {
             const flat: Record<string, string> = {};
             for (const [k, v] of Object.entries(res.headers)) if (v != null) flat[k.toLowerCase()] = Array.isArray(v) ? v.join(", ") : String(v);

@@ -81,6 +81,11 @@ export const COLLECTOR = {
     const env = process.env.OVERPASS_ENDPOINTS?.split(",").map((s) => s.trim()).filter(Boolean);
     return env?.length
       ? env
-      : ["https://overpass-api.de/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter"];
+      : [
+          "https://overpass-api.de/api/interpreter",
+          // Public instance whose operator invites any use, commercial included (overpass.private.coffee, read 2026-12-11).
+          "https://overpass.private.coffee/api/interpreter",
+          "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+        ];
   },
 } as const;

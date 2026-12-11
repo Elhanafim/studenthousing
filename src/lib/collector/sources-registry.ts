@@ -53,7 +53,7 @@ export const SOURCE_SEEDS: SourceSeed[] = [
     domain: "openstreetmap.org",
     acquisitionMethod: "OPEN_DATA_API",
     adapterKey: "osm-overpass",
-    config: { allowedHosts: ["overpass-api.de", "maps.mail.ru"] },
+    config: { allowedHosts: ["overpass-api.de", "overpass.private.coffee", "maps.mail.ru"] },
     apiAvailability: "OFFICIAL_PUBLIC",
     permissionStatus: "OPEN_LICENSE",
     permissionEvidence: "Open Database License (https://www.openstreetmap.org/copyright) : attribution « © les contributeurs d'OpenStreetMap » affichée ; la base dérivée des données OSM reste sous ODbL. Règles d'usage d'Overpass : https://dev.overpass-api.de/overpass-doc/en/preface/commons.html",

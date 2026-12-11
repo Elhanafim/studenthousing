@@ -4,7 +4,7 @@ import { jsonLd, links, metaTags, parseFeed, parseSitemap, htmlToText, contactLi
 import { listingFromJsonLd, residenceFromJsonLd } from "../../src/lib/collector/extract/structured";
 import { genderFromText, roomPricesFromText, studentOnlyFromText } from "../../src/lib/collector/adapters/residence-website";
 import { universitiesFromSparql, kindOf } from "../../src/lib/collector/adapters/wikidata-universities";
-import { residenceFromOsm } from "../../src/lib/collector/adapters/osm-overpass";
+import { residenceFromOsm, tiles, REGION_BBOX } from "../../src/lib/collector/adapters/osm-overpass";
 import { partnerFeedPage, partnerItemToRaw } from "../../src/lib/collector/adapters/partner-feed";
 import { classifyResidence, explicitGender, studentClassification } from "../../src/lib/collector/pipeline/residences";
 import { resolvePublishedAt } from "../../src/lib/collector/pipeline/ingest";
@@ -99,6 +99,32 @@ test("OpenStreetMap: named elements only, explicit tags only, no contact tags in
   assert.ok(!("phone" in ((r.data?.tags as Record<string, string>) ?? {})));
   assert.equal(residenceFromOsm({ type: "node", id: 1, tags: { building: "dormitory" } }, fetchedAt), null);
   assert.equal(residenceFromOsm({ type: "node", id: 2, lat: 35.9, lon: -5.3, tags: { name: "Residencia", "addr:country": "ES" } }, fetchedAt), null);
+});
+
+test("OpenStreetMap: places named after a cité universitaire are not residences", () => {
+  // Tags as returned by Overpass for Tétouan on 2026-12-11.
+  const keep = (tags: Record<string, string>) => residenceFromOsm({ type: "way", id: 9, center: { lat: 35.6, lon: -5.3 }, tags }, fetchedAt) !== null;
+  assert.equal(keep({ name: "Pharmacie La Cité Universitaire صيدلية الحي الجامعي", amenity: "pharmacy" }), false);
+  assert.equal(keep({ name: "RESTAURANT CITE UNIVERSITAIRE", amenity: "restaurant" }), false);
+  assert.equal(keep({ name: "Cite Universitaire de Tetouan", amenity: "university" }), false);
+  assert.equal(keep({ name: "Mosquée de cité universitaire", amenity: "place_of_worship", building: "yes" }), false);
+  assert.equal(keep({ name: "Clinique de cité universitaire", building: "yes" }), false);
+  assert.equal(keep({ name: "Cité universitaire de Martil", building: "yes" }), true);
+  assert.equal(keep({ name: "الحي الجامعي", building: "yes" }), true);
+  assert.equal(keep({ name: "Internat Ibn Khaldoun", amenity: "dormitory" }), true);
+  assert.equal(keep({ name: "Résidence universitaire Al Irfane", building: "school" }), false);
+});
+
+test("OpenStreetMap: region boxes split into tiles of one degree at most, covering the box", () => {
+  for (const box of Object.values(REGION_BBOX)) {
+    const parts = tiles(box);
+    for (const [s, w, n, e] of parts) {
+      assert.ok(n - s <= 1 + 1e-9 && e - w <= 1 + 1e-9);
+    }
+    assert.equal(Math.min(...parts.map((p) => p[0])), box[0]);
+    assert.equal(Math.max(...parts.map((p) => p[3])), box[3]);
+  }
+  assert.equal(tiles([33, -8, 34, -7]).length, 1);
 });
 
 test("partner feed v1", () => {
