@@ -194,6 +194,32 @@ test("queue: no duplicate jobs, SKIP LOCKED claims, expired leases reclaimed", {
   await m.queue.cancelJob(a.job.id);
 });
 
+test("queue: failures separated by progress do not use up the attempts; failures without progress do", { skip: !enabled }, async () => {
+  const q = m.queue;
+  const ready = (id: string) => m.prisma.collectionJob.update({ where: { id }, data: { runAfter: new Date() } });
+  const { job } = await q.enqueueJob({ type: "REVIEW_STALE", triggeredBy: "test", maxAttempts: 2 });
+
+  let j = await q.claimNextJob("w", { jobId: job.id });
+  assert.ok(j);
+  assert.equal(await q.failJob(j, "w", "panne 1", true), "RETRY");
+  await ready(job.id);
+  j = await q.claimNextJob("w", { jobId: job.id });
+  assert.ok(j);
+  await q.checkpoint(job.id, "w", { cursor: { tile: 3 }, done: 3 });
+  assert.equal(await q.failJob(j, "w", "panne 2", true), "RETRY", "progress was made since the first failure");
+  let row = await m.prisma.collectionJob.findUniqueOrThrow({ where: { id: job.id } });
+  assert.equal(row.attempts, 1);
+  assert.deepEqual(row.cursor, { tile: 3 }, "the cursor is kept for the retry");
+
+  await ready(job.id);
+  j = await q.claimNextJob("w", { jobId: job.id });
+  assert.ok(j);
+  await q.checkpoint(job.id, "w", { cursor: { tile: 3 }, done: 3 });
+  assert.equal(await q.failJob(j, "w", "panne 3", true), "FAILED", "no progress since the last failure");
+  row = await m.prisma.collectionJob.findUniqueOrThrow({ where: { id: job.id } });
+  assert.equal(row.status, "FAILED");
+});
+
 test("pause stops collection jobs", { skip: !enabled }, async () => {
   await m.settings.setPaused(true, null);
   const { job } = await m.queue.enqueueJob({ type: "DISCOVER_LISTINGS", sourceId: sourceA, triggeredBy: "test" });
@@ -216,4 +242,47 @@ test("compliance: a source whose review no longer allows collection is deactivat
   assert.equal(s.isActive, false);
   assert.equal(s.complianceDecision, "BLOCKED");
   await assert.rejects(m.prisma.housingSource.update({ where: { id: sourceA }, data: { isActive: true } }), "the database refuses an active source that is not approved");
+});
+
+test("retention: old logs and caches are pruned; status changes and listings are kept", { skip: !enabled }, async () => {
+  const p = m.prisma;
+  const { pruneOldRecords } = await import("../../src/lib/collector/handlers/maintenance");
+  const now = new Date();
+  const ago = (days: number) => new Date(now.getTime() - days * 86_400_000);
+  const listing = await p.externalListing.findFirstOrThrow({ select: { id: true } });
+  const listingsBefore = await p.externalListing.count();
+
+  await p.collectionLog.createMany({
+    data: [
+      { level: "INFO", message: "retention:info-old", createdAt: ago(100) },
+      { level: "INFO", message: "retention:info-recent", createdAt: ago(10) },
+      { level: "ERROR", message: "retention:error-100", createdAt: ago(100) },
+      { level: "ERROR", message: "retention:error-400", createdAt: ago(400) },
+    ],
+  });
+  await p.verificationLog.createMany({
+    data: [
+      { listingId: listing.id, outcome: "OK", previousStatus: "AVAILABLE", newStatus: "AVAILABLE", reason: "retention:same-old", checkedAt: ago(200) },
+      { listingId: listing.id, outcome: "GONE", previousStatus: "AVAILABLE", newStatus: "REMOVED", reason: "retention:change-old", checkedAt: ago(200) },
+      { listingId: listing.id, outcome: "OK", previousStatus: "AVAILABLE", newStatus: "AVAILABLE", reason: "retention:same-recent", checkedAt: ago(10) },
+    ],
+  });
+  await p.fetchCache.createMany({
+    data: [
+      { urlHash: "retention-old", url: "https://example.test/old", status: 200, fetchedAt: ago(100) },
+      { urlHash: "retention-recent", url: "https://example.test/new", status: 200, fetchedAt: ago(5) },
+    ],
+  });
+  await p.robotsCache.create({ data: { origin: "https://retention.test", status: 200, fetchedAt: ago(45), expiresAt: ago(44) } });
+
+  const stats = await pruneOldRecords(now);
+
+  const logs = (await p.collectionLog.findMany({ where: { message: { startsWith: "retention:" } } })).map((l) => l.message).sort();
+  assert.deepEqual(logs, ["retention:error-100", "retention:info-recent"]);
+  const checks = (await p.verificationLog.findMany({ where: { reason: { startsWith: "retention:" } } })).map((v) => v.reason).sort();
+  assert.deepEqual(checks, ["retention:change-old", "retention:same-recent"], "a check that changed a status is never pruned");
+  assert.equal(await p.fetchCache.count({ where: { urlHash: { startsWith: "retention-" } } }), 1);
+  assert.equal(await p.robotsCache.count({ where: { origin: "https://retention.test" } }), 0);
+  assert.equal(await p.externalListing.count(), listingsBefore, "no listing is ever deleted");
+  assert.ok(stats.logs >= 2 && stats.verificationChecks >= 1 && stats.fetchCache >= 1 && stats.robotsCache >= 1);
 });

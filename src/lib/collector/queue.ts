@@ -96,7 +96,20 @@ export async function heartbeat(jobId: string, owner: string): Promise<boolean> 
   return r.count === 1;
 }
 
+/**
+ * `attempts` counts failures in a row without progress: when a job moves its progress
+ * forward, the failures before that no longer count toward maxAttempts. A long job
+ * against flaky servers (Overpass) keeps going as long as each retry gets further.
+ */
+async function resetAttemptsOnProgress(jobId: string, owner: string, done: number | undefined): Promise<void> {
+  if (done === undefined) return;
+  await prisma.$executeRaw`
+    UPDATE "CollectionJob" SET "attempts" = 0
+     WHERE "id" = ${jobId} AND "leaseOwner" = ${owner} AND "attempts" > 0 AND "progressDone" < ${done}`;
+}
+
 export async function checkpoint(jobId: string, owner: string, data: { cursor?: unknown; done?: number; total?: number | null; stats?: Record<string, unknown> }): Promise<boolean> {
+  await resetAttemptsOnProgress(jobId, owner, data.done);
   const r = await prisma.collectionJob.updateMany({
     where: { id: jobId, leaseOwner: owner, status: "RUNNING" },
     data: {
@@ -127,6 +140,7 @@ export async function completeJob(jobId: string, owner: string, stats: Record<st
 
 /** The job ran out of time with work left: give it back with its cursor. */
 export async function continueJob(jobId: string, owner: string, data: { cursor: unknown; stats: Record<string, unknown>; done?: number; total?: number | null; delayMs?: number }): Promise<void> {
+  await resetAttemptsOnProgress(jobId, owner, data.done);
   await prisma.collectionJob.updateMany({
     where: { id: jobId, leaseOwner: owner },
     data: {
@@ -149,7 +163,9 @@ export function backoffMs(attempts: number): number {
 
 /** Records a failure: retried with exponential backoff until maxAttempts, unless not retryable. */
 export async function failJob(job: CollectionJob, owner: string, error: string, retryable: boolean, stats?: Record<string, unknown>): Promise<"RETRY" | "FAILED"> {
-  const attempts = job.attempts + 1;
+  // Read the count again: a checkpoint during this run may have reset it.
+  const current = await prisma.collectionJob.findUnique({ where: { id: job.id }, select: { attempts: true } });
+  const attempts = (current?.attempts ?? job.attempts) + 1;
   const final = !retryable || attempts >= job.maxAttempts;
   await prisma.collectionJob.updateMany({
     where: { id: job.id, leaseOwner: owner },

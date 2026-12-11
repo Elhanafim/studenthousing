@@ -21,6 +21,17 @@ test("prices: French, Arabic, separators and periods", () => {
   assert.equal(toMonthly(600, "WEEK"), Math.round((600 * 52) / 12));
 });
 
+test("prices: the currency a source states for a bare amount is kept, never replaced by MAD", () => {
+  assert.equal(parsePrice(500, "month", "EUR")?.currency, "EUR", "a numeric price with a stated currency");
+  assert.equal(parsePrice(500, "month", "EUR")?.monthly, null, "no monthly MAD rent from euros");
+  assert.equal(plausibleMonthlyRent(parsePrice(500, "month", "EUR")), null);
+  assert.equal(parsePrice("500", null, "EUR")?.currency, "EUR", "a bare number in a price field");
+  assert.equal(parsePrice(2500, "month", "MAD")?.monthly, 2500);
+  assert.equal(parsePrice(2500, "month", "Dhs")?.currency, "MAD");
+  assert.equal(parsePrice(2500, "month", null)?.currency, "MAD", "no stated currency: the site is Moroccan");
+  assert.equal(parsePrice("2 500 DH/mois", null, "EUR")?.currency, "MAD", "a currency written next to the amount wins");
+});
+
 test("prices: implausible monthly rents are not kept", () => {
   assert.equal(plausibleMonthlyRent(parsePrice("1 200 000 DH")), null, "a sale price");
   assert.equal(plausibleMonthlyRent(parsePrice("50 DH/mois")), null);

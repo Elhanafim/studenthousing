@@ -9,6 +9,9 @@ import http from "node:http";
 import net from "node:net";
 import type { AddressInfo } from "node:net";
 
+// The SSRF guard lets a test reach 127.0.0.1 only under NODE_ENV=test. This test opens
+// local sockets and touches no database, so it sets that itself and runs under `npm test`.
+Object.assign(process.env, { NODE_ENV: "test" });
 process.env.COLLECTOR_TEST_ALLOW_HOSTS = "127.0.0.1";
 delete process.env.COLLECTOR_DISABLE_PROXY;
 process.env.NO_PROXY = "";

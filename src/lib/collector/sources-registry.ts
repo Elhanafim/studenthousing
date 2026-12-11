@@ -58,7 +58,7 @@ export const SOURCE_SEEDS: SourceSeed[] = [
     permissionStatus: "OPEN_LICENSE",
     permissionEvidence: "Open Database License (https://www.openstreetmap.org/copyright) : attribution « © les contributeurs d'OpenStreetMap » affichée ; la base dérivée des données OSM reste sous ODbL. Règles d'usage d'Overpass : https://dev.overpass-api.de/overpass-doc/en/preface/commons.html",
     robotsStatus: "NOT_APPLICABLE",
-    robotsNotes: `${CHECKED} : API Overpass (requêtes POST documentées), une requête par région, 10 s d'intervalle minimum.`,
+    robotsNotes: `${CHECKED} : API Overpass (requêtes POST documentées), une requête par zone (138 zones d'au plus 1° sur les 12 régions), 10 s d'intervalle minimum.`,
     termsStatus: "PERMITS",
     termsUrl: "https://wiki.openstreetmap.org/wiki/Overpass_API#Public_Overpass_API_instances",
     contentPolicy: "FACTS_ONLY",
@@ -294,7 +294,8 @@ export const SOURCE_SEEDS: SourceSeed[] = [
     key: "provider-submissions",
     name: "Propositions des résidences",
     category: "MANUAL",
-    websiteUrl: "https://student-housing-morocco.vercel.app/residences/proposer",
+    // No submission form yet: operators write to the address on /collecte.
+    websiteUrl: "https://student-housing-morocco.vercel.app/collecte#gestionnaires",
     domain: "student-housing-morocco.vercel.app",
     acquisitionMethod: "MANUAL",
     permissionStatus: "GRANTED",
@@ -304,7 +305,7 @@ export const SOURCE_SEEDS: SourceSeed[] = [
     contentPolicy: "FULL",
     imagePolicy: "NONE",
     supportedCategories: ["RESIDENCE"],
-    notes: "Fiches soumises par les résidences, publiées après validation.",
+    notes: "Informations transmises par les exploitants eux-mêmes (adresse indiquée sur /collecte), saisies puis publiées après validation.",
   },
 
   // ─── Blocked: terms or robots.txt forbid automated collection ───────────────

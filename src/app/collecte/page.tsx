@@ -152,7 +152,7 @@ export default async function CollectePage() {
       </section>
 
       {/* ── Opt out ────────────────────────────────────────── */}
-      <section className="py-20 md:py-24">
+      <section id="gestionnaires" className="scroll-mt-24 py-20 md:py-24">
         <div className="container-page max-w-3xl">
           <h2 className="display-2 mb-4 text-center">Vous gérez un site ?</h2>
           <p className="mx-auto mb-10 max-w-xl text-center text-ink-soft">

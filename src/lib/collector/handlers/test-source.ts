@@ -19,7 +19,7 @@ function describeListing(l: RawListing) {
   return {
     url: l.url,
     title: l.title ?? null,
-    price: parsePrice(l.price ?? l.priceText ?? null, l.pricePeriod)?.amount ?? null,
+    price: parsePrice(l.price ?? l.priceText ?? null, l.pricePeriod, l.currency)?.amount ?? null,
     city: matchCity([l.location?.city, l.location?.address], [l.title, l.description])?.city.name ?? null,
     publishedAt: published.date?.toISOString() ?? null,
     publishedAtSource: published.source,

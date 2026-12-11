@@ -92,7 +92,33 @@ export async function rerankHandler(ctx: HandlerContext): Promise<HandlerResult>
   return { kind: "done", stats, items: Number(stats.external) + Number(stats.native) };
 }
 
-/** Old advertisements nobody has confirmed: expired, and listed for the admin. */
+export type PruneStats = { logs: number; verificationChecks: number; fetchCache: number; robotsCache: number };
+
+/**
+ * Deletes working records past their retention period: engine logs, verification
+ * checks that changed nothing, and HTTP caches. Never touches a listing, a residence,
+ * a source or a check that changed an availability status.
+ */
+export async function pruneOldRecords(now = new Date()): Promise<PruneStats> {
+  const r = COLLECTOR.retention;
+  const ago = (days: number) => new Date(now.getTime() - days * 86_400_000);
+  const logs = await prisma.collectionLog.deleteMany({
+    where: {
+      OR: [
+        { level: { in: ["DEBUG", "INFO"] }, createdAt: { lt: ago(r.infoLogDays) } },
+        { level: { in: ["WARN", "ERROR"] }, createdAt: { lt: ago(r.errorLogDays) } },
+      ],
+    },
+  });
+  const verificationChecks = await prisma.$executeRaw`
+    DELETE FROM "VerificationLog"
+    WHERE "checkedAt" < ${ago(r.unchangedVerificationDays)} AND "previousStatus" = "newStatus"`;
+  const fetchCache = await prisma.fetchCache.deleteMany({ where: { fetchedAt: { lt: ago(r.fetchCacheDays) } } });
+  const robotsCache = await prisma.robotsCache.deleteMany({ where: { expiresAt: { lt: ago(r.expiredRobotsDays) } } });
+  return { logs: logs.count, verificationChecks, fetchCache: fetchCache.count, robotsCache: robotsCache.count };
+}
+
+/** Old advertisements nobody has confirmed: expired, and listed for the admin. Also prunes old working records. */
 export async function reviewStaleHandler(ctx: HandlerContext): Promise<HandlerResult> {
   const now = new Date();
   const cutoff = new Date(now.getTime() - COLLECTOR.verification.staleAfterDays * 86_400_000);
@@ -123,7 +149,19 @@ export async function reviewStaleHandler(ctx: HandlerContext): Promise<HandlerRe
   const staleResidences = await prisma.residence.count({
     where: { reviewStatus: "APPROVED", OR: [{ lastVerifiedAt: null }, { lastVerifiedAt: { lt: new Date(now.getTime() - 365 * 86_400_000) } }] },
   });
-  return { kind: "done", stats: { expired: stale.length, residencesToReverify: staleResidences }, items: stale.length };
+  const pruned = await pruneOldRecords(now);
+  return {
+    kind: "done",
+    stats: {
+      expired: stale.length,
+      residencesToReverify: staleResidences,
+      prunedLogs: pruned.logs,
+      prunedVerificationChecks: pruned.verificationChecks,
+      prunedFetchCache: pruned.fetchCache,
+      prunedRobotsCache: pruned.robotsCache,
+    },
+    items: stale.length,
+  };
 }
 
 /** Re-reads robots.txt of crawled sources and re-evaluates every source's decision. */

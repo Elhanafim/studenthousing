@@ -70,7 +70,7 @@ export async function ingestListing(raw: RawListing, env: IngestEnv): Promise<In
   const issues: string[] = [];
 
   // Price
-  const parsed = parsePrice(raw.price ?? raw.priceText ?? null, raw.pricePeriod ?? null);
+  const parsed = parsePrice(raw.price ?? raw.priceText ?? null, raw.pricePeriod ?? null, raw.currency ?? null);
   const priceMonthly = plausibleMonthlyRent(parsed);
   if (parsed && priceMonthly == null) issues.push(`Prix hors de la fourchette plausible (${parsed.amount} ${parsed.currency}${parsed.period ? `/${parsed.period}` : ""})`);
   if (!parsed) issues.push("Prix non indiqué");

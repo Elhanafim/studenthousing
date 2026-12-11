@@ -25,7 +25,10 @@ function currencyCode(raw: string): string {
   const r = raw.toLowerCase();
   if (r.includes("eur") || r.includes("€")) return "EUR";
   if (r.includes("usd") || r.includes("$")) return "USD";
-  return "MAD";
+  if (/^\s*(?:mad|dhs?|dirhams?|drh|dh\.?|درهم|دراهم)\s*$/i.test(raw)) return "MAD";
+  // An ISO code we do not convert (GBP, CAD…): kept, so no MAD rent is derived from it.
+  const iso = raw.trim().toUpperCase();
+  return /^[A-Z]{3}$/.test(iso) ? iso : "MAD";
 }
 
 export function toMonthly(amount: number, period: PricePeriod | null): number | null {
@@ -45,12 +48,22 @@ export function toMonthly(amount: number, period: PricePeriod | null): number | 
 /** Plausible monthly rents for student accommodation in Morocco, in MAD. */
 export const MONTHLY_RENT_RANGE = { min: 300, max: 40_000 } as const;
 
-export function parsePrice(input: string | number | null | undefined, periodHint?: string | null): ParsedPrice | null {
+/**
+ * `currencyHint` is the currency the source states in a separate field (JSON-LD
+ * priceCurrency, a feed's currency). It applies to a bare amount; a currency written
+ * next to the amount in the text wins. With neither, the amount is taken as MAD.
+ */
+export function parsePrice(
+  input: string | number | null | undefined,
+  periodHint?: string | null,
+  currencyHint?: string | null,
+): ParsedPrice | null {
   if (input == null) return null;
+  const stated = currencyHint?.trim() ? currencyCode(currencyHint) : "MAD";
   if (typeof input === "number") {
     if (!Number.isFinite(input) || input <= 0) return null;
     const period = periodFrom(periodHint ?? "");
-    return { amount: input, currency: "MAD", period, monthly: toMonthly(input, period) };
+    return { amount: input, currency: stated, period, monthly: stated === "MAD" ? toMonthly(input, period) : null };
   }
   const text = asciiDigits(input).replace(/\s+/g, " ");
   const re = new RegExp(String.raw`(?:${CURRENCY}\s*${NUMBER})|(?:${NUMBER}\s*${CURRENCY})`, "i");
@@ -64,7 +77,10 @@ export function parsePrice(input: string | number | null | undefined, periodHint
   } else {
     // A bare number is only accepted when it is the whole value (a "price" field).
     const bare = text.trim().match(new RegExp(String.raw`^${NUMBER}$`));
-    if (bare) amount = toNumber(bare[1], bare[2]);
+    if (bare) {
+      amount = toNumber(bare[1], bare[2]);
+      currency = stated;
+    }
   }
   if (amount == null || !Number.isFinite(amount) || amount <= 0) return null;
   const period = periodFrom(`${text} ${periodHint ?? ""}`);

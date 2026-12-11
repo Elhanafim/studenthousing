@@ -69,6 +69,16 @@ export const COLLECTOR = {
     staleAfterDays: 90,
   },
 
+  /** How long working records are kept (pruned by the weekly REVIEW_STALE job). Listings and residences are never pruned. */
+  retention: {
+    infoLogDays: 90,
+    errorLogDays: 365,
+    /** Checks that changed no status; a check that changed one is kept as the audit trail. */
+    unchangedVerificationDays: 180,
+    fetchCacheDays: 90,
+    expiredRobotsDays: 30,
+  },
+
   dedupe: {
     highConfidence: 0.85,
     mediumConfidence: 0.6,
