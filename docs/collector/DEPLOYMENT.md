@@ -34,7 +34,16 @@ marked as applied, never run. `20261210000000_collection_engine` only adds:
 23 tables, 61 indexes, 5 `CHECK` constraints, foreign keys, and four nullable or defaulted columns on `Listing`.
 It drops and rewrites nothing.
 
-Run these from a machine with the repository and the production `DATABASE_URL`:
+**Automatic on production deploys.** `vercel.json` sets the build command to
+`node scripts/migrate-on-deploy.mjs && next build`. On a production build only (`VERCEL_ENV=production`),
+that script runs steps 2 to 4 below on Vercel's build machine, which can reach the database:
+- It holds a Postgres advisory lock, so the builds of the two Vercel projects that share the database run one after the other.
+- It uses the direct Neon host (without `-pooler`), as migrations need.
+- If production does not match the baseline (`scripts/baseline/schema-0_init.prisma`, the schema at `c61ecb4`), the build stops before any change. The deployment in place stays live.
+- Preview builds never touch the database.
+- It does not take a backup. The migration only adds, and Neon can restore the branch to a moment before the deploy.
+
+To run the same steps by hand, from a machine with the repository and the production `DATABASE_URL`:
 
 1. **Back up first.** On Neon, create a branch of production (Console → Branches → Create branch), which is an instant copy. Or dump the database:
    ```bash
@@ -58,8 +67,9 @@ Run these from a machine with the repository and the production `DATABASE_URL`:
    ```
    Expected output: `regions: 12, cities: 84`, then `created: 30, blocked: 15, active: 2`.
 
-Future schema changes: `npx prisma migrate dev --name <change>` locally, commit the folder,
-then `npx prisma migrate deploy` against production (after a backup).
+Future schema changes: `npx prisma migrate dev --name <change>` locally and commit the folder.
+The next production deploy applies it. For a change that drops or rewrites data, back up the
+database before merging.
 
 ## 3. Schedule
 

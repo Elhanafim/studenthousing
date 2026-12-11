@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "node scripts/migrate-on-deploy.mjs && next build",
   "schedules": {
     "follow-up-emails": {
       "schedule": "0 * * * *",
