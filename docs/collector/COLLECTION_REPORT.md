@@ -5,7 +5,9 @@ estimated. The runs were made from a development environment against a local Pos
 of the schema, through the environment's outbound proxy, with the same code and pace as production.
 **Production has not been collected yet**: these figures show what the first production runs can be expected to find.
 
-Snapshot: **11 December 2026, 10:11 UTC**. The OpenStreetMap run was still in progress at that time: regions 1–9 were complete, and region 10 (Guelmim-Oued Noun) was under way.
+Snapshot: **11 December 2026, 10:37 UTC**, when the OpenStreetMap run stopped at tile 96 of 138.
+The development session that ran it allows a process at most 2 hours. The job keeps its cursor,
+so the next scheduler tick takes the job back once its lease expires and carries on from tile 97.
 
 ## Geography and registry (seed)
 
@@ -32,14 +34,14 @@ Snapshot: **11 December 2026, 10:11 UTC**. The OpenStreetMap run was still in pr
 
 ## Residences — OpenStreetMap (`DISCOVER_RESIDENCES`)
 
-The run covers the 12 regions in 138 tiles of at most 1°, one Overpass request per tile, at least 10 s apart.
+The run covers the 12 regions in 138 tiles of at most 1°: one Overpass query per tile, sent to the next server when one fails, with at least 10 s between two requests to the same server.
 It started on 11/12 at 08:14 UTC.
 
-| | At the snapshot |
+| | Where the run stopped |
 |---|---|
-| Tiles done | 80 of 138. Complete: Casablanca-Settat, Rabat-Salé-Kénitra, Fès-Meknès, Tanger-Tétouan-Al Hoceïma, Marrakech-Safi, Souss-Massa, Oriental, Béni Mellal-Khénifra, Drâa-Tafilalet. In progress: Guelmim-Oued Noun (3 of 10). Not reached yet: Laâyoune-Sakia El Hamra, Dakhla-Oued Ed-Dahab |
-| Requests made by the job | 298 (every server tried counts, including failures) |
-| OSM elements received / kept by the housing filter | 62 / 41. The other 21 were places named after a cité but not housing (pharmacies, shops, mosques, clinics…), or former residences |
+| Tiles done | 96 of 138. Complete: the first 10 regions, Casablanca-Settat to Guelmim-Oued Noun. In progress: Laâyoune-Sakia El Hamra (9 of 15). Not reached: Dakhla-Oued Ed-Dahab |
+| Requests to Overpass servers | At least 431: the logs record 333 failed requests, and each of the 98 tile answers took at least one more. The job's own counter shows 361, because requests made after the last checkpoint of a failed attempt were not added to it (fixed since, see below) |
+| OSM elements received / kept by the housing filter | 63 / 41. The other 22 were places named after a cité but not housing (pharmacies, shops, mosques, clinics…), former residences, and one element in Guelmim-Oued Noun |
 | Of the 41 kept | 30 created, 6 updates to an already known residence, 5 rejected ("Ville marocaine non identifiée": no city could be matched, so none was guessed) |
 | **Residences in the database** | **30** |
 | — approved automatically (public) | **12**. Rabat: Cité universitaire Souissi, Souissi I, Souissi II, الحي الجامعي الدولي. Also Cité universitaire Al Massira (Kénitra), Cité universitaire (Fès), Résidence universitaire (Meknès), Cité universitaire (Taza), Cité universitaire de Tétouan, Cité universitaire Cadi Ayyad (Marrakech), Cité universitaire (Errachidia), Maison de l'étudiant (Kasba Tadla) |
@@ -52,26 +54,52 @@ What an admin must decide for the 17 pending ones: whether a school's dormitory 
 Berrechid), a girls' hostel or an unnamed building counts as student accommodation that
 students can apply to. The engine does not decide that from a tag.
 
-**Gaps that are not facts about Morocco.** Souss-Massa (8 tiles) and five of the six Marrakech-Safi
-tiles came back empty. So did 60 of the 81 tile answers overall. Agadir, for one, has a university.
-Only one server answered at all, and in an earlier run that morning it returned empty results for
-Casablanca and Rabat tiles that later gave data (18 elements for Rabat tile 1). These empty tiles may therefore be mirror gaps rather
-than unmapped areas. A spot check around Agadir got HTTP 504 and was not repeated. The
-weekly run queries every tile again.
+No residence was found after 10:11 UTC: the tile answers since then, in Guelmim-Oued Noun and
+Laâyoune-Sakia El Hamra, held 1 element, which the housing filter did not keep.
+
+**Gaps that are not facts about Morocco.** 76 of the 98 tile answers were empty: Souss-Massa
+(8 tiles), five of the six Marrakech-Safi tiles, and every tile answered in Guelmim-Oued Noun and
+Laâyoune-Sakia El Hamra. Agadir, for one, has a university. Public servers sometimes answer with
+an empty result while their copy of the database is incomplete:
+- In an earlier run that morning, Casablanca and Rabat tiles came back empty and later gave
+  data (18 elements for Rabat tile 1).
+- In this run, Guelmim-Oued Noun tile 9 was empty on its first request and held one element on
+  its second.
+
+These empty tiles may therefore be server gaps rather than unmapped areas. A spot check around
+Agadir got HTTP 504 and was not repeated. The weekly run queries every tile again.
 
 ### Overpass availability (counted in the logs of this run)
 
-| Server | Failures counted | Kind |
-|---|---|---|
-| overpass.private.coffee | 116 | 114 × HTTP 200 carrying a database runtime error, 2 × 504 |
-| overpass-api.de | 108 | Connection reset (network) |
-| maps.mail.ru | 45 | HTTP 504 |
+The logs record each failed request with its server. They do not record which server gave an answer.
 
-Only maps.mail.ru returned data. On 26 occasions no server answered a tile. Each time the job
-waited and resumed from its saved cursor. Only one finished tile was requested twice: Casablanca-Settat 6/6,
-whose checkpoint had not been saved when a failure followed it.
-Since the queue change made during this run, a failure counts toward the job's limit
-only if no tile was completed since the previous failure.
+| Server (tried in this order) | Failed requests | Kind |
+|---|---|---|
+| overpass-api.de | 132 | Connection reset (network) |
+| overpass.private.coffee | 143 | 141 × HTTP 200 carrying a database runtime error, 2 × 504 |
+| maps.mail.ru | 58 | HTTP 504 |
+
+The second server is tried only when the first fails or answers with an empty result. It failed
+11 more times than the first, so overpass-api.de answered with an empty result at least 11 times.
+
+On 16 tiles no server answered. When time allows, the adapter pauses and goes round the
+servers once more before giving up. Each time the job waited
+(backoff from 5 minutes) and resumed from its saved cursor. It started 18 times in all: once,
+then 16 times after those failures and once after pausing at the end of its time budget.
+
+Two finished tiles were requested twice: Casablanca-Settat 6/6 and Guelmim-Oued Noun 9/10. In
+each case the next tile failed, and the retry started from the tile before. The only way the
+code could lose a finished tile's checkpoint was the 5-second write limit. A checkpoint that
+came less than 5 s after the previous one was skipped, not delayed. This is fixed (see below).
+
+### Fixed after this run
+
+- A checkpoint held back by the 5-second write limit is now written before a failure is recorded,
+  so a retry no longer repeats a finished tile.
+- A failed discovery or verification run now saves its counts before the failure is recorded,
+  so the job's request counter includes failed attempts.
+- During the run, the queue was changed so that a failure counts toward the job's limit only if no
+  tile was completed since the previous failure.
 
 ## External listings
 
@@ -85,5 +113,5 @@ and the test fixtures used to check the pages were removed from the database aft
 
 ## Tests
 
-51 tests in `tests/collector/`. All 51 pass against a throwaway database. Without a database, 42
-pass and the 9 database tests are skipped. No test contacts a real website.
+53 tests in `tests/collector/`. All 53 pass against a throwaway database. Without a database, 42
+pass and the 11 database tests are skipped. No test contacts a real website.

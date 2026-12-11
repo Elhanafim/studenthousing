@@ -54,7 +54,11 @@ export async function runJob(job: CollectionJob, owner: string, tickDeadline: nu
   const started = Date.now();
   const log = new JobLogger(job.id, job.sourceId);
   const deadline = Math.min(tickDeadline, started + COLLECTOR.runner.leaseMs - 30_000);
+  type CheckpointData = Parameters<typeof checkpoint>[2];
   let lastWrite = 0;
+  // Checkpoints closer than 5 s apart are held back, not dropped: the last one is written
+  // before a failure is recorded, so a retry does not redo work that was already finished.
+  let held: CheckpointData | null = null;
   const ctx: HandlerContext = {
     job,
     owner,
@@ -62,9 +66,13 @@ export async function runJob(job: CollectionJob, owner: string, tickDeadline: nu
     log,
     timeLeft: () => deadline - Date.now(),
     async checkpoint(data) {
-      if (Date.now() - lastWrite < 5_000) return;
+      if (Date.now() - lastWrite < 5_000) {
+        held = data as CheckpointData;
+        return;
+      }
       lastWrite = Date.now();
-      const ok = await checkpoint(job.id, owner, data as Parameters<typeof checkpoint>[2]);
+      held = null;
+      const ok = await checkpoint(job.id, owner, data as CheckpointData);
       if (!ok) throw new JobLostError();
     },
   };
@@ -81,6 +89,7 @@ export async function runJob(job: CollectionJob, owner: string, tickDeadline: nu
     const message = (err as Error).message ?? String(err);
     log.error(`Échec : ${message}`);
     await log.flush();
+    if (held) await checkpoint(job.id, owner, held);
     const outcome = await failJob(job, owner, message, isRetryable(err));
     if (outcome === "FAILED") await recordSourceRun(job, false, 0, message);
     return { id: job.id, type: job.type, outcome, ms: Date.now() - started, error: message };

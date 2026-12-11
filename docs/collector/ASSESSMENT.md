@@ -37,7 +37,7 @@ folder. It then lists what the brief needed and the choice made for each gap.
 | Scheduler | One hourly email schedule | A `collector-tick` Vercel Schedule every 15 minutes. Each tick plans what is due and runs jobs for at most 240 s, and long jobs resume from a saved cursor. `npm run collector -- worker` gives the same loop on a long-running server |
 | Admin | No collection controls | Six admin tabs (overview, sources, imported listings, duplicates, residences, jobs) with real progress read from the job rows |
 | Public pages | `/search` only | `/rooms`, `/studios`, `/colocation` (one shared `SearchView`), `/residences` (+ detail and compare), `/cities`, `/universities`, `/collecte` (crawler identity and opt-out) |
-| Tests | None | 51 tests under `tests/collector/`, including an end-to-end run against a local fixture site and a throwaway database |
+| Tests | None | 53 tests under `tests/collector/`, including an end-to-end run against a local fixture site and a throwaway database |
 | Migrations | None | `0_init` baselines the existing schema (mark it applied, see DEPLOYMENT.md). `20261210000000_collection_engine` is additive only |
 
 ## Risks found and how they are handled

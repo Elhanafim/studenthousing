@@ -85,6 +85,8 @@ export async function verifyHandler(ctx: HandlerContext): Promise<HandlerResult>
       log.warn("Budget de requêtes atteint : vérifications restantes au prochain passage");
       return { kind: "done", stats: { ...stats, requests: http.requests, budgetReached: true }, items: Number(stats.checked) };
     }
+    // Keep the checks and requests made before the failure in the job's count.
+    await ctx.checkpoint({ done: Number(stats.checked), stats: { ...stats, requests: http.requests } });
     throw err;
   }
   return { kind: "done", stats: { ...stats, requests: http.requests }, items: Number(stats.checked) };

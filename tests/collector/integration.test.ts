@@ -59,6 +59,8 @@ const server = http.createServer((req, res) => {
       <description>Studio meublé de 30 m² à Agdal Rabat, proche de la faculté des sciences, wifi et cuisine équipée.</description></item></channel></rss>`, "application/rss+xml");
   }
   if (path === "/rss/1") return send(200, "<html><body><h1>Studio Agdal</h1><p>Ce logement est déjà loué.</p></body></html>");
+  if (path === "/sitemap-coupure.xml") return send(200, `<?xml version="1.0"?><urlset><url><loc>${base}/coupure/1</loc></url></urlset>`, "application/xml");
+  if (path === "/coupure/1") return void req.socket.destroy();
   send(404, "not found");
 });
 
@@ -218,6 +220,50 @@ test("queue: failures separated by progress do not use up the attempts; failures
   assert.equal(await q.failJob(j, "w", "panne 3", true), "FAILED", "no progress since the last failure");
   row = await m.prisma.collectionJob.findUniqueOrThrow({ where: { id: job.id } });
   assert.equal(row.status, "FAILED");
+});
+
+test("runner: a checkpoint held back by the write throttle is saved before a failure", { skip: !enabled }, async () => {
+  const { HANDLERS } = await import("../../src/lib/collector/handlers");
+  const original = HANDLERS.REVIEW_STALE;
+  // Two pieces of work finish in quick succession, then the next one fails: the retry must
+  // start after the second, not repeat it.
+  HANDLERS.REVIEW_STALE = async (ctx) => {
+    await ctx.checkpoint({ cursor: { tile: 1 }, done: 1, total: 3 });
+    await ctx.checkpoint({ cursor: { tile: 2 }, done: 2, total: 3 });
+    throw new Error("panne réseau");
+  };
+  try {
+    const { job } = await m.queue.enqueueJob({ type: "REVIEW_STALE", triggeredBy: "test", maxAttempts: 3 });
+    const s = await m.runner.runCollectorTick({ plan: false, budgetMs: 30_000, jobId: job.id });
+    assert.equal(s.jobs[0]?.outcome, "RETRY");
+    const row = await m.prisma.collectionJob.findUniqueOrThrow({ where: { id: job.id } });
+    assert.deepEqual(row.cursor, { tile: 2 });
+    assert.equal(row.progressDone, 2);
+    await m.queue.cancelJob(job.id);
+  } finally {
+    HANDLERS.REVIEW_STALE = original;
+  }
+});
+
+test("discovery: the requests of a failed run are still counted", { skip: !enabled }, async () => {
+  const source = await m.prisma.housingSource.create({
+    data: {
+      key: "fixture-coupure", name: "Agence C", category: "AGENCY", websiteUrl: `${base}/`, domain: "127.0.0.1",
+      permissionStatus: "GRANTED", permissionEvidence: "Accord de test", robotsStatus: "ALLOWED", termsStatus: "PERMITS",
+      contentPolicy: "EXCERPT", imagePolicy: "HOTLINK", complianceDecision: "APPROVED", isActive: true, minRequestIntervalMs: 0,
+      acquisitionMethod: "JSON_LD", adapterKey: "jsonld-sitemap", config: { include: "/coupure/", sitemaps: [`${base}/sitemap-coupure.xml`] },
+    },
+  });
+  const hits = () => requests.filter((r) => r.path === "/sitemap-coupure.xml" || r.path.startsWith("/coupure/")).length;
+  const before = hits();
+  const { job } = await m.queue.enqueueJob({ type: "DISCOVER_LISTINGS", sourceId: source.id, triggeredBy: "test" });
+  const s = await m.runner.runCollectorTick({ plan: false, budgetMs: 30_000, jobId: job.id });
+  assert.equal(s.jobs[0]?.outcome, "RETRY", "the connection was cut: the run fails and will be retried");
+  const row = await m.prisma.collectionJob.findUniqueOrThrow({ where: { id: job.id } });
+  assert.equal(hits() - before, 2, "the sitemap, then the page whose connection was cut");
+  assert.equal((row.stats as { requests?: number }).requests, 2, "both requests are in the job's count");
+  await m.queue.cancelJob(job.id);
+  await m.prisma.housingSource.update({ where: { id: source.id }, data: { isActive: false, complianceDecision: "BLOCKED" } });
 });
 
 test("pause stops collection jobs", { skip: !enabled }, async () => {

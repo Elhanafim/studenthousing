@@ -98,7 +98,11 @@ export async function discoverHandler(ctx: HandlerContext): Promise<HandlerResul
     if (err instanceof RequestBudgetError) {
       log.warn(`Budget de ${source.maxRequestsPerRun} requêtes atteint : la suite au prochain passage planifié`);
       stats.budgetReached = true;
-    } else throw err;
+    } else {
+      // Keep the requests made before the failure in the job's count.
+      await ctx.checkpoint({ cursor: cursor ?? undefined, done, total, stats: finishStats() });
+      throw err;
+    }
   }
 
   finishStats();

@@ -61,6 +61,7 @@ engine (`CollectorSetting` key `pause`). A paused engine plans and runs nothing.
 - `enqueueJob` never creates a second job of the same type, source and scope while one is queued or running.
 - A worker leases a job for 5 minutes and renews the lease as it works. Every write checks the lease owner, so two overlapping ticks can never write the same job.
 - A long job yields `continue` with a cursor (OSM: `{tile}`; feeds: `{next, page}`). The next tick resumes from there. `progressDone / progressTotal` is what the admin page shows, and nothing else.
+- During a run the handler saves checkpoints (cursor, progress, counts) as it goes, at most one write every 5 s. A checkpoint held back by that limit is written before a failure is recorded, and a failing discovery or verification run saves its counts first. A retry therefore starts after the last finished piece of work, and the request count includes failed runs.
 - Errors: permanent errors (compliance, robots.txt, missing configuration) fail the job at once. Network errors and 5xx retry with exponential backoff (5 min → 24 h) up to `maxAttempts`. `attempts` counts failures in a row without progress: when a job moves its progress forward, the earlier failures stop counting. A 138-tile OSM run against flaky servers therefore keeps going as long as each retry gets further.
 
 ## Compliance: when the engine may touch a source
