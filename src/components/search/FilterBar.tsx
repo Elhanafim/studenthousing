@@ -69,7 +69,29 @@ function ApplyRow({ onApply, onClear }: { onApply: () => void; onClear: () => vo
   );
 }
 
-export default function FilterBar() {
+const RECENT_OPTIONS = [
+  { value: "", label: "Peu importe" },
+  { value: "1", label: "Moins de 24 h" },
+  { value: "3", label: "3 derniers jours" },
+  { value: "7", label: "7 derniers jours" },
+  { value: "15", label: "15 derniers jours" },
+  { value: "30", label: "30 derniers jours" },
+];
+
+const PROVENANCE_OPTIONS = [
+  { value: "", label: "Toutes les annonces" },
+  { value: "platform", label: "Publiées sur Bayt-Talib" },
+  { value: "external", label: "Repérées sur d'autres sites" },
+];
+
+export default function FilterBar({
+  fixedType = false,
+  regions = [],
+}: {
+  /** The page fixes the type of housing (/rooms, /studios, /colocation): no type filter. */
+  fixedType?: boolean;
+  regions?: { slug: string; name: string }[];
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -84,6 +106,10 @@ export default function FilterBar() {
   const availableFrom = params.get("availableFrom") ?? "";
   const verifiedOnly = params.get("verifiedOnly") === "true";
   const furnished = params.get("furnished") === "true";
+  const availableNow = params.get("availableNow") === "true";
+  const recent = params.get("recent") ?? "";
+  const provenance = params.get("provenance") ?? "";
+  const region = params.get("region") ?? "";
 
   const [draftCity, setDraftCity] = useState(city);
   const [draftMin, setDraftMin] = useState(minPrice);
@@ -91,9 +117,13 @@ export default function FilterBar() {
   const [draftDate, setDraftDate] = useState(availableFrom);
   const [draftVerified, setDraftVerified] = useState(verifiedOnly);
   const [draftFurnished, setDraftFurnished] = useState(furnished);
+  const [draftAvailableNow, setDraftAvailableNow] = useState(availableNow);
+  const [draftRecent, setDraftRecent] = useState(recent);
+  const [draftProvenance, setDraftProvenance] = useState(provenance);
+  const [draftRegion, setDraftRegion] = useState(region);
 
   // Re-sync drafts whenever a panel opens or the URL changes.
-  const syncKey = [open, city, minPrice, maxPrice, availableFrom, verifiedOnly, furnished].join("|");
+  const syncKey = [open, city, minPrice, maxPrice, availableFrom, verifiedOnly, furnished, availableNow, recent, provenance, region].join("|");
   const [syncedKey, setSyncedKey] = useState(syncKey);
   if (syncedKey !== syncKey) {
     setSyncedKey(syncKey);
@@ -103,6 +133,10 @@ export default function FilterBar() {
     setDraftDate(availableFrom);
     setDraftVerified(verifiedOnly);
     setDraftFurnished(furnished);
+    setDraftAvailableNow(availableNow);
+    setDraftRecent(recent);
+    setDraftProvenance(provenance);
+    setDraftRegion(region);
   }
 
   useEffect(() => {
@@ -121,6 +155,7 @@ export default function FilterBar() {
 
   const update = (patch: Record<string, string | null>) => {
     const next = new URLSearchParams(params.toString());
+    next.delete("xpage");
     for (const [k, v] of Object.entries(patch)) {
       if (v) next.set(k, v);
       else next.delete(k);
@@ -137,8 +172,9 @@ export default function FilterBar() {
         : minPrice
           ? `≥ ${Number(minPrice).toLocaleString("fr-FR")} MAD`
           : "Budget";
-  const moreCount = Number(verifiedOnly) + Number(furnished);
-  const anyFilter = city || type || minPrice || maxPrice || availableFrom || verifiedOnly || furnished || params.get("q");
+  const moreCount = Number(verifiedOnly) + Number(furnished) + Number(availableNow) + Number(!!recent) + Number(!!provenance) + Number(!!region);
+  const anyFilter =
+    city || type || minPrice || maxPrice || availableFrom || verifiedOnly || furnished || availableNow || recent || provenance || region || params.get("q");
 
   return (
     <div ref={barRef} className="flex items-center gap-3 overflow-x-auto px-5 py-3 lg:overflow-visible lg:px-6" aria-busy={pending}>
@@ -165,6 +201,7 @@ export default function FilterBar() {
         <ApplyRow onApply={() => update({ city: draftCity || null })} onClear={() => update({ city: null })} />
       </Pill>
 
+      {!fixedType && (
       <Pill id="type" label={type ? TYPE_LABELS[type] ?? "Type" : "Type de logement"} active={!!type} open={open === "type"} onToggle={setOpen}>
         <p className="field-label">Type de logement</p>
         <ul className="space-y-1">
@@ -183,6 +220,7 @@ export default function FilterBar() {
           ))}
         </ul>
       </Pill>
+      )}
 
       <Pill id="budget" label={budgetLabel} active={!!(minPrice || maxPrice)} open={open === "budget"} onToggle={setOpen}>
         <p className="field-label">Loyer mensuel (MAD)</p>
@@ -231,6 +269,7 @@ export default function FilterBar() {
         {[
           { label: "Hôtes vérifiés uniquement", value: draftVerified, set: setDraftVerified },
           { label: "Logements meublés", value: draftFurnished, set: setDraftFurnished },
+          { label: "Disponibles maintenant", value: draftAvailableNow, set: setDraftAvailableNow },
         ].map(({ label, value, set }) => (
           <label key={label} className="flex cursor-pointer items-center justify-between gap-3 py-2.5 text-[15px]">
             {label}
@@ -238,9 +277,47 @@ export default function FilterBar() {
             <span className="relative h-6 w-11 shrink-0 rounded-full bg-line transition-colors peer-checked:bg-majorelle peer-focus-visible:ring-2 peer-focus-visible:ring-majorelle peer-focus-visible:ring-offset-2 after:absolute after:left-1 after:top-1 after:h-4 after:w-4 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-5" aria-hidden="true" />
           </label>
         ))}
+        <label htmlFor="filter-recent" className="field-label mt-4">Publiée depuis</label>
+        <select id="filter-recent" value={draftRecent} onChange={(e) => setDraftRecent(e.target.value)} className="field">
+          {RECENT_OPTIONS.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+        <label htmlFor="filter-provenance" className="field-label mt-4">Provenance</label>
+        <select id="filter-provenance" value={draftProvenance} onChange={(e) => setDraftProvenance(e.target.value)} className="field">
+          {PROVENANCE_OPTIONS.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+        {regions.length > 0 && (
+          <>
+            <label htmlFor="filter-region" className="field-label mt-4">Région</label>
+            <select id="filter-region" value={draftRegion} onChange={(e) => setDraftRegion(e.target.value)} className="field">
+              <option value="">Toutes les régions</option>
+              {regions.map((r) => (
+                <option key={r.slug} value={r.slug}>
+                  {r.name}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
         <ApplyRow
-          onApply={() => update({ verifiedOnly: draftVerified ? "true" : null, furnished: draftFurnished ? "true" : null })}
-          onClear={() => update({ verifiedOnly: null, furnished: null })}
+          onApply={() =>
+            update({
+              verifiedOnly: draftVerified ? "true" : null,
+              furnished: draftFurnished ? "true" : null,
+              availableNow: draftAvailableNow ? "true" : null,
+              recent: draftRecent || null,
+              provenance: draftProvenance || null,
+              region: draftRegion || null,
+            })
+          }
+          onClear={() => update({ verifiedOnly: null, furnished: null, availableNow: null, recent: null, provenance: null, region: null })}
         />
       </Pill>
 

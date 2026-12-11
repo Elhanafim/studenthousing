@@ -21,6 +21,7 @@ import Logo from "@/components/brand/Logo";
 const LINKS = [
   { href: "/how-it-works", label: "Comment ça marche" },
   { href: "/search", label: "Logements" },
+  { href: "/residences", label: "Résidences" },
   { href: "/dashboard/favorites", label: "Favoris" },
   { href: "/help", label: "Aide" },
 ];
