@@ -38,8 +38,7 @@ export async function verifyHandler(ctx: HandlerContext): Promise<HandlerResult>
       if (!due.length) break;
       for (const l of due) {
         if (ctx.timeLeft() < 10_000) throw new DeadlineError();
-        let r: VerifyResult;
-        r = adapter.verify ? await adapter.verify(actx, l) : await genericVerify(http, l.canonicalUrl);
+        const r: VerifyResult = adapter.verify ? await adapter.verify(actx, l) : await genericVerify(http, l.canonicalUrl);
         const t = applyVerification(l, r, now, source.verifyIntervalMinutes);
         const freshness = freshnessBucket(l.publishedAt, now);
         const rank = computeRank({

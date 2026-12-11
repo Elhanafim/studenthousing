@@ -17,6 +17,8 @@ const SORTS = [
   { value: "", label: "Plus récents" },
   { value: "price_asc", label: "Prix croissant" },
   { value: "price_desc", label: "Prix décroissant" },
+  { value: "verified", label: "Vérifiées récemment" },
+  { value: "complete", label: "Plus complètes" },
 ];
 
 function KeywordSearch({ className = "" }: { className?: string }) {
@@ -60,6 +62,9 @@ export default function SearchResults({
   cities,
   unplacedCount,
   total,
+  showNative = true,
+  externalSection = null,
+  resetHref = "/search",
 }: {
   listings: ListingCardData[];
   favoriteIds: string[];
@@ -69,6 +74,12 @@ export default function SearchResults({
   cities: CityBubble[];
   unplacedCount: number;
   total: number;
+  /** False when the visitor asked for ads from other websites only. */
+  showNative?: boolean;
+  /** Ads found on other websites, rendered on the server. */
+  externalSection?: React.ReactNode;
+  /** Where "see all" leads: the page itself, without its filters. */
+  resetHref?: string;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -82,6 +93,7 @@ export default function SearchResults({
 
   const setSort = (value: string) => {
     const next = new URLSearchParams(params.toString());
+    next.delete("xpage");
     if (value) next.set("sort", value);
     else next.delete("sort");
     startTransition(() => router.push(`${pathname}${next.size ? `?${next}` : ""}`, { scroll: false }));
@@ -121,13 +133,22 @@ export default function SearchResults({
           </label>
         </div>
 
-        {listings.length === 0 ? (
+        {!showNative && !externalSection ? (
           <EmptyState
             icon={<Building className="h-7 w-7" />}
-            title="Aucun logement ne correspond"
+            title="Aucune annonce externe ne correspond"
             description="Élargissez votre budget, changez de ville ou retirez un filtre pour voir plus d'annonces."
-            action={{ label: "Voir tous les logements", href: "/search" }}
+            action={{ label: "Voir tous les logements", href: resetHref }}
           />
+        ) : !showNative ? null : listings.length === 0 ? (
+          externalSection ? null : (
+            <EmptyState
+              icon={<Building className="h-7 w-7" />}
+              title="Aucun logement ne correspond"
+              description="Élargissez votre budget, changez de ville ou retirez un filtre pour voir plus d'annonces."
+              action={{ label: "Voir tous les logements", href: resetHref }}
+            />
+          )
         ) : (
           <div className="grid gap-x-6 gap-y-10 @lg:grid-cols-2 @3xl:grid-cols-3">
             {listings.map((l, i) => (
@@ -148,6 +169,9 @@ export default function SearchResults({
             Voici les {listings.length} premières annonces sur {total.toLocaleString("fr-FR")}. Précisez la ville, le budget ou
             le type pour affiner les résultats.
           </p>
+        )}
+        {externalSection && (
+          <div className={showNative && listings.length > 0 ? "mt-16 border-t border-line-soft pt-10" : ""}>{externalSection}</div>
         )}
       </div>
 

@@ -106,13 +106,21 @@ test("OpenStreetMap: places named after a cité universitaire are not residences
   const keep = (tags: Record<string, string>) => residenceFromOsm({ type: "way", id: 9, center: { lat: 35.6, lon: -5.3 }, tags }, fetchedAt) !== null;
   assert.equal(keep({ name: "Pharmacie La Cité Universitaire صيدلية الحي الجامعي", amenity: "pharmacy" }), false);
   assert.equal(keep({ name: "RESTAURANT CITE UNIVERSITAIRE", amenity: "restaurant" }), false);
-  assert.equal(keep({ name: "Cite Universitaire de Tetouan", amenity: "university" }), false);
+  // Cités universitaires mapped as campuses (Rabat, 2026-12-11) are kept by their name.
+  assert.equal(keep({ name: "Cite Universitaire de Tetouan", amenity: "university" }), true);
+  assert.equal(keep({ name: "الحي الجامعي السويسي 1", amenity: "university" }), true);
+  assert.equal(keep({ name: "Université Abdelmalek Essaâdi", amenity: "university" }), false);
+  assert.equal(keep({ name: "Cite Universitaire Moulay Ismail", building: "commercial" }), false);
   assert.equal(keep({ name: "Mosquée de cité universitaire", amenity: "place_of_worship", building: "yes" }), false);
   assert.equal(keep({ name: "Clinique de cité universitaire", building: "yes" }), false);
   assert.equal(keep({ name: "Cité universitaire de Martil", building: "yes" }), true);
   assert.equal(keep({ name: "الحي الجامعي", building: "yes" }), true);
   assert.equal(keep({ name: "Internat Ibn Khaldoun", amenity: "dormitory" }), true);
   assert.equal(keep({ name: "Résidence universitaire Al Irfane", building: "school" }), false);
+  // A former residence (Fquih Ben Salah, 2026-12-11) and places mapped as closed.
+  assert.equal(keep({ name: "Ancienne résidence étudiante", building: "dormitory" }), false);
+  assert.equal(keep({ name: "Foyer des étudiants", building: "dormitory", disused: "yes" }), false);
+  assert.equal(keep({ name: "Internat", "disused:amenity": "dormitory", building: "yes" }), false);
 });
 
 test("OpenStreetMap: region boxes split into tiles of one degree at most, covering the box", () => {
@@ -144,4 +152,34 @@ test("residence JSON-LD", () => {
   assert.equal(r.email, "info@nour.ma");
   assert.equal(r.roomTypes?.[0].monthlyPrice, 4200);
   assert.deepEqual(r.facilities, ["Laverie"]);
+});
+
+test("OpenStreetMap: an empty answer gives way to a server that has data, and stands only when none has", async () => {
+  process.env.OVERPASS_ENDPOINTS = "https://a.example/api/interpreter,https://b.example/api/interpreter";
+  const { osmOverpass } = await import("../../src/lib/collector/adapters/osm-overpass");
+  const answers: Record<string, string> = {
+    "a.example": JSON.stringify({ elements: [] }),
+    "b.example": JSON.stringify({ elements: [{ type: "way", id: 7, center: { lat: 34, lon: -6.8 }, tags: { name: "Résidence n°1", building: "dormitory" } }] }),
+  };
+  const run = async () => {
+    const events: { kind: string }[] = [];
+    const ctx = {
+      scope: { regionId: "MA-06" },
+      cursor: null,
+      log: { info() {}, warn() {}, error() {}, debug() {} },
+      http: { get: async (url: string) => ({ status: 200, text: () => answers[new URL(url).host] }) },
+    } as unknown as Parameters<typeof osmOverpass.discover>[0];
+    for await (const e of osmOverpass.discover(ctx, "residences")) events.push(e);
+    return events;
+  };
+  try {
+    const first = await run();
+    assert.ok(first.filter((e) => e.kind === "residence").length >= 1, "the second server's data is used");
+    answers["b.example"] = JSON.stringify({ elements: [] });
+    const second = await run();
+    assert.equal(second.filter((e) => e.kind === "residence").length, 0);
+    assert.ok(second.some((e) => e.kind === "checkpoint"), "an empty answer from every server is a result, not a failure");
+  } finally {
+    delete process.env.OVERPASS_ENDPOINTS;
+  }
 });

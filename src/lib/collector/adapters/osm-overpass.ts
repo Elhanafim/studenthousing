@@ -45,6 +45,8 @@ export function universityQuery(bbox: [number, number, number, number]): string 
 out center tags 500;`;
 }
 
+const RETRY_PAUSE_MS = 20_000;
+
 type OsmElement = { type: "node" | "way" | "relation"; id: number; lat?: number; lon?: number; center?: { lat: number; lon: number }; tags?: Record<string, string> };
 
 const FACILITY_TAGS: [string, string, string][] = [
@@ -58,17 +60,23 @@ const FACILITY_TAGS: [string, string, string][] = [
 // named after the nearby cité universitaire is not a residence.
 const OTHER_PURPOSE_KEYS = ["shop", "healthcare", "office", "tourism", "leisure", "craft", "sport", "religion", "public_transport", "railway", "highway", "landuse"];
 const HOUSING_AMENITY = new Set(["dormitory", "student_accommodation"]);
+const CAMPUS_AMENITY = new Set(["university", "college"]);
+const FORMER = /(^|\s)(ancien(ne)?|ex-|désaffectée?|abandonnée?|fermée?)(\s|$)/i;
 const HOUSING_BUILDING = new Set(["dormitory", "residential", "apartments", "yes", "house", "hall_of_residence"]);
 const STARTS_AS_RESIDENCE = new RegExp(`^\\s*((la|le|al|el)\\s+)?${RESIDENCE_NAME}`, "i");
 
 /**
  * Whether an element is student housing. An explicit tag (building=dormitory, a housing amenity)
  * is enough; a name match alone needs the name to begin with the residence phrase and no tag
- * that gives the element another purpose.
+ * that gives the element another purpose (a campus tag is allowed, see below).
  */
 export function isStudentHousing(t: Record<string, string>, name: string): boolean {
+  // A place mapped as closed, or named as a former residence, is not one any more.
+  if (["disused", "abandoned", "demolished", "was:amenity", "disused:amenity", "abandoned:amenity"].some((k) => t[k])) return false;
+  if (FORMER.test(name)) return false;
   if (t.building === "dormitory" || HOUSING_AMENITY.has(t.amenity ?? "")) return true;
-  if (t.amenity) return false;
+  // Cités universitaires are often mapped as amenity=university; their name still says what they are.
+  if (t.amenity && !CAMPUS_AMENITY.has(t.amenity)) return false;
   if (OTHER_PURPOSE_KEYS.some((k) => t[k])) return false;
   if (t.building && !HOUSING_BUILDING.has(t.building)) return false;
   return [name, t["name:fr"], t["name:ar"]].some((n) => n && STARTS_AS_RESIDENCE.test(n));
@@ -173,34 +181,48 @@ export const osmOverpass: SourceAdapter = {
       const { bbox, label } = work[i];
       const query = what === "universities" ? universityQuery(bbox) : residenceQuery(bbox);
       let json: { elements?: OsmElement[] } | null = null;
+      // An empty answer is kept only if no other server has data: some public servers answer
+      // with an empty result while their database is incomplete.
+      let empty: { elements?: OsmElement[] } | null = null;
       let lastError = "";
-      for (const endpoint of endpoints) {
-        try {
-          const res = await ctx.http.get(endpoint, {
-            method: "POST",
-            headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json" },
-            body: `data=${encodeURIComponent(query)}`,
-            timeoutMs: 60_000,
-          });
-          const body = res.text();
-          if (res.status === 200 && body.trimStart().startsWith("{")) {
-            const parsed = JSON.parse(body) as { elements?: OsmElement[]; remark?: string };
-            // Overpass reports timeouts and server errors as a "remark" next to an empty result.
-            if (parsed.remark && /error|timeout|timed out|out of memory/i.test(parsed.remark)) {
-              lastError = `${new URL(endpoint).host} : ${parsed.remark.slice(0, 200)}`;
-            } else {
-              json = parsed;
-              break;
-            }
-          } else {
-            lastError = `${new URL(endpoint).host} HTTP ${res.status}${body.includes("runtime error") ? " (erreur du serveur Overpass)" : ""}`;
-          }
-        } catch (err) {
-          if (!(err instanceof FetchError)) throw err;
-          lastError = `${new URL(endpoint).host} ${err.code}`;
+      // Public servers come and go: when none answers, wait a little and go round them once more.
+      for (let round = 0; round < 2 && !json && !(round > 0 && empty); round++) {
+        if (round > 0) {
+          if (Date.now() + RETRY_PAUSE_MS + 60_000 > ctx.deadline) break;
+          await new Promise((r) => setTimeout(r, RETRY_PAUSE_MS));
         }
-        ctx.log.warn(`Overpass indisponible : ${lastError}`);
+        for (const endpoint of endpoints) {
+          try {
+            const res = await ctx.http.get(endpoint, {
+              method: "POST",
+              headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json" },
+              body: `data=${encodeURIComponent(query)}`,
+              timeoutMs: 60_000,
+            });
+            const body = res.text();
+            if (res.status === 200 && body.trimStart().startsWith("{")) {
+              const parsed = JSON.parse(body) as { elements?: OsmElement[]; remark?: string };
+              // Overpass reports timeouts and server errors as a "remark" next to an empty result.
+              if (parsed.remark && /error|timeout|timed out|out of memory/i.test(parsed.remark)) {
+                lastError = `${new URL(endpoint).host} : ${parsed.remark.slice(0, 200)}`;
+              } else if (!parsed.elements?.length) {
+                empty ??= parsed;
+                continue;
+              } else {
+                json = parsed;
+                break;
+              }
+            } else {
+              lastError = `${new URL(endpoint).host} HTTP ${res.status}${body.includes("runtime error") ? " (erreur du serveur Overpass)" : ""}`;
+            }
+          } catch (err) {
+            if (!(err instanceof FetchError)) throw err;
+            lastError = `${new URL(endpoint).host} ${err.code}`;
+          }
+          ctx.log.warn(`Overpass indisponible : ${lastError}`);
+        }
       }
+      json ??= empty;
       if (!json) throw new FetchError(`Aucun serveur Overpass n'a répondu pour ${label} (${lastError})`, "NETWORK", true);
       const now = new Date();
       let n = 0;

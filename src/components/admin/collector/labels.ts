@@ -1,12 +1,14 @@
 // French labels and pill tones for the collection engine's states.
 
 import type {
-  AcquisitionMethod, AvailabilityStatus, CollectionJobStatus, CollectionJobType, ComplianceDecision,
-  DuplicateConfidence, DuplicateStatus, GenderPolicy, HousingType, ImagePolicy, ContentPolicy, PermissionStatus,
-  ResidenceKind, ResidenceVerification, ReviewStatus, RobotsStatus, SourceCategory, StudentClassification, TermsStatus,
+  AvailabilityStatus, CollectionJobStatus, CollectionJobType, ComplianceDecision,
+  DuplicateConfidence, DuplicateStatus, HousingType, ImagePolicy, ContentPolicy, PermissionStatus,
+  ResidenceVerification, ReviewStatus, RobotsStatus, SourceCategory, TermsStatus,
   ApiAvailability, LogLevel,
 } from "@prisma/client";
 import type { Tone } from "../ui";
+import { AVAILABILITY_LABEL, GENDER_LABEL, METHOD_LABEL, RESIDENCE_KIND_LABEL, RESIDENCE_VERIFICATION_LABEL, STUDENT_CLASS_LABEL } from "@/lib/collector/labels";
+import { TYPE_LABELS } from "@/lib/listingFormat";
 
 type Labeled<T extends string> = Record<T, { label: string; tone: Tone }>;
 
@@ -22,15 +24,18 @@ export const REVIEW: Labeled<ReviewStatus> = {
   REJECTED: { label: "Rejetée", tone: "danger" },
 };
 
-export const AVAILABILITY: Labeled<AvailabilityStatus> = {
-  AVAILABLE: { label: "Disponible", tone: "success" },
-  PROBABLY_AVAILABLE: { label: "Probablement disponible", tone: "success" },
-  UNKNOWN: { label: "Inconnue", tone: "neutral" },
-  UNAVAILABLE: { label: "Plus disponible", tone: "danger" },
-  REMOVED: { label: "Retirée", tone: "danger" },
-  EXPIRED: { label: "Expirée", tone: "neutral" },
-  PENDING_VERIFICATION: { label: "À vérifier", tone: "warning" },
+const AVAILABILITY_TONE: Record<AvailabilityStatus, Tone> = {
+  AVAILABLE: "success",
+  PROBABLY_AVAILABLE: "success",
+  UNKNOWN: "neutral",
+  UNAVAILABLE: "danger",
+  REMOVED: "danger",
+  EXPIRED: "neutral",
+  PENDING_VERIFICATION: "warning",
 };
+export const AVAILABILITY = Object.fromEntries(
+  (Object.keys(AVAILABILITY_TONE) as AvailabilityStatus[]).map((k) => [k, { label: AVAILABILITY_LABEL[k], tone: AVAILABILITY_TONE[k] }]),
+) as Labeled<AvailabilityStatus>;
 
 export const JOB_STATUS: Labeled<CollectionJobStatus> = {
   QUEUED: { label: "En file", tone: "info" },
@@ -67,10 +72,10 @@ export const DUP_CONFIDENCE: Labeled<DuplicateConfidence> = {
 };
 
 export const RESIDENCE_VERIFICATION: Labeled<ResidenceVerification> = {
-  UNVERIFIED: { label: "Non vérifiée", tone: "neutral" },
-  AUTO_CHECKED: { label: "Contrôle automatique", tone: "info" },
-  ADMIN_VERIFIED: { label: "Vérifiée", tone: "success" },
-  PROVIDER_CONFIRMED: { label: "Confirmée par l'établissement", tone: "success" },
+  UNVERIFIED: { label: RESIDENCE_VERIFICATION_LABEL.UNVERIFIED, tone: "neutral" },
+  AUTO_CHECKED: { label: RESIDENCE_VERIFICATION_LABEL.AUTO_CHECKED, tone: "info" },
+  ADMIN_VERIFIED: { label: RESIDENCE_VERIFICATION_LABEL.ADMIN_VERIFIED, tone: "success" },
+  PROVIDER_CONFIRMED: { label: RESIDENCE_VERIFICATION_LABEL.PROVIDER_CONFIRMED, tone: "success" },
 };
 
 export const LOG_LEVEL: Labeled<LogLevel> = {
@@ -94,16 +99,7 @@ export const CATEGORY: Record<SourceCategory, string> = {
   MANUAL: "Manuelle",
 };
 
-export const METHOD: Record<AcquisitionMethod, string> = {
-  OFFICIAL_API: "API officielle",
-  OPEN_DATA_API: "API de données ouvertes",
-  PARTNER_FEED: "Flux partenaire",
-  RSS: "Flux RSS",
-  SITEMAP: "Sitemap",
-  JSON_LD: "Données structurées (JSON-LD)",
-  HTML: "Pages HTML",
-  MANUAL: "Manuelle (pas de collecte)",
-};
+export const METHOD = METHOD_LABEL;
 
 export const PERMISSION: Record<PermissionStatus, string> = {
   GRANTED: "Accord écrit",
@@ -150,37 +146,13 @@ export const IMAGES: Record<ImagePolicy, string> = {
   NONE: "Jamais affichées",
 };
 
-export const HOUSING_TYPE: Record<HousingType, string> = {
-  ROOM: "Chambre",
-  STUDIO: "Studio",
-  APARTMENT: "Appartement",
-  COLIVING: "Coliving",
-  HOMESTAY: "Chez l'habitant",
-};
+export const HOUSING_TYPE = TYPE_LABELS as Record<HousingType, string>;
 
-export const RESIDENCE_KIND: Record<ResidenceKind, string> = {
-  PRIVATE_STUDENT_RESIDENCE: "Résidence étudiante privée",
-  PUBLIC_UNIVERSITY_RESIDENCE: "Cité universitaire publique",
-  UNIVERSITY_CAMPUS_HOUSING: "Logement sur campus",
-  FOYER: "Foyer",
-  INTERNAT: "Internat",
-  COLIVING: "Coliving",
-  OTHER: "Autre",
-};
+export const RESIDENCE_KIND = RESIDENCE_KIND_LABEL;
 
-export const STUDENT_CLASS: Record<StudentClassification, string> = {
-  STUDENT_ONLY_CONFIRMED: "Réservée aux étudiants (confirmé)",
-  STUDENT_ORIENTED: "Orientée étudiants",
-  NOT_CONFIRMED: "Public non confirmé",
-};
+export const STUDENT_CLASS = STUDENT_CLASS_LABEL;
 
-export const GENDER: Record<GenderPolicy, string> = {
-  MIXED: "Mixte",
-  FEMALE_ONLY: "Filles uniquement",
-  MALE_ONLY: "Garçons uniquement",
-  SEPARATE_BUILDINGS: "Bâtiments séparés",
-  NOT_SPECIFIED: "Non précisé",
-};
+export const GENDER = GENDER_LABEL;
 
 export function formatPrice(v: number | null | undefined): string {
   if (v == null) return "—";
