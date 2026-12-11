@@ -48,3 +48,15 @@ export async function requireVerifiedUser(): Promise<GuardResult> {
 
   return guard;
 }
+
+/** Requires a signed-in administrator. The role is read from the database on every call. */
+export async function requireAdmin(): Promise<GuardResult> {
+  const guard = await requireUser();
+  if (!guard.ok) return guard;
+  const user = await prisma.user.findUnique({ where: { id: guard.userId }, select: { role: true } });
+  if (user?.role !== "ADMIN") {
+    console.warn(`[auth-guard] Non-admin access attempt by ${guard.userId}`);
+    return { ok: false, error: "Accès réservé aux administrateurs." };
+  }
+  return guard;
+}

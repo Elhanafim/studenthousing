@@ -48,6 +48,30 @@ async function link(a: Row, b: Row): Promise<void> {
   await prisma.property.update({ where: { id }, data: { listingCount: count } });
 }
 
+/** Groups two advertisements as one property (admin confirmation of a pair). */
+export async function linkListingsById(aId: string, bId: string): Promise<void> {
+  const [a, b] = await Promise.all([
+    prisma.externalListing.findUniqueOrThrow({ where: { id: aId }, select: SELECT }),
+    prisma.externalListing.findUniqueOrThrow({ where: { id: bId }, select: SELECT }),
+  ]);
+  await link(a, b);
+}
+
+/** Takes one advertisement out of its property group. The record itself is kept. */
+export async function separateFromProperty(listingId: string): Promise<void> {
+  const l = await prisma.externalListing.findUnique({ where: { id: listingId }, select: { propertyId: true } });
+  if (!l?.propertyId) return;
+  await prisma.externalListing.update({ where: { id: listingId }, data: { propertyId: null } });
+  const count = await prisma.externalListing.count({ where: { propertyId: l.propertyId } });
+  if (count <= 1) {
+    // A group of one is no group: release the last member and drop the empty property.
+    await prisma.externalListing.updateMany({ where: { propertyId: l.propertyId }, data: { propertyId: null } });
+    await prisma.property.delete({ where: { id: l.propertyId } }).catch(() => undefined);
+  } else {
+    await prisma.property.update({ where: { id: l.propertyId }, data: { listingCount: count } });
+  }
+}
+
 /** Processes one batch of listings changed since the cursor. Returns the next cursor, or null when caught up. */
 export async function dedupeBatch(cursor: DedupeCursor, stats: DedupeStats, deadline: number): Promise<DedupeCursor | null> {
   const { batchSize, highConfidence, mediumConfidence, priceTolerance } = COLLECTOR.dedupe;
