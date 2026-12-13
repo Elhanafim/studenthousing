@@ -115,7 +115,7 @@ export default function DraftCard({ l }: { l: DraftCardRow }) {
             <dt className="text-ink-soft">Publiée à la source</dt>
             <dd className="text-ink">
               {l.publishedAt ? `${formatDate(l.publishedAt)} (${provenanceOf(l.publishedAtSource)})` : "Date inconnue"}
-              <span className="block text-ink-soft">{FRESHNESS_LABELS[l.freshness]}</span>
+              {l.publishedAt && <span className="block text-ink-soft">{FRESHNESS_LABELS[l.freshness]}</span>}
             </dd>
           </div>
           <div>

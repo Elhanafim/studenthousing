@@ -103,7 +103,7 @@ export default async function DiscoveredListingPage({ params }: { params: Promis
           </Fact>
           <Fact label="Décision de conformité de la source">{l.source.complianceReason}</Fact>
           <Fact label="Reprise autorisée">{`${CONTENT[l.source.contentPolicy]} · photos : ${IMAGES[l.source.imagePolicy].toLowerCase()}`}</Fact>
-          <Fact label="Publiée à la source">{l.publishedAt ? `${formatDate(l.publishedAt, true)} (${provenanceOf(l.publishedAtSource)}${l.publishedAtPrecision === "APPROXIMATE" ? ", approximative" : ""})` : "Date inconnue"}</Fact>
+          <Fact label="Publiée à la source">{l.publishedAt ? `${formatDate(l.publishedAt, l.publishedAtPrecision === "EXACT")} (${provenanceOf(l.publishedAtSource)}${l.publishedAtPrecision === "APPROXIMATE" ? ", approximative" : ""})` : "Date inconnue"}</Fact>
           <Fact label="Fraîcheur">{FRESHNESS_LABELS[l.freshness]}</Fact>
           <Fact label="Découverte par l'agent">{formatDate(l.firstSeenAt, true)}</Fact>
           <Fact label="Vue pour la dernière fois">{formatDate(l.lastSeenAt, true)}</Fact>

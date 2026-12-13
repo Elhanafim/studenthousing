@@ -89,9 +89,10 @@ export async function startDiscoverySession(_prev: ActionResult, formData: FormD
   if (r.session.status === "RUNNING") workAfterResponse();
   refresh();
   if (!r.created) return { ok: `Une session identique est déjà en cours : n° ${r.session.number}.` };
+  const notes = ((r.session.plan ?? {}) as { notes?: string[] }).notes ?? [];
   return {
     ok: r.session.status === "COMPLETED"
-      ? `Session n° ${r.session.number} terminée aussitôt : aucune source accessible pour ce périmètre (voir son rapport).`
+      ? `Session n° ${r.session.number} terminée aussitôt : ${notes.join(" ") || "rien à collecter pour ce périmètre"} (voir son rapport).`
       : `Session n° ${r.session.number} lancée. Elle continue en arrière-plan ; son rapport s'affiche à la fin.`,
   };
 }
