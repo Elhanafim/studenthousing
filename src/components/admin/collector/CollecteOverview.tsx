@@ -23,7 +23,7 @@ async function loadOverview() {
     prisma.housingSource.groupBy({ by: ["complianceDecision"], _count: { _all: true } }),
     prisma.housingSource.count({ where: { isActive: true } }),
     prisma.externalListing.count(),
-    prisma.externalListing.count({ where: { reviewStatus: "PENDING" } }),
+    prisma.externalListing.count({ where: { draftStatus: { in: ["DISCOVERED", "COLLECTING", "DRAFT_CREATED", "PENDING_REVIEW", "NEEDS_CORRECTION", "PERMISSION_PENDING"] } } }),
     prisma.externalListing.count({ where: { availabilityStatus: { in: ["AVAILABLE", "PROBABLY_AVAILABLE"] } } }),
     prisma.externalListing.count({ where: { publishedAt: { gte: new Date(Date.now() - 7 * DAY_MS) } } }),
     prisma.residence.count(),
@@ -88,8 +88,8 @@ export default async function CollecteOverview() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
         <MetricTile label={`Sources actives (sur ${sourcesTotal})`} value={activeSources} icon={<Database className="w-5 h-5" />} tone="info" href={adminHref({ tab: "sources", status: "active" })} />
         <MetricTile label="Sources à examiner" value={byDecision.PENDING_REVIEW ?? 0} icon={<ShieldCheck className="w-5 h-5" />} tone="warning" href={adminHref({ tab: "sources", status: "PENDING_REVIEW" })} />
-        <MetricTile label="Annonces importées" value={listingsTotal} icon={<Layers className="w-5 h-5" />} tone="info" href={adminHref({ tab: "imported" })} />
-        <MetricTile label="Annonces à modérer" value={listingsPending} icon={<Hourglass className="w-5 h-5" />} tone="warning" href={adminHref({ tab: "imported", status: "PENDING" })} />
+        <MetricTile label="Annonces découvertes" value={listingsTotal} icon={<Layers className="w-5 h-5" />} tone="info" href="/admin/discovered-listings?status=all" />
+        <MetricTile label="Brouillons à examiner" value={listingsPending} icon={<Hourglass className="w-5 h-5" />} tone="warning" href="/admin/discovered-listings" />
         <MetricTile label="Annonces disponibles" value={listingsAvailable} icon={<Activity className="w-5 h-5" />} tone="success" />
         <MetricTile label="Publiées depuis 7 jours" value={listingsRecent} icon={<Sparkles className="w-5 h-5" />} tone="success" />
         <MetricTile label={`Résidences (${residencesPending} à modérer)`} value={residencesTotal} icon={<Building2 className="w-5 h-5" />} tone="info" href={adminHref({ tab: "residences" })} />

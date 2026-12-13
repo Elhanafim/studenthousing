@@ -79,15 +79,18 @@ export function ActionForm({
   submitLabel,
   children,
   className = "space-y-4",
+  id,
 }: {
   action: (prev: ActionResult, formData: FormData) => Promise<ActionResult>;
   submitLabel: string;
   children: ReactNode;
   className?: string;
+  /** Lets fields elsewhere on the page join this form (their `form` attribute). */
+  id?: string;
 }) {
   const [state, formAction] = useActionState(action, {});
   return (
-    <form action={formAction} className={className}>
+    <form id={id} action={formAction} className={className}>
       {children}
       <Message state={state} />
       <div>

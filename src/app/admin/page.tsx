@@ -15,14 +15,13 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   Building, CheckCircle, XCircle, MapPin, User,
-  ShieldCheck, Users, MessageSquare, LayoutDashboard, Trash2,
-  AlertCircle, Clock, Radar, Database, Layers, Copy, Building2, ListChecks,
+  ShieldCheck, Users, MessageSquare, Trash2,
+  AlertCircle, Clock,
 } from "lucide-react";
+import { COLLECTION_NAV, PLATFORM_NAV } from "@/components/admin/nav";
 import CollecteOverview from "@/components/admin/collector/CollecteOverview";
 import SourcesTab from "@/components/admin/collector/SourcesTab";
 import SourceDetail from "@/components/admin/collector/SourceDetail";
-import ExternalListingsTab from "@/components/admin/collector/ExternalListingsTab";
-import ExternalListingDetail from "@/components/admin/collector/ExternalListingDetail";
 import DuplicatesTab from "@/components/admin/collector/DuplicatesTab";
 import { ResidencesTab, ResidenceDetail } from "@/components/admin/collector/ResidencesTab";
 import JobsTab from "@/components/admin/collector/JobsTab";
@@ -53,6 +52,10 @@ export default async function AdminPage({
   }
 
   const params = await searchParams;
+  // Imported advertisements moved to the discovery agent's review pages; old links still work.
+  if (params.tab === "imported") {
+    redirect(params.id && /^[a-z0-9]{10,40}$/i.test(params.id) ? `/admin/discovered-listings/${params.id}` : "/admin/discovered-listings");
+  }
   const activeTab = params.tab ?? "overview";
   const statusFilter = (params.status ?? "all") as StatusFilter;
 
@@ -82,20 +85,8 @@ export default async function AdminPage({
     return "active";
   }
 
-  const TABS = [
-    { id: "overview",  label: "Vue d'ensemble",    icon: LayoutDashboard },
-    { id: "listings",  label: "Annonces",           icon: Building },
-    { id: "users",     label: "Utilisateurs",       icon: Users },
-  ];
-
-  const COLLECTION_TABS = [
-    { id: "collecte",   label: "Pilotage",           icon: Radar },
-    { id: "sources",    label: "Sources",            icon: Database },
-    { id: "imported",   label: "Annonces importées", icon: Layers },
-    { id: "duplicates", label: "Doublons",           icon: Copy },
-    { id: "residences", label: "Résidences",         icon: Building2 },
-    { id: "jobs",       label: "Tâches",             icon: ListChecks },
-  ];
+  const TABS = PLATFORM_NAV;
+  const COLLECTION_TABS = COLLECTION_NAV;
 
   const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
     { value: "all",      label: "Toutes" },
@@ -113,13 +104,13 @@ export default async function AdminPage({
           <p className="text-xs text-danger font-semibold mt-0.5">Administration</p>
         </div>
         <nav className="space-y-1 flex-1 overflow-y-auto">
-          {[...TABS, ...COLLECTION_TABS].map(({ id, label, icon: Icon }) => (
+          {[...TABS, ...COLLECTION_TABS].map(({ id, label, icon: Icon, href }) => (
             <div key={id}>
               {id === COLLECTION_TABS[0].id && (
                 <p className="px-3 pt-4 pb-1 text-xs font-semibold text-ink-soft uppercase tracking-wider">Collecte</p>
               )}
               <Link
-                href={`/admin?tab=${id}`}
+                href={href}
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
                   activeTab === id
                     ? "bg-brand-50 text-brand-700"
@@ -141,10 +132,10 @@ export default async function AdminPage({
       <div className="flex-1 min-w-0">
         {/* Mobile tabs */}
         <div className="lg:hidden flex gap-1 border-b border-line-soft bg-white px-4 py-2 overflow-x-auto">
-          {[...TABS, ...COLLECTION_TABS].map(({ id, label }) => (
+          {[...TABS, ...COLLECTION_TABS].map(({ id, label, href }) => (
             <Link
               key={id}
-              href={`/admin?tab=${id}`}
+              href={href}
               className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                 activeTab === id ? "bg-brand-600 text-white" : "text-ink-soft hover:bg-cloud"
               }`}
@@ -388,7 +379,6 @@ export default async function AdminPage({
           {/* ── COLLECTION ENGINE ── */}
           {activeTab === "collecte" && <CollecteOverview />}
           {activeTab === "sources" && (params.id ? <SourceDetail id={params.id} /> : <SourcesTab status={params.status ?? "all"} />)}
-          {activeTab === "imported" && (params.id ? <ExternalListingDetail id={params.id} /> : <ExternalListingsTab filters={params} />)}
           {activeTab === "duplicates" && <DuplicatesTab status={params.status} page={params.page} />}
           {activeTab === "residences" && (params.id ? <ResidenceDetail id={params.id} /> : <ResidencesTab status={params.status} page={params.page} />)}
           {activeTab === "jobs" && <JobsTab status={params.status} level={params.level} page={params.page} />}

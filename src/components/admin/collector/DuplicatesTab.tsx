@@ -49,7 +49,7 @@ type Side = {
 function ListingCell({ l }: { l: Side }) {
   return (
     <div className="max-w-[240px]">
-      <Link href={adminHref({ tab: "imported", id: l.id })} className="font-medium text-ink hover:text-brand-600 block truncate">{l.title}</Link>
+      <Link href={`/admin/discovered-listings/${l.id}`} className="font-medium text-ink hover:text-brand-600 block truncate">{l.title}</Link>
       <p className="text-xs text-ink-soft">
         {l.source.name} · {formatPrice(l.priceMonthly)}
         {l.neighborhoodName ? ` · ${l.neighborhoodName}` : l.cityName ? ` · ${l.cityName}` : ""}
