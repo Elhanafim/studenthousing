@@ -387,14 +387,17 @@ model City {
 }
 
 model Neighborhood {
-  id      String   @id @default(cuid())
-  cityId  String
-  city    City     @relation(fields: [cityId], references: [id], onDelete: Cascade)
-  name    String
-  slug    String
-  aliases String[]
-  lat     Float?
-  lng     Float?
+  id            String   @id @default(cuid())
+  cityId        String
+  city          City     @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  name          String
+  slug          String
+  aliases       String[]
+  nameAr        String?
+  lat           Float?
+  lng           Float?
+  /// A neighbourhood where students commonly rent (near a campus); used to build search queries.
+  isStudentArea Boolean  @default(false)
 
   externalListings ExternalListing[]
 
@@ -646,6 +649,38 @@ enum ReviewStatus {
   REJECTED
 }
 
+/// Life of an advertisement found by the discovery agent. Only an administrator's
+/// explicit action moves a draft to PUBLISHED (enforced in the database).
+enum DraftStatus {
+  DISCOVERED // a URL is known (search engine, submission), details not collected
+  COLLECTING // details are being read from an approved source
+  DRAFT_CREATED // details stored, waiting for duplicate detection and assessment
+  PENDING_REVIEW // complete, ready for an administrator
+  NEEDS_CORRECTION // required facts missing or implausible
+  PERMISSION_PENDING // reuse of the source's content not authorised: discovery card at most
+  APPROVED // accepted by an administrator, not yet public
+  PUBLISHED // public on Bayt-Talib
+  REJECTED
+  ARCHIVED
+}
+
+enum ListingOrigin {
+  COLLECTOR // read by an adapter from an approved source
+  SEARCH_LEAD // URL returned by a search engine; the source itself was not contacted
+  MANUAL // recorded by an administrator
+}
+
+enum PublicationMode {
+  FULL_LISTING // facts, plus text and photos as far as the source's policy allows
+  DISCOVERY_CARD // title, facts checked by an administrator and a link to the original only
+}
+
+enum ImageOrigin {
+  SOURCE
+  ADMIN_UPLOAD
+  PARTNER
+}
+
 /// One advertisement on one source. The same flat advertised on three sites is three
 /// rows linked to one Property; each keeps its own URL, price, dates and status.
 model ExternalListing {
@@ -735,10 +770,30 @@ model ExternalListing {
   imageCount        Int     @default(0)
   fingerprint       String? // 64-bit simhash of title + description, hex
 
+  // Kept in step with draftStatus by a database trigger (PUBLISHED/APPROVED → APPROVED,
+  // REJECTED → REJECTED, anything else → PENDING). Code writes draftStatus only.
   reviewStatus ReviewStatus @default(PENDING)
   reviewedAt   DateTime?
   reviewedById String?
   reviewNote   String?
+
+  // ── Draft workflow (docs/collector/DISCOVERY_AGENT.md) ─────────────────────
+  // Collection only ever creates drafts. PUBLISHED needs an administrator: a database
+  // trigger refuses it unless sitePublishedById is a user with the ADMIN role.
+  draftStatus             DraftStatus        @default(DRAFT_CREATED)
+  draftReason             String?
+  origin                  ListingOrigin      @default(COLLECTOR)
+  publicationMode         PublicationMode?
+  sitePublishedAt         DateTime? // when an administrator published it on Bayt-Talib (never the source's date)
+  sitePublishedById       String?
+  archivedAt              DateTime?
+  verificationRequestedAt DateTime?
+  /// Fields an administrator corrected: { field: value }. Re-collection never overwrites them.
+  adminOverrides          Json?
+  firstSessionId          String?
+  firstSession            CollectionSession? @relation("FirstSession", fields: [firstSessionId], references: [id], onDelete: SetNull)
+  lastSessionId           String?
+  lastSession             CollectionSession? @relation("LastSession", fields: [lastSessionId], references: [id], onDelete: SetNull)
 
   extractionMeta Json?
 
@@ -746,11 +801,19 @@ model ExternalListing {
   verificationLogs   VerificationLog[]
   duplicatesAsFirst  DuplicateCandidate[]   @relation("DuplicateA")
   duplicatesAsSecond DuplicateCandidate[]   @relation("DuplicateB")
+  changes            ListingChange[]
+  screenshots        ListingScreenshot[]
+  publicationReviews PublicationReview[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@unique([sourceId, urlHash])
+  @@index([draftStatus, firstSeenAt])
+  @@index([draftStatus, publishedAt])
+  @@index([draftStatus, sitePublishedAt])
+  @@index([firstSessionId])
+  @@index([lastSessionId])
   @@index([reviewStatus, availabilityStatus, cityId])
   @@index([reviewStatus, regionId])
   @@index([reviewStatus, type])
@@ -786,6 +849,20 @@ model ExternalListingImage {
   width       Int?
   height      Int?
   checkedAt   DateTime?
+
+  /// Where the picture came from. url is the original image URL, or "upload:<sha256>" for an upload.
+  origin          ImageOrigin @default(SOURCE)
+  blobId          String?
+  blob            MediaBlob?  @relation("ImageBlob", fields: [blobId], references: [id], onDelete: SetNull)
+  thumbBlobId     String?
+  thumbBlob       MediaBlob?  @relation("ImageThumb", fields: [thumbBlobId], references: [id], onDelete: SetNull)
+  mimeType        String?
+  bytes           Int?
+  /// May be shown on the public site. Needs a recorded permission (source policy or permissionBasis).
+  reuseAllowed    Boolean     @default(false)
+  permissionBasis String?
+  collectedAt     DateTime    @default(now())
+  collectedById   String? // an administrator, or null for the collector
 
   @@unique([listingId, url])
   @@index([sha256])
@@ -1067,6 +1144,8 @@ model CollectionJob {
   stats          Json?
   lastError      String?             @db.Text
   triggeredBy    String
+  sessionId      String?
+  session        CollectionSession?  @relation(fields: [sessionId], references: [id], onDelete: SetNull)
   startedAt      DateTime?
   finishedAt     DateTime?
 
@@ -1076,6 +1155,7 @@ model CollectionJob {
   updatedAt DateTime @updatedAt
 
   @@index([status, runAfter, priority])
+  @@index([sessionId])
   @@index([sourceId, type, status])
   @@index([createdAt])
 }
@@ -1176,4 +1256,138 @@ model RobotsCache {
 model HostThrottle {
   host          String   @id
   nextAllowedAt DateTime
+}
+
+// ─── Discovery agent: sessions, changes, media, publication ──────────────────
+// docs/collector/DISCOVERY_AGENT.md
+
+enum SessionStatus {
+  RUNNING
+  PAUSED
+  ASSESSING // collection finished; duplicate detection and draft assessment running
+  COMPLETED
+  CANCELLED
+}
+
+enum SessionTrigger {
+  MANUAL
+  SCHEDULED
+}
+
+/// One run of the discovery agent over a set of sources. Its counts are read from the
+/// database and from its jobs when it ends; nothing is estimated.
+model CollectionSession {
+  id          String         @id @default(cuid())
+  number      Int            @unique @default(autoincrement())
+  trigger     SessionTrigger
+  mode        String // ALL | LISTINGS | SOURCE | CITY | REGION | RESIDENCES | RECENT | RETRY
+  label       String
+  scope       Json? // { sourceId?, cityIds?, regionId?, recentDays? }
+  status      SessionStatus  @default(RUNNING)
+  triggeredBy String // "admin:<id>" or "scheduler"
+  /// What was planned: sources run, sources not accessible and why, search queries.
+  plan        Json?
+  /// Final measured counts (see src/lib/collector/sessions.ts).
+  report      Json?
+  startedAt   DateTime       @default(now())
+  pausedAt    DateTime?
+  finishedAt  DateTime?
+
+  jobs          CollectionJob[]
+  firstListings ExternalListing[] @relation("FirstSession")
+  lastListings  ExternalListing[] @relation("LastSession")
+  changes       ListingChange[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([startedAt])
+  @@index([status])
+  @@index([trigger, mode, startedAt])
+}
+
+/// A change the source made to an advertisement already known (never a second draft).
+model ListingChange {
+  id           String             @id @default(cuid())
+  listingId    String
+  listing      ExternalListing    @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  sessionId    String?
+  session      CollectionSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  jobId        String?
+  /// { field: { from, to } } for the fields students see.
+  changes      Json
+  /// The listing was public when the change was found: an administrator should look at it.
+  wasPublished Boolean            @default(false)
+  detectedAt   DateTime           @default(now())
+  reviewedAt   DateTime?
+  reviewedById String?
+
+  @@index([listingId, detectedAt])
+  @@index([reviewedAt, wasPublished])
+  @@index([sessionId])
+}
+
+/// Bytes of a stored picture or screenshot, kept in the database (private by default).
+/// Served only through routes that check who may see it (src/lib/collector/media.ts).
+model MediaBlob {
+  id          String   @id @default(cuid())
+  sha256      String   @unique
+  mimeType    String
+  bytes       Int
+  width       Int?
+  height      Int?
+  data        Bytes
+  createdById String?
+  createdAt   DateTime @default(now())
+
+  images      ExternalListingImage[] @relation("ImageBlob")
+  thumbnails  ExternalListingImage[] @relation("ImageThumb")
+  screenshots ListingScreenshot[]
+}
+
+enum ScreenshotMethod {
+  ADMIN_UPLOAD // taken by an administrator in their own browser
+  AGENT_CAPTURE // taken by the agent, only where the source permits
+}
+
+/// Private documentation of how an advertisement looked. Never shown on the public site.
+model ListingScreenshot {
+  id           String           @id @default(cuid())
+  listingId    String
+  listing      ExternalListing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  blobId       String
+  blob         MediaBlob        @relation(fields: [blobId], references: [id], onDelete: Restrict)
+  method       ScreenshotMethod
+  pageUrl      String?
+  note         String?
+  capturedAt   DateTime         @default(now())
+  capturedById String? // administrator, or null for the agent
+
+  @@unique([listingId, blobId])
+  @@index([listingId, capturedAt])
+}
+
+/// Every publication decision with the checks the listing passed at that moment.
+model PublicationReview {
+  id         String           @id @default(cuid())
+  listingId  String
+  listing    ExternalListing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  action     String // PUBLISH | APPROVE | UNPUBLISH | REJECT | ARCHIVE | RESTORE | NEEDS_CORRECTION | MARK_DUPLICATE | VERIFY_MANUALLY
+  fromStatus DraftStatus
+  toStatus   DraftStatus
+  mode       PublicationMode?
+  checklist  Json?
+  reviewerId String
+  note       String?
+  createdAt  DateTime         @default(now())
+
+  @@index([listingId, createdAt])
+  @@index([createdAt])
+}
+
+/// Fixed-window counters for admin endpoints that accept uploads or URLs.
+model RateLimitBucket {
+  key         String   @id
+  count       Int
+  windowStart DateTime
 }
