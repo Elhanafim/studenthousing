@@ -6,7 +6,17 @@ import { useEffect, useRef } from "react";
 import type { Map as LeafletMap, Marker } from "leaflet";
 import { MOROCCO_CENTER } from "@/lib/geo";
 
-export type MapPoint = { id: string; lat: number; lng: number; price: number; title: string; image?: string };
+/** A listing (price pill, links to its page) or a residence (links to /residences/[slug]; price when it publishes one). */
+export type MapPoint = {
+  id: string;
+  lat: number;
+  lng: number;
+  price: number | null;
+  title: string;
+  image?: string;
+  kind?: "listing" | "residence";
+  href?: string;
+};
 export type CityBubble = { city: string; lat: number; lng: number; count: number };
 
 const escapeHtml = (s: string) =>
@@ -15,9 +25,12 @@ const escapeHtml = (s: string) =>
 const fmt = (n: number) => `${Math.round(n).toLocaleString("fr-FR").replace(/ /g, " ")} MAD`;
 
 /** Builds the popup with DOM APIs so user-written titles are never parsed as HTML. */
+const pillText = (p: MapPoint) =>
+  p.kind === "residence" ? (p.price != null ? `Résidence · dès ${fmt(p.price)}` : "Résidence") : p.price != null ? fmt(p.price) : "Prix non indiqué";
+
 function popupNode(p: MapPoint) {
   const a = document.createElement("a");
-  a.href = `/listings/${p.id}`;
+  a.href = p.href ?? `/listings/${p.id}`;
   a.className = "block w-[220px] no-underline text-inherit";
   if (p.image) {
     const img = document.createElement("img");
@@ -31,7 +44,15 @@ function popupNode(p: MapPoint) {
   t.textContent = p.title;
   const pr = document.createElement("p");
   pr.className = "m-0 mt-1 text-sm font-medium text-ink";
-  pr.textContent = `${fmt(p.price)}/mois`;
+  if (p.kind === "residence") {
+    const k = document.createElement("p");
+    k.className = "m-0 mt-1 text-xs text-ink-soft";
+    k.textContent = "Résidence étudiante";
+    pr.textContent = p.price != null ? `Dès ${fmt(p.price)}/mois` : "Tarifs non publiés";
+    a.append(t, k, pr);
+    return a;
+  }
+  pr.textContent = p.price != null ? `${fmt(p.price)}/mois` : "Prix non indiqué";
   a.append(t, pr);
   return a;
 }
@@ -80,7 +101,7 @@ export default function SearchMap({
         const isActive = p.id === active.current;
         const icon = L.divIcon({
           className: "",
-          html: `<span class="map-pill${isActive ? " is-active" : ""}">${fmt(p.price)}</span>`,
+          html: `<span class="map-pill${p.kind === "residence" ? " is-residence" : ""}${isActive ? " is-active" : ""}">${escapeHtml(pillText(p))}</span>`,
           iconSize: [0, 0],
         });
         const m = L.marker([p.lat, p.lng], { icon, title: p.title, keyboard: true, zIndexOffset: isActive ? 1000 : 0 })

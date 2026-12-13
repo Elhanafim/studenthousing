@@ -63,6 +63,7 @@ export default function SearchResults({
   unplacedCount,
   total,
   showNative = true,
+  residenceSection = null,
   externalSection = null,
   resetHref = "/search",
 }: {
@@ -76,6 +77,8 @@ export default function SearchResults({
   total: number;
   /** False when the visitor asked for ads from other websites only. */
   showNative?: boolean;
+  /** Student residences from the /residences directory, rendered on the server. */
+  residenceSection?: React.ReactNode;
   /** Ads found on other websites, rendered on the server. */
   externalSection?: React.ReactNode;
   /** Where "see all" leads: the page itself, without its filters. */
@@ -141,7 +144,7 @@ export default function SearchResults({
             action={{ label: "Voir tous les logements", href: resetHref }}
           />
         ) : !showNative ? null : listings.length === 0 ? (
-          externalSection ? null : (
+          externalSection || residenceSection ? null : (
             <EmptyState
               icon={<Building className="h-7 w-7" />}
               title="Aucun logement ne correspond"
@@ -170,8 +173,11 @@ export default function SearchResults({
             le type pour affiner les résultats.
           </p>
         )}
+        {residenceSection && (
+          <div className={showNative && listings.length > 0 ? "mt-16 border-t border-line-soft pt-10" : ""}>{residenceSection}</div>
+        )}
         {externalSection && (
-          <div className={showNative && listings.length > 0 ? "mt-16 border-t border-line-soft pt-10" : ""}>{externalSection}</div>
+          <div className={(showNative && listings.length > 0) || residenceSection ? "mt-16 border-t border-line-soft pt-10" : ""}>{externalSection}</div>
         )}
       </div>
 
@@ -183,10 +189,10 @@ export default function SearchResults({
         <KeywordSearch className="absolute left-4 right-4 top-4 z-[500] hidden lg:block" />
         {(points.length > 0 || cities.length > 0) && (
           <p className="absolute bottom-4 right-4 z-[500] max-w-[280px] rounded-xl bg-white/95 px-3 py-2 text-xs text-ink-soft shadow-[var(--shadow-pill)]">
-            Emplacements approximatifs : l&apos;hôte vous donne l&apos;adresse exacte.
+            Emplacements des annonces approximatifs : l&apos;hôte vous donne l&apos;adresse exacte.
             {unplacedCount > 0 &&
               points.length > 0 &&
-              ` ${unplacedCount} annonce${unplacedCount > 1 ? "s" : ""} sans position, regroupée${unplacedCount > 1 ? "s" : ""} par ville.`}
+              ` ${unplacedCount} logement${unplacedCount > 1 ? "s" : ""} sans position, regroupé${unplacedCount > 1 ? "s" : ""} par ville.`}
           </p>
         )}
       </div>

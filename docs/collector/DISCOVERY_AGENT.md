@@ -269,7 +269,8 @@ automatically to review. It runs with the next production deploy
   scheduled ticks cannot take them.
 - Media are kept in the database: suitable for a moderate volume. A larger volume
   would move them to private object storage.
-- **Residences** are outside the advertisement workflow: the directory still shows
-  entries waiting for review (marked "Public non confirmé") and auto-approves
-  confirmed student residences from trusted sources, as decided earlier
-  (SOURCES.md, COLLECTION_REPORT.md).
+- **Residences** are outside the advertisement workflow: every residence except
+  those an administrator rejected is public, on `/residences` and, since
+  13 December 2026, in `/search` and on its map (entries waiting for review are
+  marked "Public non confirmé"). Directory entries without coordinates (most of
+  the ONOUSC list) appear in their city's bubble on the map, not as pins.

@@ -56,7 +56,7 @@ export default async function SessionsPage({ searchParams }: { searchParams: Pro
       <SectionCard title="Lancer une session">
         <p className="text-sm text-ink-soft mb-4">
           {runnable} source(s) sur {sources.length} peuvent être interrogées. Les autres sont listées dans le rapport de chaque session, avec la raison.
-          Ce qu'elle trouve est publié automatiquement ou attend votre décision, selon le réglage de publication (Annonces découvertes).
+          Ce qu&apos;elle trouve est publié automatiquement ou attend votre décision, selon le réglage de publication (Annonces découvertes).
         </p>
         <div className="mb-6">
           <ActionForm action={startDiscoverySession} submitLabel="Lancer une nouvelle session de découverte">

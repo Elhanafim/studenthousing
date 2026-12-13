@@ -329,5 +329,10 @@ strong, b { font-weight: 500; }
   background: var(--color-rose);
   border-color: var(--color-rose-300);
 }
+.map-pill.is-residence {
+  background: var(--color-chaouen);
+  border-color: var(--color-chaouen-200);
+  color: var(--color-majorelle);
+}
 .leaflet-container { font-family: var(--font-sans); background: #eef2f6; }
 .leaflet-tile-pane { filter: saturate(0.55) brightness(1.04); }

@@ -9,6 +9,8 @@ import { LISTING_MAP_SELECT, toCardRow } from "@/lib/listingSelect";
 import { RECENT_FILTERS } from "@/lib/collector/freshness";
 import { REGIONS } from "@/lib/collector/geo/morocco";
 import { EXTERNAL_PAGE_SIZE, findExternalListings } from "@/lib/queries/externalListings";
+import { findSearchResidences, lowestPrice } from "@/lib/queries/residences";
+import ResidenceCard from "@/components/residences/ResidenceCard";
 import FilterBar from "@/components/search/FilterBar";
 import SearchResults from "@/components/search/SearchResults";
 import ExternalListingCard from "@/components/search/ExternalListingCard";
@@ -107,11 +109,15 @@ export default async function SearchView({ params, scope = {}, basePath }: { par
   // availability are not known: those two filters leave them out.
   const showExternal = provenance !== "platform" && verifiedOnly !== "true" && !fromDate;
   const showNative = provenance !== "external";
+  // Residences (the /residences directory) join the general search: not a page fixed to
+  // one housing type, nor a filter on where an ad was published, when it was published or
+  // from which date it is free, which a residence does not have.
+  const showResidences = !type && !scope.colocation && provenance === "" && !fromDate && !recentDays;
 
   const session = await auth();
   const userId = (session?.user as { id?: string } | undefined)?.id;
 
-  const [rows, total, favorites, external] = await Promise.all([
+  const [rows, total, favorites, external, residences] = await Promise.all([
     showNative ? prisma.listing.findMany({ where, select: LISTING_MAP_SELECT, orderBy, take: PAGE_SIZE }) : Promise.resolve([]),
     showNative ? prisma.listing.count({ where }) : Promise.resolve(0),
     userId ? prisma.favorite.findMany({ where: { userId }, select: { listingId: true } }) : Promise.resolve([]),
@@ -131,6 +137,17 @@ export default async function SearchView({ params, scope = {}, basePath }: { par
           page: xpage,
         })
       : Promise.resolve({ rows: [], total: 0 }),
+    showResidences
+      ? findSearchResidences({
+          q,
+          city,
+          region: params.region,
+          minPrice,
+          maxPrice,
+          verified: verifiedOnly === "true",
+          available: availableNow,
+        })
+      : Promise.resolve({ rows: [], total: 0, placed: [] }),
   ]);
 
   // The map shows approximate positions only (see publicCoords); listings with no
@@ -141,6 +158,14 @@ export default async function SearchView({ params, scope = {}, basePath }: { par
     const c = publicCoords(l);
     if (c) placed.push({ id: l.id, lat: c[0], lng: c[1], price: l.price, title: l.title, image: l.images[0]?.url });
     else unplaced.set(l.city, (unplaced.get(l.city) ?? 0) + 1);
+  }
+  // A residence is a public place: its own position, linked to its page.
+  for (const r of residences.placed) {
+    if (r.lat != null && r.lng != null) {
+      placed.push({ id: `residence:${r.id}`, lat: r.lat, lng: r.lng, price: lowestPrice(r), title: r.name, kind: "residence", href: `/residences/${r.slug}` });
+    } else if (r.city?.name) {
+      unplaced.set(r.city.name, (unplaced.get(r.city.name) ?? 0) + 1);
+    }
   }
   const points = spreadShared(placed);
   const cities: CityBubble[] = [...unplaced.entries()]
@@ -178,8 +203,47 @@ export default async function SearchView({ params, scope = {}, basePath }: { par
               : " — chambres, studios et appartements, du court au long séjour"}
         </>
       )}
+      {residences.total > 0 && (
+        <>
+          {" "}· {n(residences.total)} résidence{s(residences.total)} étudiante{s(residences.total)}
+        </>
+      )}
     </>
   );
+
+  const residenceQuery = new URLSearchParams();
+  if (q) residenceQuery.set("q", q);
+  if (region && !city) residenceQuery.set("region", params.region ?? "");
+  const citySlug = city ? (await prisma.city.findUnique({ where: { name: city }, select: { slug: true } }))?.slug : undefined;
+  if (citySlug) residenceQuery.set("city", citySlug);
+  if (maxPrice !== undefined) residenceQuery.set("maxPrice", String(maxPrice));
+  const residenceSection =
+    residences.rows.length > 0 ? (
+      <section aria-labelledby="residences-heading">
+        <h2 id="residences-heading" className="text-xl font-medium">
+          Résidences étudiantes {city ? `à ${city}` : region ? `en ${region.name}` : "au Maroc"}
+        </h2>
+        <p className="mt-2 max-w-2xl text-[15px] text-ink-soft">
+          Cités universitaires, résidences privées et foyers, avec les informations que chacun publie : on y candidate auprès de
+          la résidence.{" "}
+          <Link href="/residences" className="link-underline">
+            Tout l&apos;annuaire des résidences
+          </Link>
+        </p>
+        <div className="mt-6 grid gap-6 @lg:grid-cols-2 @3xl:grid-cols-3">
+          {residences.rows.map((r) => (
+            <ResidenceCard key={r.id} residence={r} compare={false} />
+          ))}
+        </div>
+        {residences.total > residences.rows.length && (
+          <div className="mt-10 text-center">
+            <Link href={`/residences${residenceQuery.size ? `?${residenceQuery}` : ""}`} className="btn btn-outline">
+              Voir les {n(residences.total)} résidences
+            </Link>
+          </div>
+        )}
+      </section>
+    ) : null;
 
   const nextPage = new URLSearchParams(Object.entries(params).filter(([, v]) => typeof v === "string" && v) as [string, string][]);
   nextPage.set("xpage", String(xpage + 1));
@@ -231,6 +295,7 @@ export default async function SearchView({ params, scope = {}, basePath }: { par
           unplacedCount={unplacedCount}
           total={total}
           showNative={showNative}
+          residenceSection={residenceSection}
           externalSection={externalSection}
           resetHref={basePath}
         />
