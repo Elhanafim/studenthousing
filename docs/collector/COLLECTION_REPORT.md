@@ -101,6 +101,72 @@ came less than 5 s after the previous one was skipped, not delayed. This is fixe
 - During the run, the queue was changed so that a failure counts toward the job's limit only if no
   tile was completed since the previous failure.
 
+## Second review — official directory and operators (13 December 2026)
+
+Three sources were approved after a review of their robots.txt and terms (SOURCES.md):
+the ONOUSC's public directory, Bayt Al Maârifa's own site and Al Akhawayn's housing page.
+They were run on the development database on 13 December 2026 around 14:00 UTC, with the
+same code and pace as production. Seven pages were read in all.
+
+| Run | Pages | Created | Merged into an existing entry | Unchanged | Rejected |
+|---|---|---|---|---|---|
+| ONOUSC | 2 | 62 | 3: Souissi I and Souissi II (Rabat) and Dar Taliba (Oujda), found earlier in OpenStreetMap | 0 | 0 |
+| Bayt Al Maârifa | 4 | 0 | 4: the four residences the ONOUSC also lists | 0 | 0 |
+| Al Akhawayn | 1 | 1 | 0 | 0 | 0 |
+| ONOUSC, next pass | 2 | 0 | 2: the office's facilities added to Souissi I and II | 63 | 0 |
+
+The 66 entries, in 17 cities:
+
+| Kind | Entries | Gender stated | Phone | Address | Facilities |
+|---|---|---|---|---|---|
+| Public cités universitaires | 31 | 30 | 23 | 29 | 29 |
+| Private student residences | 22 | 4 | 0 | 0 | 4 |
+| Foyers (Dar Taliba, Dar Talib, Dar Al Aman) | 12 | 1 | 0 | 0 | 0 |
+| Campus housing (Al Akhawayn) | 1 | 0 | 1 | 0 | 1 |
+
+- No description or procedure text is stored from these sources: their policy is facts only.
+- The ONOUSC's second table gives only the city, the name and the sector of each residence,
+  so most private residences and foyers have no contact yet.
+- Dar Taliba in Oujda had been waiting for review (OpenStreetMap did not say it houses
+  students). The ONOUSC list confirms it, so it was approved, as it would have been had
+  the ONOUSC found it first. An administrator's decision is never changed this way.
+
+### Fixed during these runs
+
+- The source that created an entry wrote its "not specified" values over what another source
+  had found: the ONOUSC's next pass erased the girls' and boys' pavilions read on Bayt Al
+  Maârifa's site. A value that says nothing no longer replaces anything.
+- An unchanged entry was rewritten on every pass (63 "updated" on the ONOUSC's second pass).
+  Only real changes are written now.
+- Facilities from several sources now add up, instead of being kept from the first source only.
+- The city a source states now wins over a town named in the street address ("route de
+  Témara" in Rabat).
+
+### Public display
+
+Every residence is shown except those an administrator rejected. Entries still waiting
+for review (OpenStreetMap entries not yet confirmed as student housing) are listed after
+the approved ones, their card says "Public non confirmé", and their page is not offered to search engines (`noindex`); the sitemap lists approved
+entries only. On the development database: 92 residences shown, 76 approved and 16
+waiting, 1 rejected and hidden. External listings follow the same rule: waiting for
+review is shown, with "non vérifiée par Bayt-Talib" on the card.
+
+Possible duplicates for an administrator to look at. Each is an OpenStreetMap entry in a city
+where the ONOUSC lists cités under other names, so they were not merged automatically:
+
+| City | OpenStreetMap | ONOUSC, same city |
+|---|---|---|
+| Rabat | "Cité universitaire Souissi" | Souissi I and II (already merged with their OpenStreetMap entries) |
+| Rabat | "الحي الجامعي الدولي" (international cité) | Cité Internationale |
+| Kénitra | "Cité Universitaire Al Massira KÉNITRA" | Cité universitaire Kénitra |
+| Errachidia | "Cité universitaire" | Cité universitaire Errachidia |
+| Tétouan | "Cite Universitaire de Tetouan" | Principale, M'diq, M'diq – Annexe |
+| Marrakech | "Cité universitaire Cadi Ayyad" | Principale, Annexe |
+| Fès | "Cité Universitaire" | Dhar Mahraz, Saiss I, II and III |
+
+The OpenStreetMap entries carry the map position; the ONOUSC entries carry the address,
+phone and facilities. Rejecting one hides it from the site.
+
 ## External listings
 
 **0**. No listing source is active:
@@ -113,5 +179,5 @@ and the test fixtures used to check the pages were removed from the database aft
 
 ## Tests
 
-53 tests in `tests/collector/`. All 53 pass against a throwaway database. Without a database, 42
-pass and the 11 database tests are skipped. No test contacts a real website.
+61 tests in `tests/collector/`. All 61 pass against a throwaway database. Without a database, 48
+pass and the 13 database tests are skipped. No test contacts a real website.

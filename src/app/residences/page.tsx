@@ -236,8 +236,8 @@ export default async function ResidencesPage({ searchParams }: { searchParams: P
             )}
 
             <p className="mt-12 text-xs text-ink-soft">
-              Données issues des sites des établissements et d&apos;OpenStreetMap (© les contributeurs d&apos;OpenStreetMap,
-              licence ODbL). <Link href="/collecte" className="link-underline">Comment cet annuaire est constitué</Link>
+              Données issues de l&apos;annuaire de l&apos;ONOUSC, des sites des établissements et d&apos;OpenStreetMap
+              (© les contributeurs d&apos;OpenStreetMap, licence ODbL). <Link href="/collecte" className="link-underline">Comment cet annuaire est constitué</Link>
             </p>
           </div>
         </div>

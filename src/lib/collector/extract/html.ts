@@ -94,6 +94,36 @@ export function links(html: string, base: string, max = 2_000): { url: string; t
   return out;
 }
 
+export type HtmlTableRow = { cells: string[]; html: string[] };
+export type HtmlTable = { headers: string[]; rows: HtmlTableRow[] };
+
+/**
+ * The page's <table> elements: header labels (from <th> cells, in <thead> or in the
+ * first row) and body rows, each cell as one line of text plus its inner HTML.
+ * Nested tables are not supported.
+ */
+export function htmlTables(html: string, maxRows = 2_000): HtmlTable[] {
+  const cellText = (cell: string) => htmlToText(cell).replace(/\s+/g, " ").trim();
+  const tables: HtmlTable[] = [];
+  for (const t of html.matchAll(/<table\b[^>]*>([\s\S]*?)<\/table>/gi)) {
+    let headers: string[] = [];
+    const rows: HtmlTableRow[] = [];
+    for (const tr of t[1].matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)) {
+      const cells = [...tr[1].matchAll(/<(td|th)\b[^>]*>([\s\S]*?)<\/\1>/gi)];
+      if (!cells.length) continue;
+      if (!headers.length && !rows.length && cells.every((c) => c[1].toLowerCase() === "th")) {
+        headers = cells.map((c) => cellText(c[2]));
+        continue;
+      }
+      rows.push({ cells: cells.map((c) => cellText(c[2])), html: cells.map((c) => c[2]) });
+      if (rows.length >= maxRows) break;
+    }
+    tables.push({ headers, rows });
+    if (tables.length >= 50) break;
+  }
+  return tables;
+}
+
 /** mailto: and tel: links, which a business page publishes to be contacted. */
 export function contactLinks(html: string): { emails: string[]; phones: string[] } {
   const emails = new Set<string>();

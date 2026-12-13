@@ -51,7 +51,9 @@ export type ExternalCardRow = Prisma.ExternalListingGetPayload<{ select: typeof 
 
 export function publicExternalWhere(f: ExternalFilters, now = new Date()): Prisma.ExternalListingWhereInput {
   const and: Prisma.ExternalListingWhereInput[] = [
-    { reviewStatus: "APPROVED" },
+    // Waiting for review is shown too (the card says "non vérifiée par Bayt-Talib");
+    // only what an administrator rejected stays hidden.
+    { reviewStatus: { not: "REJECTED" } },
     { availabilityStatus: { notIn: HIDDEN } },
     { source: { isActive: true, complianceDecision: "APPROVED" } },
   ];

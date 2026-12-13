@@ -8,8 +8,9 @@
 //      the 0_init schema exactly, or the build stops here without changing anything. It is
 //      then recorded as already at 0_init.
 //   2. `prisma migrate deploy` applies the migrations not yet applied.
-//   3. The collector seed: regions and cities are updated, missing sources are created,
-//      existing sources are left as the admins set them.
+//   3. The collector seed: regions and cities are updated, missing sources are created, and
+//      a review dated in the source registry is applied once to the sources it names. A
+//      source an administrator has reviewed or edited keeps their decision.
 import { spawnSync } from "node:child_process";
 import pg from "pg";
 

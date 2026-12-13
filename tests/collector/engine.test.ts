@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { HousingSource } from "@prisma/client";
 import { evaluateCompliance, prohibitedReason, PROHIBITED_DOMAINS } from "../../src/lib/collector/compliance";
-import { adapterExists } from "../../src/lib/collector/adapters";
+import { adapterExists, getAdapter } from "../../src/lib/collector/adapters";
 import { SOURCE_SEEDS } from "../../src/lib/collector/sources-registry";
 import { freshnessBucket, freshnessReason } from "../../src/lib/collector/freshness";
 import { computeRank } from "../../src/lib/collector/ranking";
@@ -52,7 +52,8 @@ test("compliance: robots.txt, terms and permission gaps keep a source out", () =
   assert.equal(evaluateCompliance({ ...base, acquisitionMethod: "OPEN_DATA_API", permissionStatus: "OPEN_LICENSE", category: "OPEN_DATA", robotsStatus: "NOT_APPLICABLE", termsStatus: "PERMITS" }, adapterExists).decision, "APPROVED");
 });
 
-test("registry: only open-data APIs are approved at seed time; prohibited ones are blocked", () => {
+test("registry: approved sources are open data or official sites read for facts only; prohibited ones are blocked", () => {
+  const approved: string[] = [];
   for (const s of SOURCE_SEEDS) {
     const d = evaluateCompliance(
       {
@@ -63,9 +64,22 @@ test("registry: only open-data APIs are approved at seed time; prohibited ones a
       },
       adapterExists,
     ).decision;
-    if (d === "APPROVED") assert.equal(s.category, "OPEN_DATA", s.key);
+    if (d === "APPROVED") {
+      approved.push(s.key);
+      if (s.category === "OPEN_DATA") assert.equal(s.permissionStatus, "OPEN_LICENSE", s.key);
+      else {
+        assert.ok(["RESIDENCE_OPERATOR", "UNIVERSITY", "PUBLIC_INSTITUTION"].includes(s.category), s.key);
+        assert.equal(s.permissionStatus, "NOT_REQUIRED", s.key);
+        assert.equal(s.contentPolicy, "FACTS_ONLY", s.key);
+        assert.equal(s.imagePolicy, "NONE", s.key);
+        assert.ok(s.robotsNotes && s.termsNotes && s.reviewedOn, `${s.key}: the review is recorded`);
+      }
+      const schema = getAdapter(s.adapterKey)?.configSchema;
+      if (schema) assert.ok(schema.safeParse(s.config ?? {}).success, `${s.key}: configuration`);
+    }
     if (prohibitedReason(s.domain)) assert.equal(d, "BLOCKED", s.key);
   }
+  assert.deepEqual(approved.sort(), ["aui-housing", "bayt-al-maarifa", "onousc", "openstreetmap", "wikidata"]);
   assert.equal(new Set(SOURCE_SEEDS.map((s) => s.key)).size, SOURCE_SEEDS.length, "unique keys");
 });
 

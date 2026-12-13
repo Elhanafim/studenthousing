@@ -6,6 +6,7 @@ import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
+import { Prisma } from "@prisma/client";
 
 const DB = process.env.DATABASE_URL ?? "";
 const enabled = /test/i.test(new URL(DB || "postgresql://x/none").pathname) && process.env.NODE_ENV === "test";
@@ -61,6 +62,25 @@ const server = http.createServer((req, res) => {
   if (path === "/rss/1") return send(200, "<html><body><h1>Studio Agdal</h1><p>Ce logement est déjà loué.</p></body></html>");
   if (path === "/sitemap-coupure.xml") return send(200, `<?xml version="1.0"?><urlset><url><loc>${base}/coupure/1</loc></url></urlset>`, "application/xml");
   if (path === "/coupure/1") return void req.socket.destroy();
+  if (path === "/annuaire/cites") {
+    return send(200, `<html><body><table><thead><tr><th>Ville</th><th>Cité</th><th>Genre</th><th>Adresse</th><th>Tél</th><th>Fax</th><th>Services</th></tr></thead><tbody>
+      <tr><td>Rabat</td><td>Agdal</td><td>Filles</td><td>Avenue Omar ibnou khatab ; BP : 719</td><td>05 37 77 36 16</td><td></td><td><ul><li title="Restauration"></li><li title="Bibliothèque"></li></ul></td></tr>
+      <tr><td>Rabat</td><td>Souissi I</td><td>Garçons</td><td>Avenue Allal el Fassi, route de Témara</td><td>05 37 77 21 95</td><td></td><td></td></tr>
+      <tr><td>Casablanca</td><td>Casablanca</td><td>Filles-Garçons</td><td>Route El-jadida K7 BP 8051</td><td>05 22 25 33 35</td><td></td><td></td></tr>
+    </tbody></table></body></html>`);
+  }
+  if (path === "/annuaire/residences") {
+    return send(200, `<html><body><table><thead><tr><th>Ville</th><th>Résidence</th><th>Sécteur</th></tr></thead><tbody>
+      <tr><td>Rabat</td><td>Bayt al Maârifa</td><td>Privé</td></tr>
+      <tr><td>Rabat</td><td>Dar Taliba</td><td>Public</td></tr>
+      <tr><td>Tanger</td><td>Dar Taliba &lt;Foyer de jeunes filles Habiba Amor&gt;</td><td>Public</td></tr>
+    </tbody></table></body></html>`);
+  }
+  if (path === "/exploitant/rabat") {
+    return send(200, `<html><head><title>Bayt Al Maârifa Rabat</title><meta name="description" content="La résidence compte 1 667 lits, chambres simples ou doubles avec kitchenette."></head>
+      <body><h1>Bayt Al Maârifa Rabat</h1><p>Rabat en chiffres : 1 667 lits, 14 chambres pour personnes à mobilité réduite (PMR), 7 pavillons filles, 1 pavillon garçons.</p>
+      <p>Sécurité et télésurveillance 24h/24, service de nettoyage.</p></body></html>`);
+  }
   send(404, "not found");
 });
 
@@ -331,4 +351,122 @@ test("retention: old logs and caches are pruned; status changes and listings are
   assert.equal(await p.robotsCache.count({ where: { origin: "https://retention.test" } }), 0);
   assert.equal(await p.externalListing.count(), listingsBefore, "no listing is ever deleted");
   assert.ok(stats.logs >= 2 && stats.verificationChecks >= 1 && stats.fetchCache >= 1 && stats.robotsCache >= 1);
+});
+
+test("residence directory: an official directory's rows become residences; the operator's own site completes the same entry", { skip: !enabled }, async () => {
+  const p = m.prisma;
+  const rabat = await p.city.findUniqueOrThrow({ where: { name: "Rabat" } });
+  const inRabat = { cityId: rabat.id, regionId: rabat.regionId };
+  // Already in the directory: one found by another source and waiting for review, one an administrator rejected.
+  const waiting = await p.residence.create({ data: { ...inRabat, slug: "cite-universitaire-agdal-rabat", name: "Cité Universitaire Agdal", sourceId: sourceA, facilities: ["wifi"] } });
+  const rejected = await p.residence.create({ data: { ...inRabat, slug: "cite-universitaire-souissi-i-rabat", name: "Cité universitaire Souissi I", reviewStatus: "REJECTED", reviewedAt: new Date() } });
+  const official = {
+    category: "PUBLIC_INSTITUTION" as const, websiteUrl: `${base}/`, domain: "127.0.0.1", acquisitionMethod: "HTML" as const,
+    permissionStatus: "NOT_REQUIRED" as const, robotsStatus: "ALLOWED" as const, termsStatus: "SILENT" as const,
+    contentPolicy: "FACTS_ONLY" as const, imagePolicy: "NONE" as const, autoApprove: true, complianceDecision: "APPROVED" as const, isActive: true,
+    minRequestIntervalMs: 0,
+  };
+  const directory = await p.housingSource.create({
+    data: { ...official, key: "fixture-annuaire", name: "Annuaire public", adapterKey: "onousc-directory", config: { pages: [`${base}/annuaire/cites`, `${base}/annuaire/residences`] } },
+  });
+  const { job } = await runJob("DISCOVER_RESIDENCES", directory.id);
+  assert.equal(job.status, "SUCCEEDED", job.lastError ?? "");
+  const rows = await p.residence.findMany({ where: { sourceRefs: { some: { sourceId: directory.id } } }, include: { city: true } });
+  assert.equal(rows.length, 6);
+  const byName = new Map(rows.map((r) => [r.name, r]));
+
+  const agdal = await p.residence.findUniqueOrThrow({ where: { id: waiting.id } });
+  assert.equal(agdal.reviewStatus, "APPROVED", "confirmed as student housing by a trusted source");
+  assert.equal(agdal.kind, "PUBLIC_UNIVERSITY_RESIDENCE");
+  assert.equal(agdal.genderPolicy, "FEMALE_ONLY");
+  assert.deepEqual(agdal.facilities, ["library", "restaurant", "wifi"], "facilities add up across sources");
+  assert.match(agdal.phone ?? "", /537773616$/);
+  const souissi = await p.residence.findUniqueOrThrow({ where: { id: rejected.id } });
+  assert.equal(souissi.reviewStatus, "REJECTED", "an administrator's rejection stands");
+  assert.equal(byName.get("Cité universitaire Souissi I")?.city?.name, "Rabat", "the stated city wins over a town named in the address");
+  assert.equal(byName.get("Cité universitaire Casablanca")?.genderPolicy, "MIXED");
+  const foyer = byName.get("Dar Taliba « Foyer de jeunes filles Habiba Amor »");
+  assert.equal(foyer?.kind, "FOYER");
+  assert.equal(foyer?.genderPolicy, "FEMALE_ONLY");
+  assert.equal(foyer?.city?.name, "Tanger");
+  assert.ok(rows.every((r) => r.description === null && r.website === null), "facts only, no website guessed");
+
+  const operator = await p.housingSource.create({
+    data: {
+      ...official, category: "RESIDENCE_OPERATOR", key: "fixture-exploitant", name: "Exploitant", adapterKey: "residence-website",
+      config: { residences: [{ externalId: "rabat", name: "Bayt Al Maârifa", city: "Rabat", pages: [`${base}/exploitant/rabat`] }] },
+    },
+  });
+  const listed = byName.get("Bayt al Maârifa");
+  assert.ok(listed);
+  const second = await runJob("DISCOVER_RESIDENCES", operator.id);
+  assert.equal(second.job.status, "SUCCEEDED", second.job.lastError ?? "");
+  const merged = await p.residence.findUniqueOrThrow({ where: { id: listed.id }, include: { sourceRefs: true } });
+  assert.equal(merged.sourceRefs.length, 2, "one residence, two sources");
+  assert.equal(merged.genderPolicy, "SEPARATE_BUILDINGS");
+  assert.ok(merged.facilities.includes("accessibility") && merged.facilities.includes("security"), merged.facilities.join(","));
+  assert.equal(merged.website, base);
+  assert.equal(merged.description, null, "the operator's text is not republished under a facts-only policy");
+
+  // The directory's next pass changes nothing, and its "not specified" erases nothing.
+  const again = await runJob("DISCOVER_RESIDENCES", directory.id);
+  assert.equal(again.job.status, "SUCCEEDED", again.job.lastError ?? "");
+  const stats = again.job.stats as Record<string, number>;
+  assert.equal(stats.created, 0);
+  assert.equal(stats.updated, 0, JSON.stringify(stats));
+  assert.equal(stats.unchanged, 6);
+  assert.equal((await p.residence.findUniqueOrThrow({ where: { id: listed.id } })).genderPolicy, "SEPARATE_BUILDINGS");
+
+  // The public directory: everything but what an administrator rejected, approved first.
+  const { findResidences } = await import("../../src/lib/queries/residences");
+  const unreviewed = await p.residence.create({ data: { ...inRabat, slug: "residence-les-jardins-rabat", name: "Résidence Les Jardins", completenessScore: 100 } });
+  const ids = (await findResidences({ city: "rabat" })).rows.map((r) => r.id);
+  assert.ok(ids.includes(unreviewed.id), "waiting for review: shown");
+  assert.ok(!ids.includes(rejected.id), "rejected: hidden");
+  assert.equal(ids.at(-1), unreviewed.id, "listed after every approved residence, whatever its completeness");
+});
+
+test("registry review: applied once to a source already in the database, never over a person's review", { skip: !enabled }, async () => {
+  const p = m.prisma;
+  const marker = "system:registre-2026-12-13";
+  const first = await m.seed.seedSources();
+  assert.ok(first.created > 0);
+  let onousc = await p.housingSource.findUniqueOrThrow({ where: { key: "onousc" } });
+  assert.equal(onousc.complianceDecision, "APPROVED");
+  assert.equal(onousc.isActive, true);
+  assert.ok(await p.sourcePermission.count({ where: { sourceId: onousc.id, reviewedBy: marker } }), "seeded with the review's marker");
+
+  // As in production: both rows were seeded before the review; an administrator has looked at one of them.
+  const asBefore = {
+    complianceDecision: "PENDING_REVIEW" as const, isActive: false, adapterKey: null, config: Prisma.DbNull, autoApprove: false,
+    robotsStatus: "UNREACHABLE" as const, robotsNotes: null, termsStatus: "NOT_REVIEWED" as const, termsNotes: null,
+    permissionStatus: "UNKNOWN" as const, permissionEvidence: null,
+  };
+  for (const key of ["onousc", "aui-housing"]) {
+    const s = await p.housingSource.update({ where: { key }, data: asBefore });
+    await p.sourcePermission.deleteMany({ where: { sourceId: s.id } });
+    await p.sourcePermission.create({ data: { sourceId: s.id, kind: "DECISION", status: "PENDING_REVIEW", reviewedBy: "system:registre-initial" } });
+  }
+  const aui = await p.housingSource.findUniqueOrThrow({ where: { key: "aui-housing" } });
+  await p.sourcePermission.create({ data: { sourceId: aui.id, kind: "TERMS_REVIEW", status: "NOT_REVIEWED", notes: "Question posée à l'université", reviewedBy: "admin-user-id" } });
+
+  const second = await m.seed.seedSources();
+  assert.equal(second.created, 0);
+  assert.equal(second.reviewed, 1);
+  onousc = await p.housingSource.findUniqueOrThrow({ where: { key: "onousc" } });
+  assert.equal(onousc.complianceDecision, "APPROVED");
+  assert.equal(onousc.isActive, true);
+  assert.equal(onousc.adapterKey, "onousc-directory");
+  assert.equal(onousc.robotsStatus, "ALLOWED");
+  assert.deepEqual(onousc.robotsCheckedAt, new Date("2026-12-13T12:00:00Z"));
+  const kinds = (await p.sourcePermission.findMany({ where: { sourceId: onousc.id, reviewedBy: marker } })).map((r) => r.kind).sort();
+  assert.deepEqual(kinds, ["DECISION", "DECISION", "ROBOTS_CHECK", "TERMS_REVIEW"], "permission, robots, terms and decision recorded");
+  const auiAfter = await p.housingSource.findUniqueOrThrow({ where: { key: "aui-housing" } });
+  assert.equal(auiAfter.complianceDecision, "PENDING_REVIEW", "reviewed by a person: their decision stands");
+  assert.equal(auiAfter.isActive, false);
+
+  const audit = await p.sourcePermission.count();
+  const third = await m.seed.seedSources();
+  assert.equal(third.reviewed, 0, "applied once");
+  assert.equal(await p.sourcePermission.count(), audit);
 });

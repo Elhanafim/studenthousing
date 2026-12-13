@@ -1,9 +1,15 @@
 # Source directory
 
 The source registry is seeded from `src/lib/collector/sources-registry.ts` and kept in
-`HousingSource`. Every check below was made on **10 December 2026**; the Overpass
-servers were checked again on 11 December 2026. Each review is also stored in
-`SourcePermission`, so the admin "Sources" tab shows who decided what, and when.
+`HousingSource`. The first checks were made on **10 December 2026** (the Overpass
+servers again on 11 December). A second review on **13 December 2026** approved the
+official directory of the ONOUSC and the official sites of two housing operators.
+Each review is also stored in `SourcePermission`, so the admin "Sources" tab shows who
+decided what, and when.
+
+A registry entry with `reviewedOn` is applied once to a source already in the database,
+at the next seed (production runs the seed on each deploy). It is never applied to a
+source an administrator has reviewed or edited: their decision stands.
 
 The decision for each source comes from `evaluateCompliance()` (see ARCHITECTURE.md).
 A source collects only when it is **APPROVED and active**.
@@ -14,6 +20,9 @@ A source collects only when it is **APPROVED and active**.
 |---|---|---|---|---|
 | **Wikidata** (`wikidata`) | Universities and higher-education institutions in Morocco: name, kind (public or private, where stated), city, website | CC0. Wikimedia User-Agent policy followed (identified agent) | One SPARQL query per run to `query.wikidata.org` (adapter `wikidata-universities`) | 2 s minimum; every 30 days |
 | **OpenStreetMap** (`openstreetmap`) | University residences, dormitories, internats and foyers mapped in OSM, with any gender tag | ODbL. "© les contributeurs d'OpenStreetMap" is shown on every page that displays these data. Overpass usage rules followed | Overpass API, one POST per tile: 12 regions in 138 tiles of at most 1° (adapter `osm-overpass`) | 10 s minimum; weekly |
+| **ONOUSC** (`onousc`) | The 30 public cités universitaires (city, name, gender, address, switchboard, services) and 35 private residences, Dar Taliba and Dar Talib (city, name, sector) | Official site of a public office; robots.txt allows every page; no terms published. Facts only, no text, no photos, a link to the office's page | Its two public tables, `/reseaux-des-cites-universitaires` and `/residences-privees-et-dour-attaliba` (adapter `onousc-directory`) | 5 s minimum; weekly |
+| **Bayt Al Maârifa** (`bayt-al-maarifa`) | Its residences in Rabat, Casablanca, Meknès and El Jadida: facilities, girls' and boys' pavilions | Operator's own site; robots.txt allows every page; no terms published. Facts only. `www.baytalmaarifa.ma` has an invalid certificate, so only `baytalmaarifa.ma` is read | One page per residence (adapter `residence-website`) | 5 s minimum; weekly |
+| **Al Akhawayn University** (`aui-housing`) | Housing on its Ifrane campus | University's own site; robots.txt allows the housing page; the privacy policy says nothing on reuse. Facts only, no names of people | One page (adapter `residence-website`) | 5 s minimum; weekly |
 
 Overpass servers, tried in this order (`OVERPASS_ENDPOINTS` overrides the list):
 
@@ -31,12 +40,9 @@ granted), and for HTML sources the pages to read set in the source configuration
 
 | Source | Category | robots.txt (10/12/2026) | What is missing | Recommended path |
 |---|---|---|---|---|
-| Bayt Al Maarifa (Dyar Al Madina) | Residence operator | Allows all pages | Terms not read; residence pages not listed in config | Read the legal notice, list each residence page, then decide; or ask the operator for a feed |
-| Twenty Campus | Residence operator | Allows all pages | Terms not read; Moroccan pages to confirm | Same |
-| Université Cadi Ayyad — hébergement (`sustainable.uca.ma`) | University | Public pages allowed | Terms not read; exact pages to designate | Same |
-| Al Akhawayn University — campus housing | University | Public pages allowed | Terms not read. Housing is reserved for its own students | Facts only |
-| Université Internationale de Rabat | University | Unreachable | Everything | Retry; or ask the university |
-| ONOUSC — public cités universitaires | Public institution | Unreachable (503 / timeout) | Everything | A data-sharing agreement is the safest route to the official list |
+| Twenty Campus | Residence operator | Allows all pages | On 13/12 its residence and city sitemaps listed French cities only: no Moroccan page to read | Ask the operator, or list a Moroccan page once one exists |
+| Université Cadi Ayyad — hébergement (`sustainable.uca.ma`) | University | Public pages allowed | Its cités in Marrakech already come from the ONOUSC list | Nothing to add for now |
+| Université Internationale de Rabat | University | On 13/12 `www.uir.ac.ma` had an invalid TLS certificate | Everything | Not read while the certificate is invalid (never bypassed); or ask the university |
 | AMCI — international cité | Public institution | 403 to automated requests | — | **Manual verification only.** The site refuses robots, and that refusal is respected |
 | Casita | Aggregator | Allows all except `/api/` | Terms page 404 | Ask for partner access (feed), not page reading |
 | Dorms.com | Aggregator | Cloudflare content signals (search=yes, ai-train=no) | Terms page 404 | Partner feed |
@@ -83,6 +89,7 @@ registered are skipped. A candidate becomes a source only after the review descr
 | `rss-feed` | An agency's or residence's RSS / Atom feed | `feeds[]` |
 | `jsonld-sitemap` | A permitted site that describes its listings in schema.org JSON-LD | `sitemaps[]` (optional, otherwise read from robots.txt), `include` (URL pattern), `maxPagesPerRun` |
 | `residence-website` | An operator's own public pages | `residences[]`: `externalId`, `name`, `city`, `pages[]` (at most 10 each) |
+| `onousc-directory` | The ONOUSC's two public tables | `pages[]` (optional; defaults to the two pages) |
 | `osm-overpass` | OpenStreetMap | `allowedHosts` |
 | `wikidata-universities` | Wikidata | — |
 

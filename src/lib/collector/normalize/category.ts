@@ -39,7 +39,8 @@ const AMENITIES: Record<string, RegExp[]> = {
   study_room: [w("salle d etude|espace d etude|study room|bibliotheque|قاعه المراجعه")],
   restaurant: [w("restaurant|cantine|cafeteria|restauration|مطعم|مقصف")],
   cleaning: [w("menage|nettoyage|cleaning|housekeeping|تنظيف")],
-  accessibility: [w("pmr|mobilite reduite|accessible|handicap|wheelchair|ذوي الاحتياجات")],
+  // Not the bare word "accessible": "prix accessibles", "accessible en tram".
+  accessibility: [w("pmr|mobilite reduite|handicap|handicapes?|handicapees?|fauteuils? roulants?|wheelchair|ذوي الاحتياجات")],
   gym: [w("salle de sport|gym|fitness|قاعه الرياضه")],
 };
 
