@@ -7,7 +7,7 @@ import type { RawResidence } from "../adapters/types";
 import { inMorocco } from "../geo/distance";
 import type { GeoIndex } from "../geo/index";
 import { normalizeMoroccanPhone } from "../normalize/contact";
-import { cleanText, fold, slugify } from "../normalize/text";
+import { cleanText, excerpt, fold, slugify } from "../normalize/text";
 import { registrableDomain } from "../compliance";
 
 export type ResidenceOutcome = { status: "created" | "updated" | "unchanged"; id: string } | { status: "rejected"; reason: string };
@@ -61,6 +61,30 @@ function completeness(r: Partial<Residence>, roomTypes: number, prices: number):
   return checks.reduce((s, [ok, w]) => s + (ok ? w : 0), 0);
 }
 
+/**
+ * Free text (description, application procedure) only as far as the source permits:
+ * in full under an open licence, an agreement or a FULL policy, as a short excerpt
+ * under EXCERPT, and not at all from a source whose policy is facts only or link only.
+ */
+export function permittedText(source: Pick<HousingSource, "contentPolicy" | "permissionStatus">, text: string | null | undefined, max: number): string | null {
+  if (source.contentPolicy === "FULL" || source.permissionStatus === "OPEN_LICENSE" || source.permissionStatus === "GRANTED") return cleanText(text, max);
+  if (source.contentPolicy === "EXCERPT") return excerpt(text, Math.min(max, 280));
+  return null;
+}
+
+/** Values that say nothing: a source that does not know never erases what another source said. */
+const UNKNOWN_VALUE: Partial<Record<string, string>> = { kind: "OTHER", studentClassification: "NOT_CONFIRMED", genderPolicy: "NOT_SPECIFIED" };
+const isUnknown = (field: string, v: unknown) => v == null || (Array.isArray(v) && !v.length) || UNKNOWN_VALUE[field] === v;
+
+/** Equality of stored and new values, whatever the key order of JSON objects. */
+function sameValue(a: unknown, b: unknown): boolean {
+  const stable = (x: unknown) =>
+    JSON.stringify(x ?? null, (_k, v: unknown) =>
+      v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([p], [q]) => (p < q ? -1 : p > q ? 1 : 0))) : v,
+    );
+  return stable(a) === stable(b);
+}
+
 async function uniqueSlug(base: string): Promise<string> {
   let slug = base.slice(0, 80);
   for (let i = 2; await prisma.residence.findUnique({ where: { slug }, select: { id: true } }); i++) slug = `${base.slice(0, 76)}-${i}`;
@@ -106,7 +130,11 @@ export async function ingestResidence(raw: RawResidence, env: { source: HousingS
   let lng = raw.location?.lng ?? null;
   if (lat != null && lng != null && !inMorocco(lat, lng)) lat = lng = null;
   const coords = lat != null && lng != null ? { lat, lng } : null;
-  const resolved = geo.resolveCity([raw.location?.city, raw.location?.address, raw.location?.neighborhood], [name], coords);
+  // The city the source states wins over a town named in the street address
+  // ("Route El Jadida" in Casablanca, "Route Casa" in Settat).
+  const resolved =
+    (raw.location?.city ? geo.resolveCity([raw.location.city], []) : null) ??
+    geo.resolveCity([raw.location?.city, raw.location?.address, raw.location?.neighborhood], [name], coords);
   if (!resolved) return { status: "rejected", reason: "Ville marocaine non identifiée" };
   const city = resolved.city;
 
@@ -123,7 +151,7 @@ export async function ingestResidence(raw: RawResidence, env: { source: HousingS
     studentClassification: student,
     genderPolicy: gender.policy,
     genderPolicySource: gender.source,
-    description: cleanText(raw.description, 2_000),
+    description: permittedText(source, raw.description, 2_000),
     regionId: city.regionId,
     cityId: city.id,
     neighborhoodName: cleanText(raw.location?.neighborhood, 120),
@@ -138,7 +166,7 @@ export async function ingestResidence(raw: RawResidence, env: { source: HousingS
     phone: normalizeMoroccanPhone(raw.phone ?? null) ?? cleanText(raw.phone, 40),
     bookingUrl: raw.bookingUrl && /^https?:\/\//i.test(raw.bookingUrl) ? raw.bookingUrl : null,
     facilities,
-    applicationProcedure: cleanText(raw.applicationProcedure, 1_000),
+    applicationProcedure: permittedText(source, raw.applicationProcedure, 1_000),
     capacityBeds: typeof raw.capacityBeds === "number" && raw.capacityBeds > 0 && raw.capacityBeds < 20_000 ? Math.round(raw.capacityBeds) : null,
     images: source.imagePolicy === "NONE" || !raw.images?.length ? undefined : (raw.images.slice(0, 12) as unknown as Prisma.InputJsonValue),
     attribution: raw.attribution ?? null,
@@ -150,18 +178,28 @@ export async function ingestResidence(raw: RawResidence, env: { source: HousingS
 
   if (existing) {
     // Fill what is missing; a field already set (by an admin, a provider or another
-    // source) is only replaced by the source that set it.
+    // source) is only replaced by the source that created the row. Facilities add up
+    // across sources. Only real changes are written.
     const ownedBySource = existing.sourceId === source.id;
+    const adminLocked = existing.verificationStatus === "ADMIN_VERIFIED" || existing.verificationStatus === "PROVIDER_CONFIRMED";
     const patch: Prisma.ResidenceUpdateInput = {};
     for (const [k, v] of Object.entries(fields) as [keyof typeof fields, unknown][]) {
-      if (v == null || (Array.isArray(v) && !v.length)) continue;
+      if (isUnknown(k, v) || (k === "geoPrecision" && !coords)) continue;
       const current = existing[k as keyof Residence];
-      const empty = current == null || (Array.isArray(current) && !current.length) || current === "OTHER" || current === "NOT_CONFIRMED" || current === "NOT_SPECIFIED";
-      const adminLocked = existing.verificationStatus === "ADMIN_VERIFIED" || existing.verificationStatus === "PROVIDER_CONFIRMED";
-      if (empty || (ownedBySource && !adminLocked)) (patch as Record<string, unknown>)[k] = v;
+      let next = v;
+      if (k === "facilities" && !adminLocked) next = [...new Set([...((current as string[] | null) ?? []), ...(v as string[])])].sort();
+      const replaceable = isUnknown(k, current) || (!adminLocked && (ownedBySource || k === "facilities"));
+      if (replaceable && !sameValue(current, next)) (patch as Record<string, unknown>)[k] = next;
     }
     if (!existing.osmId && raw.osmId) patch.osmId = raw.osmId;
     if (!existing.wikidataId && raw.wikidataId) patch.wikidataId = raw.wikidataId;
+    // A residence still waiting for review is approved when a trusted source confirms
+    // it is student housing, as it would have been had that source found it first.
+    // An administrator's decision is never overridden.
+    if (existing.reviewStatus === "PENDING" && !existing.reviewedById && source.autoApprove && student !== "NOT_CONFIRMED") {
+      patch.reviewStatus = "APPROVED";
+      patch.reviewedAt = now;
+    }
     status = Object.keys(patch).length ? "updated" : "unchanged";
     if (status === "updated") await prisma.residence.update({ where: { id: existing.id }, data: patch });
     id = existing.id;

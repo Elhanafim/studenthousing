@@ -1,7 +1,12 @@
-// Initial source registry: what was checked on each site on 10 December 2026 and the
-// decision that follows. Only open-data APIs are approved and active at seed time.
-// Everything else waits for a human review of its terms and permission; prohibited
-// platforms are blocked and cannot be activated (see compliance.ts).
+// Source registry: what was checked on each site and the decision that follows.
+// First review on 10 December 2026: only open-data APIs were approved. Second review
+// on 13 December 2026: the official directory of the ONOUSC and the official sites of
+// two housing operators (facts only, no text, no photos). Everything else waits for a
+// review of its terms or a permission; prohibited platforms are blocked and cannot be
+// activated (see compliance.ts).
+//
+// An entry with `reviewedOn` is applied once to a source that already exists in the
+// database, unless an administrator has reviewed or edited that source (see seed.ts).
 
 import type { HousingSource } from "@prisma/client";
 import { COLLECTOR } from "./config";
@@ -14,9 +19,15 @@ export type SourceSeed = Pick<HousingSource, "key" | "name" | "category" | "webs
       | "termsStatus" | "termsUrl" | "termsNotes" | "contentPolicy" | "imagePolicy" | "autoApprove" | "trustLevel"
       | "minRequestIntervalMs" | "maxRequestsPerRun" | "discoveryIntervalMinutes" | "supportedCities" | "supportedCategories" | "notes"
     >
-  > & { config?: Record<string, unknown> };
+  > & {
+    config?: Record<string, unknown>;
+    /** Date (YYYY-MM-DD) of a review made after the source was first seeded. */
+    reviewedOn?: string;
+  };
 
 const CHECKED = "Vérifié le 10/12/2026";
+const REVIEWED = "Vérifié le 13/12/2026";
+const SECOND_REVIEW = "2026-12-13";
 
 export const SOURCE_SEEDS: SourceSeed[] = [
   // ─── Open data: approved, integrated ────────────────────────────────────────
@@ -72,23 +83,107 @@ export const SOURCE_SEEDS: SourceSeed[] = [
     notes: "Résidences universitaires, internats, foyers et universités cartographiés. Les cités universitaires publiques n'y sont pas toutes.",
   },
 
-  // ─── Residence operators and universities: pending review ───────────────────
+  // ─── Official directories and operators' own sites: approved, facts only ───
+  {
+    key: "onousc",
+    name: "ONOUSC — cités universitaires et résidences",
+    category: "PUBLIC_INSTITUTION",
+    websiteUrl: "https://www.onousc.ma/",
+    domain: "onousc.ma",
+    acquisitionMethod: "HTML",
+    adapterKey: "onousc-directory",
+    config: {
+      pages: ["https://www.onousc.ma/reseaux-des-cites-universitaires", "https://www.onousc.ma/residences-privees-et-dour-attaliba"],
+    },
+    apiAvailability: "NONE",
+    permissionStatus: "NOT_REQUIRED",
+    permissionEvidence:
+      "Site officiel de l'Office, établissement public. Seuls des faits publiés pour informer les étudiants sont repris (ville, nom, genre, adresse, standard, services), avec un lien vers la page de l'Office ; aucun texte, aucune photo.",
+    robotsStatus: "ALLOWED",
+    robotsNotes: `${REVIEWED} : robots.txt de www.onousc.ma (« User-agent: * », « Disallow: » vide) n'interdit aucune page ; les deux pages lues répondent 200 (le site était injoignable le 10/12).`,
+    termsStatus: "SILENT",
+    termsNotes: `${REVIEWED} : aucune condition d'utilisation ni mention légale publiée ; rien n'interdit la reprise des informations publiques.`,
+    contentPolicy: "FACTS_ONLY",
+    imagePolicy: "NONE",
+    autoApprove: true,
+    trustLevel: 85,
+    minRequestIntervalMs: 5_000,
+    maxRequestsPerRun: 6,
+    discoveryIntervalMinutes: COLLECTOR.schedule.discoverResidencesMinutes,
+    supportedCategories: ["RESIDENCE"],
+    reviewedOn: SECOND_REVIEW,
+    notes: "Office national des œuvres universitaires : liste officielle des 30 cités universitaires publiques et de 35 résidences privées, Dar Taliba et Dar Talib. Deux pages lues par passage. Une convention d'échange de données reste la voie la plus sûre à terme.",
+  },
   {
     key: "bayt-al-maarifa",
-    name: "Bayt Al Maarifa (Dyar Al Madina)",
+    name: "Bayt Al Maârifa",
     category: "RESIDENCE_OPERATOR",
-    websiteUrl: "https://www.baytalmaarifa.ma/",
+    websiteUrl: "https://baytalmaarifa.ma/",
     domain: "baytalmaarifa.ma",
     acquisitionMethod: "HTML",
     adapterKey: "residence-website",
+    config: {
+      residences: [
+        { externalId: "rabat", name: "Bayt Al Maârifa", city: "Rabat", pages: ["https://baytalmaarifa.ma/bayt-al-maarifa-rabat/"] },
+        { externalId: "casablanca", name: "Bayt Al Maârifa", city: "Casablanca", pages: ["https://baytalmaarifa.ma/bayt-al-maarifa-casablanca/"] },
+        { externalId: "meknes", name: "Bayt Al Maârifa", city: "Meknès", pages: ["https://baytalmaarifa.ma/bayt-al-maarifa-meknes/"] },
+        { externalId: "el-jadida", name: "Bayt Al Maârifa", city: "El Jadida", pages: ["https://baytalmaarifa.ma/bayt-al-maarifa-el-jadida/"] },
+      ],
+    },
+    apiAvailability: "NONE",
+    permissionStatus: "NOT_REQUIRED",
+    permissionEvidence:
+      "Site officiel de l'exploitant. Seuls des faits sur ses propres résidences sont repris (ville, équipements, pavillons), avec un lien vers ses pages ; aucun texte, aucune photo.",
     robotsStatus: "ALLOWED",
-    robotsNotes: `${CHECKED} : robots.txt (Yoast) n'interdit aucune page ; le plan de site répond 403 sans User-Agent.`,
-    termsStatus: "NOT_REVIEWED",
+    robotsNotes: `${REVIEWED} : robots.txt de baytalmaarifa.ma (« Disallow: » vide) n'interdit aucune page. Le certificat de www.baytalmaarifa.ma n'est pas valide : seul le domaine sans « www » est utilisé.`,
+    termsStatus: "SILENT",
+    termsNotes: `${REVIEWED} : ni conditions d'utilisation ni mentions légales publiées ; le lien « politique de confidentialité » mène à une page introuvable.`,
     contentPolicy: "FACTS_ONLY",
     imagePolicy: "NONE",
+    autoApprove: true,
+    trustLevel: 75,
+    minRequestIntervalMs: 5_000,
+    maxRequestsPerRun: 8,
+    discoveryIntervalMinutes: COLLECTOR.schedule.discoverResidencesMinutes,
     supportedCategories: ["RESIDENCE"],
-    notes: "Résidences étudiantes privées (presse : Casablanca, Rabat, El Jadida, Meknès). À faire : lire les mentions légales, renseigner les pages de chaque résidence dans la configuration, puis statuer.",
+    reviewedOn: SECOND_REVIEW,
+    notes: "Résidences étudiantes privées de Rabat (Madinat Al Irfane), Casablanca, Meknès et El Jadida, aussi listées par l'ONOUSC. Les pages d'inscription n'affichent que des frais de préinscription, pas de loyer mensuel.",
   },
+  {
+    key: "aui-housing",
+    name: "Al Akhawayn University — logement sur le campus",
+    category: "UNIVERSITY",
+    websiteUrl: "https://aui.ma/",
+    domain: "aui.ma",
+    acquisitionMethod: "HTML",
+    adapterKey: "residence-website",
+    config: {
+      residences: [
+        { externalId: "campus-ifrane", name: "Résidences du campus d'Al Akhawayn", city: "Ifrane", pages: ["https://aui.ma/fr/housing-and-residential-life-office"] },
+      ],
+    },
+    apiAvailability: "NONE",
+    permissionStatus: "NOT_REQUIRED",
+    permissionEvidence:
+      "Site officiel de l'université. Seuls des faits sur le logement de son campus sont repris, avec un lien vers sa page ; aucun texte, aucune photo, aucun nom de personne.",
+    robotsStatus: "ALLOWED",
+    robotsNotes: `${REVIEWED} : robots.txt de aui.ma n'interdit que des pages d'aperçu techniques ; la page du bureau du logement est autorisée.`,
+    termsStatus: "SILENT",
+    termsUrl: "https://aui.ma/privacy-policy",
+    termsNotes: `${REVIEWED} : la politique de confidentialité ne traite pas de la reprise des informations publiées et aucune condition d'utilisation ne l'interdit.`,
+    contentPolicy: "FACTS_ONLY",
+    imagePolicy: "NONE",
+    autoApprove: true,
+    trustLevel: 75,
+    minRequestIntervalMs: 5_000,
+    maxRequestsPerRun: 4,
+    discoveryIntervalMinutes: COLLECTOR.schedule.discoverResidencesMinutes,
+    supportedCategories: ["RESIDENCE"],
+    reviewedOn: SECOND_REVIEW,
+    notes: "Logement sur le campus d'Ifrane, réservé à ses étudiants : chambres simples, doubles, triples et studios, pavillons séparés.",
+  },
+
+  // ─── Residence operators and universities: pending review ───────────────────
   {
     key: "twenty-campus",
     name: "Twenty Campus",
@@ -103,7 +198,8 @@ export const SOURCE_SEEDS: SourceSeed[] = [
     contentPolicy: "FACTS_ONLY",
     imagePolicy: "NONE",
     supportedCategories: ["RESIDENCE"],
-    notes: "Exploitant français ; résidence Anfa à Casablanca (192 studios selon Médias24, juin 2025). Vérifier les pages marocaines.",
+    reviewedOn: SECOND_REVIEW,
+    notes: `Exploitant français ; résidence Anfa à Casablanca (192 studios selon Médias24, juin 2025). ${REVIEWED} : les plans de site des résidences et des villes ne listent que des villes françaises, aucune page marocaine à lire.`,
   },
   {
     key: "uca-housing",
@@ -119,38 +215,8 @@ export const SOURCE_SEEDS: SourceSeed[] = [
     contentPolicy: "FACTS_ONLY",
     imagePolicy: "NONE",
     supportedCategories: ["RESIDENCE"],
-    notes: "Cités universitaires de Marrakech et d'El Kelaa des Sraghna. Les pages précises restent à désigner.",
-  },
-  {
-    key: "aui-housing",
-    name: "Al Akhawayn University — logement sur le campus",
-    category: "UNIVERSITY",
-    websiteUrl: "https://www.aui.ma/",
-    domain: "aui.ma",
-    acquisitionMethod: "HTML",
-    adapterKey: "residence-website",
-    robotsStatus: "ALLOWED",
-    robotsNotes: `${CHECKED} : robots.txt n'interdit pas les pages publiques.`,
-    termsStatus: "NOT_REVIEWED",
-    contentPolicy: "FACTS_ONLY",
-    imagePolicy: "NONE",
-    supportedCategories: ["RESIDENCE"],
-    notes: "Logement sur le campus d'Ifrane, réservé à ses étudiants.",
-  },
-  {
-    key: "onousc",
-    name: "ONOUSC — cités universitaires publiques",
-    category: "PUBLIC_INSTITUTION",
-    websiteUrl: "https://www.onousc.ma/",
-    domain: "onousc.ma",
-    acquisitionMethod: "HTML",
-    robotsStatus: "UNREACHABLE",
-    robotsNotes: `${CHECKED} : site injoignable (HTTP 503 / délai dépassé).`,
-    termsStatus: "NOT_REVIEWED",
-    contentPolicy: "FACTS_ONLY",
-    imagePolicy: "NONE",
-    supportedCategories: ["RESIDENCE"],
-    notes: "Office national des œuvres universitaires : liste officielle des cités. À recontacter ; une convention d'échange de données serait la voie la plus sûre.",
+    reviewedOn: SECOND_REVIEW,
+    notes: `Cités universitaires de Marrakech et d'El Kelaa des Sraghna. ${REVIEWED} : les cités de Marrakech sont déjà reprises de la liste officielle de l'ONOUSC ; aucune page de ce site n'est utile en plus.`,
   },
   {
     key: "amci",
@@ -175,11 +241,12 @@ export const SOURCE_SEEDS: SourceSeed[] = [
     domain: "uir.ac.ma",
     acquisitionMethod: "HTML",
     robotsStatus: "UNREACHABLE",
-    robotsNotes: `${CHECKED} : site injoignable depuis l'environnement de test.`,
+    robotsNotes: `${CHECKED} : site injoignable depuis l'environnement de test. ${REVIEWED} : le certificat TLS de www.uir.ac.ma n'est pas valide ; le site n'est pas lu tant qu'il ne l'est pas.`,
     termsStatus: "NOT_REVIEWED",
     contentPolicy: "FACTS_ONLY",
     imagePolicy: "NONE",
     supportedCategories: ["RESIDENCE"],
+    reviewedOn: SECOND_REVIEW,
   },
   {
     key: "casita",

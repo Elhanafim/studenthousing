@@ -69,6 +69,14 @@ export const FACILITY_LABEL: Record<string, string> = {
   air_conditioning: "Climatisation",
   heating: "Chauffage",
   cleaning: "Ménage",
+  security: "Sécurité",
+  balcony: "Balcon ou terrasse",
+  elevator: "Ascenseur",
+  private_bathroom: "Salle de bain privée",
+  library: "Bibliothèque",
+  medical_center: "Centre médical",
+  sports_field: "Terrain de sport",
+  internet_room: "Salle d'internet",
 };
 
 export const METHOD_LABEL: Record<AcquisitionMethod, string> = {

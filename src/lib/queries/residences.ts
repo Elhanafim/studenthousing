@@ -50,8 +50,15 @@ export function lowestPrice(r: { roomTypes: { prices: { monthlyPrice: number | n
   return prices.length ? Math.min(...prices) : null;
 }
 
+/**
+ * What the public directory shows: every residence collected except those an
+ * administrator rejected. Entries still waiting for review are listed after the
+ * approved ones, and their cards say what is not confirmed yet.
+ */
+export const PUBLIC_REVIEW: Prisma.EnumReviewStatusFilter = { not: "REJECTED" };
+
 export function residenceWhere(f: ResidenceFilters, now = new Date()): Prisma.ResidenceWhereInput {
-  const and: Prisma.ResidenceWhereInput[] = [{ reviewStatus: "APPROVED" }];
+  const and: Prisma.ResidenceWhereInput[] = [{ reviewStatus: PUBLIC_REVIEW }];
   if (f.city) and.push({ city: { slug: f.city } });
   if (f.region) and.push({ region: { slug: f.region } });
   if (f.kind) and.push({ kind: f.kind });
@@ -89,7 +96,9 @@ export async function findResidences(f: ResidenceFilters) {
     prisma.residence.findMany({
       where,
       select: RESIDENCE_CARD_SELECT,
-      orderBy: [{ completenessScore: "desc" }, { name: "asc" }],
+      // Approved first: the enum is declared PENDING, APPROVED, REJECTED, and
+      // Postgres sorts an enum in declaration order.
+      orderBy: [{ reviewStatus: "desc" }, { completenessScore: "desc" }, { name: "asc" }],
       take: RESIDENCE_PAGE_SIZE,
       skip: (page - 1) * RESIDENCE_PAGE_SIZE,
     }),
@@ -98,16 +107,17 @@ export async function findResidences(f: ResidenceFilters) {
   return { rows, total, page };
 }
 
-/** Facilities present on at least one approved residence, for the filter. */
+/** Facilities present on at least one public residence, for the filter. */
 export async function residenceFacilities(): Promise<string[]> {
   const rows = await prisma.$queryRaw<{ f: string }[]>`
-    SELECT DISTINCT unnest("facilities") AS f FROM "Residence" WHERE "reviewStatus" = 'APPROVED' ORDER BY 1`;
+    SELECT DISTINCT unnest("facilities") AS f FROM "Residence" WHERE "reviewStatus" <> 'REJECTED' ORDER BY 1`;
   return rows.map((r) => r.f);
 }
 
 export const RESIDENCE_DETAIL_SELECT = {
   id: true,
   slug: true,
+  reviewStatus: true,
   name: true,
   nameAr: true,
   kind: true,
@@ -164,9 +174,9 @@ export const RESIDENCE_DETAIL_SELECT = {
 export type ResidenceDetailRow = Prisma.ResidenceGetPayload<{ select: typeof RESIDENCE_DETAIL_SELECT }>;
 
 export function findResidence(slug: string) {
-  return prisma.residence.findFirst({ where: { slug, reviewStatus: "APPROVED" }, select: RESIDENCE_DETAIL_SELECT });
+  return prisma.residence.findFirst({ where: { slug, reviewStatus: PUBLIC_REVIEW }, select: RESIDENCE_DETAIL_SELECT });
 }
 
 export function findResidencesById(ids: string[]) {
-  return prisma.residence.findMany({ where: { id: { in: ids.slice(0, MAX_COMPARED) }, reviewStatus: "APPROVED" }, select: RESIDENCE_DETAIL_SELECT });
+  return prisma.residence.findMany({ where: { id: { in: ids.slice(0, MAX_COMPARED) }, reviewStatus: PUBLIC_REVIEW }, select: RESIDENCE_DETAIL_SELECT });
 }

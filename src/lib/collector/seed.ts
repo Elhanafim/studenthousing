@@ -1,14 +1,15 @@
-// Idempotent seeds: geography (regions, cities) and the initial source registry.
-// Existing sources are never re-activated or downgraded by a seed, except that a
-// prohibited platform is always kept BLOCKED and inactive.
+// Idempotent seeds: geography (regions, cities) and the source registry.
+// An existing source changes only in two cases: a prohibited platform is always kept
+// BLOCKED and inactive, and a review dated in the registry (`reviewedOn`) is applied
+// once, unless an administrator has reviewed or edited that source.
 
-import type { Prisma } from "@prisma/client";
+import type { HousingSource, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { adapterExists } from "./adapters";
 import { evaluateCompliance, prohibitedReason } from "./compliance";
 import { CITIES, REGIONS, cityCoords } from "./geo/morocco";
 import { fold, slugify } from "./normalize/text";
-import { SOURCE_SEEDS } from "./sources-registry";
+import { SOURCE_SEEDS, type SourceSeed } from "./sources-registry";
 
 export async function seedGeography(): Promise<{ regions: number; cities: number }> {
   const regionIds = new Map<string, string>();
@@ -36,11 +37,59 @@ export async function seedGeography(): Promise<{ regions: number; cities: number
   return { regions: REGIONS.length, cities: CITIES.length };
 }
 
-export async function seedSources(): Promise<{ created: number; blocked: number; active: number }> {
+type Decision = ReturnType<typeof evaluateCompliance>;
+
+/**
+ * Applies a review recorded in the registry after the source was first seeded. It is
+ * applied once (its date marks the audit rows) and never over a person's work: a
+ * source an administrator has reviewed or edited keeps their decision.
+ */
+async function applyRegistryReview(existing: HousingSource, seed: SourceSeed, decision: Decision): Promise<boolean> {
+  const marker = `system:registre-${seed.reviewedOn}`;
+  const [done, byPerson, edits] = await Promise.all([
+    prisma.sourcePermission.count({ where: { sourceId: existing.id, reviewedBy: marker } }),
+    prisma.sourcePermission.count({ where: { sourceId: existing.id, NOT: { reviewedBy: { startsWith: "system" } } } }),
+    prisma.adminReview.count({ where: { entityType: "SOURCE", entityId: existing.id } }),
+  ]);
+  if (done || byPerson || edits) return false;
+
+  const { config, reviewedOn, ...fields } = seed;
+  const at = new Date(`${reviewedOn}T12:00:00Z`);
+  const robotsChanged = fields.robotsStatus !== undefined && (fields.robotsStatus !== existing.robotsStatus || (fields.robotsNotes ?? null) !== existing.robotsNotes);
+  const termsChanged = fields.termsStatus !== undefined && (fields.termsStatus !== existing.termsStatus || (fields.termsNotes ?? null) !== existing.termsNotes);
+  const permissionChanged =
+    fields.permissionStatus !== undefined && (fields.permissionStatus !== existing.permissionStatus || (fields.permissionEvidence ?? null) !== existing.permissionEvidence);
+  const rows: Prisma.SourcePermissionCreateWithoutSourceInput[] = [];
+  if (permissionChanged) {
+    const kind = fields.permissionStatus === "GRANTED" ? "PERMISSION_GRANTED" : existing.permissionStatus === "GRANTED" ? "PERMISSION_REVOKED" : "DECISION";
+    rows.push({ kind, status: fields.permissionStatus!, notes: fields.permissionEvidence ?? null, reviewedBy: marker });
+  }
+  if (robotsChanged) rows.push({ kind: "ROBOTS_CHECK", status: fields.robotsStatus!, notes: fields.robotsNotes ?? null, reviewedBy: marker });
+  if (termsChanged) rows.push({ kind: "TERMS_REVIEW", status: fields.termsStatus!, notes: fields.termsNotes ?? null, evidenceUrl: fields.termsUrl ?? null, reviewedBy: marker });
+  rows.push({ kind: "DECISION", status: decision.decision, notes: `Revue du registre du ${reviewedOn} : ${decision.reasons.join(" ")}`, reviewedBy: marker });
+
+  await prisma.housingSource.update({
+    where: { id: existing.id },
+    data: {
+      ...fields,
+      ...(config ? { config: config as Prisma.InputJsonValue } : {}),
+      robotsCheckedAt: robotsChanged ? at : existing.robotsCheckedAt,
+      termsReviewedAt: termsChanged ? at : existing.termsReviewedAt,
+      complianceDecision: decision.decision,
+      complianceReason: decision.reasons.join(" "),
+      isActive: decision.decision === "APPROVED",
+      permissions: { create: rows },
+    },
+  });
+  return true;
+}
+
+export async function seedSources(): Promise<{ created: number; reviewed: number; blocked: number; active: number }> {
   let created = 0;
+  let reviewed = 0;
   let blocked = 0;
   for (const seed of SOURCE_SEEDS) {
-    const { config, ...fields } = seed;
+    const { config, reviewedOn, ...fields } = seed;
     const existing = await prisma.housingSource.findUnique({ where: { key: seed.key } });
     const decision = evaluateCompliance(
       {
@@ -60,20 +109,24 @@ export async function seedSources(): Promise<{ created: number; blocked: number;
     );
     if (decision.decision === "BLOCKED") blocked++;
     if (!existing) {
+      // A source first seeded with a dated review carries that review's marker, so the
+      // review is not applied a second time.
+      const by = reviewedOn ? `system:registre-${reviewedOn}` : "system:registre-initial";
+      const reviewedAt = new Date(`${reviewedOn ?? "2026-12-10"}T12:00:00Z`);
       await prisma.housingSource.create({
         data: {
           ...fields,
           config: (config ?? undefined) as Prisma.InputJsonValue | undefined,
-          robotsCheckedAt: fields.robotsStatus && fields.robotsStatus !== "UNKNOWN" ? new Date("2026-12-10T12:00:00Z") : null,
-          termsReviewedAt: fields.termsStatus && fields.termsStatus !== "NOT_REVIEWED" ? new Date("2026-12-10T12:00:00Z") : null,
+          robotsCheckedAt: fields.robotsStatus && fields.robotsStatus !== "UNKNOWN" ? reviewedAt : null,
+          termsReviewedAt: fields.termsStatus && fields.termsStatus !== "NOT_REVIEWED" ? reviewedAt : null,
           complianceDecision: decision.decision,
           complianceReason: decision.reasons.join(" "),
           isActive: decision.decision === "APPROVED",
           permissions: {
             create: [
-              { kind: "DECISION", status: decision.decision, notes: decision.reasons.join(" "), reviewedBy: "system:registre-initial" },
-              ...(fields.robotsNotes ? [{ kind: "ROBOTS_CHECK" as const, status: fields.robotsStatus ?? "UNKNOWN", notes: fields.robotsNotes, reviewedBy: "system:registre-initial" }] : []),
-              ...(fields.termsNotes ? [{ kind: "TERMS_REVIEW" as const, status: fields.termsStatus ?? "NOT_REVIEWED", notes: fields.termsNotes, reviewedBy: "system:registre-initial" }] : []),
+              { kind: "DECISION", status: decision.decision, notes: decision.reasons.join(" "), reviewedBy: by },
+              ...(fields.robotsNotes ? [{ kind: "ROBOTS_CHECK" as const, status: fields.robotsStatus ?? "UNKNOWN", notes: fields.robotsNotes, reviewedBy: by }] : []),
+              ...(fields.termsNotes ? [{ kind: "TERMS_REVIEW" as const, status: fields.termsStatus ?? "NOT_REVIEWED", notes: fields.termsNotes, reviewedBy: by }] : []),
             ],
           },
         },
@@ -84,8 +137,10 @@ export async function seedSources(): Promise<{ created: number; blocked: number;
         where: { id: existing.id },
         data: { isActive: false, complianceDecision: "BLOCKED", complianceReason: `Source interdite : ${prohibitedReason(existing.domain)}` },
       });
+    } else if (reviewedOn && (await applyRegistryReview(existing, seed, decision))) {
+      reviewed++;
     }
   }
   const active = await prisma.housingSource.count({ where: { isActive: true } });
-  return { created, blocked, active };
+  return { created, reviewed, blocked, active };
 }

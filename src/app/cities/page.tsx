@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { publicExternalWhere } from "@/lib/queries/externalListings";
+import { PUBLIC_REVIEW } from "@/lib/queries/residences";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,7 @@ export default async function CitiesPage() {
     }),
     prisma.listing.groupBy({ by: ["city"], where: { isActive: true }, _count: true }),
     prisma.externalListing.groupBy({ by: ["cityId"], where: publicExternalWhere({}), _count: true }),
-    prisma.residence.groupBy({ by: ["cityId"], where: { reviewStatus: "APPROVED" }, _count: true }),
+    prisma.residence.groupBy({ by: ["cityId"], where: { reviewStatus: PUBLIC_REVIEW }, _count: true }),
     prisma.university.groupBy({ by: ["cityId"], _count: true }),
   ]);
   const nativeByName = new Map(native.map((r) => [r.city, r._count]));

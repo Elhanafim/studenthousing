@@ -24,6 +24,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return {
     title: `${r.name}${r.city ? ` — ${r.city.name}` : ""}`,
     description: `${RESIDENCE_KIND_LABEL[r.kind]}${r.city ? ` à ${r.city.name}` : ""} : chambres, tarifs publiés, équipements et contact.`,
+    // Shown before review, but not offered to search engines until approved.
+    ...(r.reviewStatus === "APPROVED" ? {} : { robots: { index: false, follow: true } }),
   };
 }
 

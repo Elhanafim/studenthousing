@@ -47,7 +47,11 @@ export function roomPricesFromText(text: string, url: string): RawRoomType[] {
 
 export function genderFromText(text: string): { policy: RawResidence["genderPolicy"]; phrase: string } | null {
   const t = fold(text);
+  const girls = "(pavillons?|batiments?|blocs?|ailes?) (pour |des )?(les )?(jeunes )?(filles|etudiantes)";
+  const boys = "(pavillons?|batiments?|blocs?|ailes?) (pour |des )?(les )?garcons";
   const rules: [RegExp, NonNullable<RawResidence["genderPolicy"]>][] = [
+    // "7 pavillons filles, 1 pavillon garçons": both kinds of building are stated.
+    [new RegExp(`${girls}\\b.{0,80}\\b${boys}\\b|${boys}\\b.{0,80}\\b${girls}\\b`), "SEPARATE_BUILDINGS"],
     [/(batiments?|blocs?|ailes?|pavillons?) (separes|distincts) (pour )?(les )?(filles|garcons|etudiantes)/, "SEPARATE_BUILDINGS"],
     [/residence (reservee|destinee) (aux|pour les) (filles|jeunes filles|etudiantes)|residence (feminine|pour filles)|reservee aux etudiantes/, "FEMALE_ONLY"],
     [/residence (reservee|destinee) (aux|pour les) (garcons|etudiants de sexe masculin)|residence masculine/, "MALE_ONLY"],

@@ -1,12 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { jsonLd, links, metaTags, parseFeed, parseSitemap, htmlToText, contactLinks } from "../../src/lib/collector/extract/html";
+import { jsonLd, links, metaTags, parseFeed, parseSitemap, htmlToText, contactLinks, htmlTables } from "../../src/lib/collector/extract/html";
 import { listingFromJsonLd, residenceFromJsonLd } from "../../src/lib/collector/extract/structured";
 import { genderFromText, roomPricesFromText, studentOnlyFromText } from "../../src/lib/collector/adapters/residence-website";
 import { universitiesFromSparql, kindOf } from "../../src/lib/collector/adapters/wikidata-universities";
 import { residenceFromOsm, tiles, REGION_BBOX } from "../../src/lib/collector/adapters/osm-overpass";
 import { partnerFeedPage, partnerItemToRaw } from "../../src/lib/collector/adapters/partner-feed";
-import { classifyResidence, explicitGender, studentClassification } from "../../src/lib/collector/pipeline/residences";
+import { classifyResidence, explicitGender, permittedText, studentClassification } from "../../src/lib/collector/pipeline/residences";
+import { residencesFromOnouscPage, tidyLabel } from "../../src/lib/collector/adapters/onousc-directory";
+import { classify } from "../../src/lib/collector/normalize/category";
 import { resolvePublishedAt } from "../../src/lib/collector/pipeline/ingest";
 
 const fetchedAt = new Date("2026-12-10T12:00:00Z");
@@ -182,4 +184,81 @@ test("OpenStreetMap: an empty answer gives way to a server that has data, and st
   } finally {
     delete process.env.OVERPASS_ENDPOINTS;
   }
+});
+
+// The two tables of www.onousc.ma, as published on 13 December 2026 (rows shortened).
+const ONOUSC_CITES = `<table id="tablelogement" class="logement-table table"><thead><tr><th>Ville</th><th>Cité</th><th>Genre</th><th>Adresse</th><th>Tél</th><th>Fax</th><th>Services</th></tr></thead><tbody>
+  <tr><td>Rabat</td><td>Agdal</td><td>Filles</td><td><a href="https://goo.gl/maps/x" title="afficher sur la carte">Avenue  Omar ibnou khatab ; BP : 719</a></td>
+    <td style="width: 22%!important">05 37 77 36 16</td><td>05 37 77 75 72</td>
+    <td><ul class="table-icons"><li title="Restauration"><i class="fa fa-utensils"></i></li><li title="Centre médical"><i></i></li><li title="Salle d&#039;étude"><i></i></li><li title="Bureau AMOE"><i></i></li></ul></td></tr>
+  <tr><td>Agadir</td><td>Agadir- Annexe</td><td>Filles-Garçons</td><td>Quartier Oued Ziz Agadir</td><td></td><td></td><td></td></tr>
+  <tr><td>Meknès</td><td>Meknès- Annexe</td><td>Filles</td><td>ad</td><td></td><td></td><td><ul><li title="WIFI"></li></ul></td></tr>
+</tbody></table>`;
+const ONOUSC_RESIDENCES = `<table id="tablelogement"><thead><tr><th>Ville</th><th>Résidence</th><th>Sécteur</th></tr></thead><tbody>
+  <tr><td>Agadir</td><td>Groupe Chaâbi &lt;Souss El Alima&gt;</td><td>Privé</td></tr>
+  <tr><td>Casablanca</td><td>Oasis« Complus »</td><td>Privé</td></tr>
+  <tr><td>Meknès</td><td>Dar Taliba</td><td>Public</td></tr>
+  <tr><td>Meknès</td><td>Dar Taliba</td><td>Public</td></tr>
+  <tr><td>El Jadida</td><td>Bayt al Maârifa</td><td>Public</td></tr>
+</tbody></table>`;
+
+test("HTML tables: header labels and one line of text per cell", () => {
+  const [t] = htmlTables(ONOUSC_CITES);
+  assert.deepEqual(t.headers, ["Ville", "Cité", "Genre", "Adresse", "Tél", "Fax", "Services"]);
+  assert.equal(t.rows.length, 3);
+  assert.equal(t.rows[0].cells[3], "Avenue Omar ibnou khatab ; BP : 719");
+  assert.match(t.rows[0].html[6], /title="Restauration"/);
+  const [plain] = htmlTables("<table><tr><th>A</th><th>B</th></tr><tr><td>1</td><td><b>2</b></td></tr></table>");
+  assert.deepEqual(plain, { headers: ["A", "B"], rows: [{ cells: ["1", "2"], html: ["1", "<b>2</b>"] }] });
+});
+
+test("ONOUSC network of cités: city, gender, address, phone and services as published", () => {
+  const page = "https://www.onousc.ma/reseaux-des-cites-universitaires";
+  const [agdal, agadir, meknes] = residencesFromOnouscPage(ONOUSC_CITES, page, fetchedAt);
+  assert.equal(agdal.externalId, "cite:rabat:agdal");
+  assert.equal(agdal.name, "Cité universitaire Agdal");
+  assert.deepEqual(agdal.location, { city: "Rabat", address: "Avenue Omar ibnou khatab ; BP : 719" });
+  assert.equal(agdal.genderPolicy, "FEMALE_ONLY");
+  assert.equal(agdal.genderPolicySource, page);
+  assert.equal(agdal.phone, "05 37 77 36 16");
+  assert.deepEqual(agdal.facilities, ["medical_center", "restaurant", "study_room"], "known services only");
+  assert.equal(agdal.website, undefined, "the office's domain is no residence's website");
+  assert.equal(agdal.description, undefined, "facts only");
+  assert.equal(classifyResidence(agdal.name, agdal.kindHint), "PUBLIC_UNIVERSITY_RESIDENCE");
+  assert.equal(agadir.name, "Cité universitaire Agadir – Annexe");
+  assert.equal(agadir.genderPolicy, "MIXED", "« Filles-Garçons »");
+  assert.equal(agadir.phone, null);
+  assert.equal(meknes.location?.address, null, "a placeholder address is dropped");
+  assert.deepEqual(meknes.facilities, ["wifi"]);
+});
+
+test("ONOUSC private residences and Dar Taliba: names tidied, public foyers told apart", () => {
+  const rows = residencesFromOnouscPage(ONOUSC_RESIDENCES, "https://www.onousc.ma/residences-privees-et-dour-attaliba", fetchedAt);
+  assert.deepEqual(rows.map((r) => r.name), ["Groupe Chaâbi « Souss El Alima »", "Oasis « Complus »", "Dar Taliba", "Dar Taliba", "Bayt al Maârifa"]);
+  assert.deepEqual(rows.map((r) => classifyResidence(r.name, r.kindHint)), ["PRIVATE_STUDENT_RESIDENCE", "PRIVATE_STUDENT_RESIDENCE", "FOYER", "FOYER", "PRIVATE_STUDENT_RESIDENCE"]);
+  assert.deepEqual(rows.slice(2, 4).map((r) => r.externalId), ["residence:meknes:dar-taliba", "residence:meknes:dar-taliba-2"]);
+  assert.ok(rows.every((r) => r.genderPolicy === null && r.studentOriented === true));
+  assert.deepEqual(rows[0].data, { secteur: "Privé" });
+  assert.deepEqual(residencesFromOnouscPage("<table><tr><th>Nom</th></tr><tr><td>x</td></tr></table>", "https://x.ma", fetchedAt), [], "an unknown table gives nothing");
+  assert.equal(tidyLabel("Béni Mellal- Annexe Meghila"), "Béni Mellal – Annexe Meghila");
+  assert.equal(tidyLabel("Tétouan M'diq"), "Tétouan M'diq");
+});
+
+test("residence pages: pavilions for girls and for boys are separate buildings", () => {
+  assert.equal(genderFromText("Rabat en chiffres : 1 667 lits, 7 pavillons filles, 1 pavillon garçons")?.policy, "SEPARATE_BUILDINGS");
+  assert.equal(genderFromText("Un bâtiment pour les garçons et un autre bâtiment pour les filles")?.policy, "SEPARATE_BUILDINGS");
+  assert.equal(genderFromText("Un pavillon rénové, réservé aux filles du campus"), null);
+});
+
+test("amenities: wheelchair access only when stated, not from « prix accessibles »", () => {
+  assert.ok(!classify("Studio Agdal", "Prix accessibles, accessible en tram").amenities.includes("accessibility"));
+  assert.ok(classify("Résidence", "14 chambres pour personnes à mobilité réduite (PMR)").amenities.includes("accessibility"));
+});
+
+test("residence text is kept only as far as the source permits", () => {
+  const text = `Une résidence moderne. ${"Chambres lumineuses et calmes. ".repeat(20)}`;
+  assert.equal(permittedText({ contentPolicy: "FACTS_ONLY", permissionStatus: "NOT_REQUIRED" }, text, 2_000), null);
+  assert.equal(permittedText({ contentPolicy: "LINK_ONLY", permissionStatus: "UNKNOWN" }, text, 2_000), null);
+  assert.ok((permittedText({ contentPolicy: "EXCERPT", permissionStatus: "NOT_REQUIRED" }, text, 2_000)?.length ?? 0) <= 281);
+  assert.equal(permittedText({ contentPolicy: "FACTS_ONLY", permissionStatus: "OPEN_LICENSE" }, text, 2_000), text.trim());
 });
