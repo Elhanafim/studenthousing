@@ -56,7 +56,7 @@ export default async function SessionsPage({ searchParams }: { searchParams: Pro
       <SectionCard title="Lancer une session">
         <p className="text-sm text-ink-soft mb-4">
           {runnable} source(s) sur {sources.length} peuvent être interrogées. Les autres sont listées dans le rapport de chaque session, avec la raison.
-          Une session prépare des brouillons ; elle ne publie rien.
+          Ce qu'elle trouve est publié automatiquement ou attend votre décision, selon le réglage de publication (Annonces découvertes).
         </p>
         <div className="mb-6">
           <ActionForm action={startDiscoverySession} submitLabel="Lancer une nouvelle session de découverte">
@@ -101,7 +101,7 @@ export default async function SessionsPage({ searchParams }: { searchParams: Pro
       <SectionCard title="Planification automatique" aside={<Pill tone={scheduler.enabled ? "success" : "neutral"}>{scheduler.enabled ? "Activée" : "Désactivée"}</Pill>}>
         <p className="text-sm text-ink-soft mb-4">
           Un passage planifié a lieu toutes les 15 minutes sur le serveur (et en continu avec le worker). Il lance les sessions dues ;
-          chaque source garde son propre intervalle minimal. Les sessions planifiées ne publient jamais rien.
+          chaque source garde son propre intervalle minimal. La publication suit le même réglage que les sessions lancées à la main.
         </p>
         <ActionForm action={saveSchedulerSettings} submitLabel="Enregistrer la planification" className="grid gap-4 md:grid-cols-4 items-end">
           <label className="flex items-center gap-3 text-sm text-ink md:col-span-4">

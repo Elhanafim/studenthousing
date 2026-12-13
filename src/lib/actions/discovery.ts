@@ -21,12 +21,12 @@ import { normalizeMoroccanPhone } from "@/lib/collector/normalize/contact";
 import { classify } from "@/lib/collector/normalize/category";
 import { cleanText, fold, slugify } from "@/lib/collector/normalize/text";
 import { canonicalizeUrl, urlHash } from "@/lib/collector/pipeline/url";
-import { applyAdminAction, type AdminAction } from "@/lib/collector/publication";
+import { applyAdminAction, autoPublishDrafts, type AdminAction } from "@/lib/collector/publication";
 import { enqueueJob } from "@/lib/collector/queue";
 import { listingCompleteness } from "@/lib/collector/ranking";
 import { runCollectorTick } from "@/lib/collector/runner";
 import { cancelSession, pauseSession, resumeSession, SESSION_MODES, startSession, type SessionMode } from "@/lib/collector/sessions";
-import { setScheduler } from "@/lib/collector/settings";
+import { setAutoPublish, setScheduler } from "@/lib/collector/settings";
 import type { ActionResult } from "./collector";
 
 const BASE = "/admin/discovered-listings";
@@ -131,7 +131,30 @@ export async function saveSchedulerSettings(_prev: ActionResult, formData: FormD
   const saved = await setScheduler(parsed.data, guard.userId);
   await prisma.adminReview.create({ data: { entityType: "ENGINE", entityId: "scheduler", action: "EDIT", reviewerId: guard.userId, changes: saved as Prisma.InputJsonValue } });
   refresh();
-  return { ok: saved.enabled ? "Planification enregistrée. Les sessions planifiées préparent des brouillons ; elles ne publient rien." : "Planification désactivée : seules les sessions lancées à la main s'exécutent." };
+  return { ok: saved.enabled ? "Planification enregistrée." : "Planification désactivée : seules les sessions lancées à la main s'exécutent." };
+}
+
+/** Switches automatic publication on (catching up on what was collected) or off. */
+export async function setAutoPublication(enabled: boolean): Promise<ActionResult> {
+  const guard = await requireAdmin();
+  if (!guard.ok) return { error: guard.error };
+  await setAutoPublish(z.boolean().parse(enabled), guard.userId);
+  await prisma.adminReview.create({ data: { entityType: "ENGINE", entityId: "autoPublish", action: enabled ? "ENABLE" : "DISABLE", reviewerId: guard.userId } });
+  if (enabled) {
+    after(async () => {
+      try {
+        await autoPublishDrafts({ limit: 2_000 });
+      } catch (e) {
+        console.error("[discovery] automatic publication failed", e instanceof Error ? e.message : e);
+      }
+    });
+  }
+  refresh();
+  return {
+    ok: enabled
+      ? "Publication automatique activée, à votre nom : ce qui a été collecté et passe les contrôles est publié."
+      : "Publication automatique désactivée : chaque annonce attend votre décision.",
+  };
 }
 
 // ── Decisions on one advertisement ──────────────────────────────────────────
@@ -326,6 +349,7 @@ export async function editDraft(_prev: ActionResult, formData: FormData): Promis
     data: { entityType: "EXTERNAL_LISTING", entityId: listingId, action: factsChecked ? "EDIT_AND_CHECK_FACTS" : "EDIT", reviewerId: guard.userId, note, changes: changes as Prisma.InputJsonValue },
   });
   await enqueueJob({ type: "RERANK", triggeredBy: `admin:${guard.userId}` });
+  if (undecided) await autoPublishDrafts({ ids: [listingId] });
   refresh(listingId);
   return { ok: factsChecked ? "Corrigée, faits confirmés sur l'annonce d'origine." : "Corrigée. Vos corrections sont conservées lors des prochaines collectes." };
 }
@@ -461,6 +485,8 @@ export async function submitListingUrl(_prev: ActionResult, formData: FormData):
   if (runnable) {
     await enqueueJob({ type: "COLLECT_URL", sourceId: source.id, scope: { listingIds: [created.id] }, triggeredBy: `admin:${guard.userId}`, priority: 90 });
     workAfterResponse();
+  } else {
+    await autoPublishDrafts({ ids: [created.id] });
   }
   refresh();
   return {

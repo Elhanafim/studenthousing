@@ -1,14 +1,15 @@
 import Link from "next/link";
 import {
   AlertTriangle, Archive, CalendarClock, CheckCircle2, Copy, Hourglass, Image as ImageIcon, ImageOff, Inbox, Layers,
-  Plus, RefreshCw, XCircle,
+  Hand, Plus, RefreshCw, XCircle, Zap,
 } from "lucide-react";
 import { prisma } from "@/lib/prisma";
-import { bulkDecision, startDiscoverySession } from "@/lib/actions/discovery";
+import { bulkDecision, setAutoPublication, startDiscoverySession } from "@/lib/actions/discovery";
+import { getAutoPublish } from "@/lib/collector/settings";
 import {
   DRAFT_FILTERS, FRESHNESS_FILTERS, draftFilter, findDrafts, loadDiscoveryStats, type DraftQuery,
 } from "@/lib/queries/discovery";
-import { ActionForm } from "@/components/admin/ActionControls";
+import { ActionButton, ActionForm } from "@/components/admin/ActionControls";
 import { ACTION_BUTTON, ACTION_TONE, EmptyBlock, FilterChips, MetricTile, PageTitle, Pager, Pill, SectionCard, formatDate, hrefWith } from "@/components/admin/ui";
 import { SESSION_STATUS } from "@/components/admin/collector/labels";
 import DiscoveryShell from "@/components/admin/discovery/Shell";
@@ -25,14 +26,16 @@ export default async function DiscoveredListingsPage({ searchParams }: { searchP
   const f: DraftQuery = Object.fromEntries(KEYS.map((k) => [k, typeof raw[k] === "string" ? raw[k]!.slice(0, 120) : undefined]));
   f.page = raw.page;
   const status = draftFilter(f.status);
-  const [stats, { rows, hasNext, page }, sources, regions, cities, active] = await Promise.all([
+  const [stats, { rows, hasNext, page }, sources, regions, cities, active, auto] = await Promise.all([
     loadDiscoveryStats(),
     findDrafts(f),
     prisma.housingSource.findMany({ where: { externalListings: { some: {} } }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
     prisma.region.findMany({ orderBy: { priority: "asc" }, select: { id: true, name: true } }),
     prisma.city.findMany({ where: { externalListings: { some: {} } }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
     prisma.collectionSession.findMany({ where: { status: { in: ["RUNNING", "PAUSED", "ASSESSING"] } }, orderBy: { startedAt: "desc" }, take: 5 }),
+    getAutoPublish(),
   ]);
+  const autoBy = auto.byUserId ? await prisma.user.findUnique({ where: { id: auto.byUserId }, select: { name: true, email: true } }) : null;
   const base = { ...f, page: undefined };
   const href = (p: Partial<DraftQuery>) => hrefWith(DISCOVERY_BASE, { ...p });
 
@@ -51,14 +54,31 @@ export default async function DiscoveredListingsPage({ searchParams }: { searchP
       </PageTitle>
 
       <p className="text-sm text-ink-soft mb-6 max-w-3xl">
-        L&apos;agent cherche et prépare des brouillons ; il ne publie jamais rien. Une annonce n&apos;apparaît sur le site
-        qu&apos;après votre clic sur « Publier », et la base de données refuse toute publication sans administrateur.
+        {auto.enabled
+          ? "Publication automatique : après chaque collecte, l'agent publie ce qui passe les contrôles (annonce complète si la source le permet, carte de découverte sinon). Ce que vous rejetez, archivez, retirez ou renvoyez en correction n'est jamais republié automatiquement."
+          : "Publication manuelle : l'agent prépare des brouillons, et une annonce n'apparaît sur le site qu'après votre clic sur « Publier »."}{" "}
+        Dans les deux cas, la base de données refuse toute publication sans compte administrateur.
       </p>
 
       <SectionCard
         title="Agent de découverte"
         aside={<Link href={`${DISCOVERY_BASE}/sessions`} className="text-xs text-brand-600 hover:underline">Sessions, planification et historique →</Link>}
       >
+        <div className="flex flex-wrap items-center gap-2 mb-5">
+          <Pill tone={auto.enabled ? "success" : "neutral"}>{auto.enabled ? "Publication automatique" : "Publication manuelle"}</Pill>
+          <span className="text-xs text-ink-soft">
+            {auto.enabled
+              ? autoBy
+                ? `Activée par ${autoBy.name ?? autoBy.email} le ${formatDate(auto.since ? new Date(auto.since) : null, true)}.`
+                : "Activée par défaut, au nom du premier compte administrateur."
+              : `Désactivée${auto.since ? ` le ${formatDate(new Date(auto.since), true)}` : ""}.`}
+          </span>
+          {auto.enabled ? (
+            <ActionButton action={setAutoPublication.bind(null, false)} label="Revenir à la publication manuelle" icon={<Hand className="w-3 h-3" />} tone="neutral" />
+          ) : (
+            <ActionButton action={setAutoPublication.bind(null, true)} label="Publier automatiquement" icon={<Zap className="w-3 h-3" />} tone="success" confirm="Publier automatiquement tout ce que l'agent collecte et qui passe les contrôles, y compris ce qui attend déjà ?" />
+          )}
+        </div>
         <div className="flex flex-wrap items-start gap-6">
           <ActionForm action={startDiscoverySession} submitLabel="Lancer une nouvelle session de découverte" className="space-y-3">
             <input type="hidden" name="mode" value="ALL" />

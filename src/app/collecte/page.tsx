@@ -185,8 +185,7 @@ export default async function CollectePage() {
             </div>
           </div>
           <p className="mt-10 text-center text-sm text-ink-soft">
-            Une personne de notre équipe relit chaque annonce repérée ailleurs avant de la publier ; le logement lui-même
-            n&apos;est pas vérifié par Bayt-Talib.{" "}
+            Les annonces repérées ailleurs ne sont pas vérifiées par Bayt-Talib.{" "}
             <Link href="/guarantees" className="link-underline">
               Ce que nous vérifions
             </Link>

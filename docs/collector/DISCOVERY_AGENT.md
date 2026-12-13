@@ -2,28 +2,33 @@
 
 The agent does the repetitive research: it looks for student accommodation
 advertisements, collects what each source allows, documents them, detects
-duplicates and freshness, and prepares **drafts**. It never publishes. An
-advertisement appears on Bayt-Talib only after an administrator clicks
-**Publier** in `/admin/discovered-listings`.
+duplicates and freshness, and prepares drafts. What happens next depends on one
+setting, shown and switched at the top of `/admin/discovered-listings`:
+
+- **Automatic publication** (default since 13 December 2026, at the site owner's
+  request): after each collection batch, every draft that passes the automatic
+  checks is published — a full listing where the source permits reuse of its
+  content, a discovery card (title, facts, link to the original) otherwise.
+- **Manual publication**: every advertisement waits for an administrator's click
+  on **Publier**.
 
 It extends the collection engine described in [ARCHITECTURE.md](ARCHITECTURE.md)
 (job queue, compliance, HTTP layer, normalisation, duplicates, verification);
 this file covers what the agent adds.
 
-## The rule, and how it is enforced
-
-"The agent is not an automatic publishing system" is enforced in four places, so
-that no single bug can break it:
+## Publication rules, and how they are enforced
 
 | Layer | What it does |
 |---|---|
-| Collection code | `ingestListing` only ever writes `DRAFT_CREATED`; the assessment after duplicate detection only moves drafts to `PENDING_REVIEW`, `NEEDS_CORRECTION` or `PERMISSION_PENDING`. A source's `autoApprove` flag no longer applies to advertisements (it still applies to residences, see *Limitations*). |
-| Database | A trigger on `ExternalListing` refuses `draftStatus = 'PUBLISHED'` unless `sitePublishedById` is a user whose role is `ADMIN`, with a publication date and a mode. The collector has no user id. The same trigger keeps the older `reviewStatus` column in step. |
-| Admin actions | Every action re-reads the ADMIN role on the server. Publishing re-runs the publication checks on the server and refuses on any blocking item; warnings must be acknowledged; publishing several needs their number typed back. |
-| Public queries | `publicExternalWhere` (search, rooms, studios, colocation, cities) returns `PUBLISHED` only. No public API or page reads drafts; private media are served only to administrators. |
+| Collection code | `ingestListing` only ever writes `DRAFT_CREATED`; after duplicate detection, `assessPendingDrafts` moves drafts to `PENDING_REVIEW`, `NEEDS_CORRECTION` or `PERMISSION_PENDING`. A source's `autoApprove` flag does not apply to advertisements. |
+| Automatic publication | `autoPublishDrafts` (run after the assessment, after a manual capture and after a correction) publishes a draft only if the automatic checks pass: a city, a valid link, not gone at the source, not already public through a duplicate, and a full listing only from a source that permits reuse. It never publishes what an administrator rejected, archived, took off the site or sent back for correction. Each publication is recorded (`PublicationReview`, action `AUTO_PUBLISH`, with the checks) under the administrator who switched the mode on — or, by default, the oldest administrator account. |
+| Database | A trigger on `ExternalListing` refuses `draftStatus = 'PUBLISHED'` unless `sitePublishedById` is a user whose role is `ADMIN`, with a publication date and a mode. With no administrator account, nothing is published. The trigger also keeps the older `reviewStatus` column in step. |
+| Admin actions | Every action re-reads the ADMIN role on the server. Manual publishing re-runs the checks; warnings must be acknowledged; publishing several needs their number typed back. |
+| Public pages | `publicExternalWhere` (search, rooms, studios, colocation, cities) returns `PUBLISHED` only. Drafts, private media and search snippets are never public. |
 
-Tests cover each layer (`tests/collector/discovery*.test.ts`), including a source
-set to auto-approve whose advertisements stay drafts.
+Copyright limits hold in both modes: text and photos are republished only as far as
+the source's content and image policy allow, and from any other source only a
+discovery card is published.
 
 ## Workflow
 
@@ -74,7 +79,7 @@ changed published advertisement is flagged on the dashboard
 | Mode | Shows | Allowed when |
 |---|---|---|
 | Full listing | Facts, plus text and photos as far as the source's content and image policy allow | The advertisement was collected from a source that is approved and active |
-| Discovery card | Title, facts confirmed by an administrator on the original, and the link | Always, once an administrator ticked "J'ai vérifié ces informations sur l'annonce d'origine" |
+| Discovery card | Title, facts, and the link | Manual publication: once an administrator ticked "J'ai vérifié ces informations sur l'annonce d'origine". Automatic publication: with the facts the agent read (a warning, not a block) |
 
 Checks run before publishing (`publicationChecklist`, shown on the review page):
 status, required information, location, price, original source link, availability,

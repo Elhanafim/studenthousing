@@ -8,7 +8,8 @@
 //   PAUSED: the session's queued jobs are not picked up until it is resumed
 //   CANCELLED: its queued and running jobs are cancelled; the report covers what ran
 //
-// A session never publishes anything: it creates drafts, which wait for an administrator.
+// A session creates drafts. Whether they then go online automatically or wait for an
+// administrator is the publication setting's choice (publication.ts, autoPublishDrafts).
 
 import type { CollectionJobType, CollectionSession, HousingSource, Prisma, SessionTrigger } from "@prisma/client";
 import { prisma } from "@/lib/prisma";

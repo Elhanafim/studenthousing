@@ -50,6 +50,9 @@ test("publication checks block what must not be published and warn about the res
   const card = publicationChecklist(draft({ priceMonthly: null, adminOverrides: { factsCheckedAt: "2026-12-01T00:00:00Z" } }), "DISCOVERY_CARD");
   assert.equal(card.canPublish, true, "a card without a price is allowed, with a warning");
   assert.ok(card.warnings >= 1);
+  const auto = publicationChecklist(draft({ adminOverrides: {} }), "DISCOVERY_CARD", new Date(), { automatic: true });
+  assert.equal(auto.canPublish, true, "automatic publication accepts facts read by the agent, with a warning");
+  assert.equal(publicationChecklist(draft({ publishedInGroup: ["Studio (Agence B)"] }), "FULL_LISTING", new Date(), { automatic: true }).canPublish, false, "never the same place twice");
   const warned = publicationChecklist(draft({ publishedAt: null, pendingDuplicates: 2, availabilityStatus: "UNKNOWN", lastVerifiedAt: null, imagesTotal: 3, imagesReusable: 1 }), "FULL_LISTING");
   assert.equal(warned.canPublish, true);
   assert.deepEqual(warned.items.filter((i) => i.level === "warn").map((i) => i.key).sort(), ["availability", "date", "duplicates", "images"]);

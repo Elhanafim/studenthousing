@@ -1,8 +1,9 @@
 // The draft workflow of the discovery agent, as pure functions (no database access):
 // what changed at the source, which fields an administrator corrected, what state a
-// fresh draft goes to, and the checks a draft must pass before an administrator can
-// publish it. Collection never publishes: only src/lib/collector/publication.ts does,
-// on an administrator's request, and the database refuses any other way.
+// fresh draft goes to, and the checks a draft must pass before it is published.
+// Collection itself never publishes: only src/lib/collector/publication.ts does, on an
+// administrator's request or under the automatic-publication setting an administrator
+// controls, and the database refuses publication without an administrator.
 
 import type { AvailabilityStatus, ComplianceDecision, DraftStatus, ListingOrigin, PublicationMode } from "@prisma/client";
 
@@ -159,8 +160,13 @@ export function defaultMode(d: { origin: ListingOrigin; source: SourceFacts }): 
   return allowedModes(d)[0];
 }
 
-/** Every check a draft must pass before an administrator may publish it in `mode`. */
-export function publicationChecklist(d: ChecklistInput, mode: PublicationMode, now = new Date()): Checklist {
+/**
+ * Every check a draft must pass before it is published in `mode`. `automatic`: the
+ * checks of automatic publication (settings.ts, "autoPublish"): facts not confirmed by
+ * a person are a warning instead of a block, and a property already public through
+ * another advertisement is a block, so the site never shows the same place twice.
+ */
+export function publicationChecklist(d: ChecklistInput, mode: PublicationMode, now = new Date(), opts: { automatic?: boolean } = {}): Checklist {
   const items: CheckItem[] = [];
   const add = (key: string, label: string, level: CheckLevel, detail: string) => items.push({ key, label, level, detail });
 
@@ -218,10 +224,14 @@ export function publicationChecklist(d: ChecklistInput, mode: PublicationMode, n
 
   if (mode === "DISCOVERY_CARD") {
     const checked = !!d.adminOverrides.factsCheckedAt;
-    add("facts", "Faits vérifiés", checked ? "ok" : "block", checked ? "Faits confirmés par un administrateur sur l'annonce d'origine." : "Confirmez les faits sur l'annonce d'origine (formulaire « Corriger »).");
+    if (checked) add("facts", "Faits vérifiés", "ok", "Faits confirmés par un administrateur sur l'annonce d'origine.");
+    else if (opts.automatic) add("facts", "Faits vérifiés", "warn", "Faits lus par l'agent, non confirmés par une personne.");
+    else add("facts", "Faits vérifiés", "block", "Confirmez les faits sur l'annonce d'origine (formulaire « Corriger »).");
   }
 
-  if (d.publishedInGroup.length) add("duplicates", "Doublons", "warn", `Le même logement est déjà publié : ${d.publishedInGroup.slice(0, 3).join(" ; ")}.`);
+  if (d.publishedInGroup.length) {
+    add("duplicates", "Doublons", opts.automatic ? "block" : "warn", `Le même logement est déjà publié : ${d.publishedInGroup.slice(0, 3).join(" ; ")}.`);
+  }
   else if (d.pendingDuplicates) add("duplicates", "Doublons", "warn", `${d.pendingDuplicates} doublon(s) possible(s) à examiner.`);
   else add("duplicates", "Doublons", "ok", "Aucun doublon en attente.");
 

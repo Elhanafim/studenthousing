@@ -128,3 +128,24 @@ export function searchLeadsConfig(): { configured: true } | { configured: false;
   }
   return { configured: true };
 }
+
+// ── Automatic publication (publication.ts, autoPublishDrafts) ───────────────
+
+/**
+ * On: after each collection batch, every draft that passes the automatic checks is
+ * published (a full listing where the source permits reuse, a discovery card
+ * otherwise), in the name of the administrator who switched it on. Off: every
+ * advertisement waits for an administrator's click. Default: on, as the site owner
+ * asked on 13 December 2026.
+ */
+export type AutoPublishSettings = { enabled: boolean; byUserId?: string | null; since?: string | null };
+
+export async function getAutoPublish(): Promise<AutoPublishSettings> {
+  return get<AutoPublishSettings>("autoPublish", { enabled: true });
+}
+
+export async function setAutoPublish(enabled: boolean, userId: string): Promise<AutoPublishSettings> {
+  const value: AutoPublishSettings = { enabled, byUserId: userId, since: new Date().toISOString() };
+  await set("autoPublish", value, userId);
+  return value;
+}

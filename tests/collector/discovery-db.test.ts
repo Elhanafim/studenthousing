@@ -84,6 +84,8 @@ before(async () => {
     "AdminReview","Neighborhood","City","Region" CASCADE`);
   await p.user.deleteMany({ where: { email: { endsWith: "@discovery-test.invalid" } } });
   await m.seed.seedGeography();
+  // Manual publication first; the last tests switch automatic publication on.
+  await p.collectorSetting.create({ data: { key: "autoPublish", value: { enabled: false } } });
   adminId = (await p.user.create({ data: { email: "admin@discovery-test.invalid", name: "Admin test", role: "ADMIN" } })).id;
   studentId = (await p.user.create({ data: { email: "student@discovery-test.invalid", name: "Student test", role: "STUDENT" } })).id;
   fixture = (await p.housingSource.create({
@@ -232,6 +234,55 @@ test("marking a duplicate keeps both records, grouped", { skip: !enabled }, asyn
   const [a2, b2] = await Promise.all([a, b].map((x) => m.prisma.externalListing.findUniqueOrThrow({ where: { id: x.id } })));
   assert.equal(b2.draftStatus, "ARCHIVED");
   assert.ok(a2.propertyId && a2.propertyId === b2.propertyId);
+});
+
+test("automatic publication: what passes the checks goes online, decisions stand, duplicates are not shown twice", { skip: !enabled }, async () => {
+  const p = m.prisma;
+  const rabat = await p.city.findUniqueOrThrow({ where: { name: "Rabat" } });
+  // Published, then taken off the site by an administrator (while publication was manual).
+  const taken = await p.externalListing.create({
+    data: {
+      sourceId: blockedSource, canonicalUrl: "https://www.avito.ma/fr/agdal/appartements/studio_66666666.htm", urlHash: "test-avito-4",
+      title: "Studio Agdal retiré par l'administrateur", origin: "MANUAL", draftStatus: "PERMISSION_PENDING", cityId: rabat.id, regionId: rabat.regionId,
+      priceMonthly: 2500, availabilityStatus: "UNKNOWN", adminOverrides: { factsCheckedAt: new Date().toISOString() },
+    },
+  });
+  assert.ok((await m.publication.applyAdminAction({ listingId: taken.id, reviewerId: adminId, action: "PUBLISH", mode: "DISCOVERY_CARD", acknowledgeWarnings: true })).ok);
+  assert.ok((await m.publication.applyAdminAction({ listingId: taken.id, reviewerId: adminId, action: "UNPUBLISH" })).ok);
+  const before = await publicCount();
+  await p.collectorSetting.update({ where: { key: "autoPublish" }, data: { value: { enabled: true, byUserId: adminId } } });
+  const lead = await p.externalListing.create({
+    data: {
+      sourceId: blockedSource, canonicalUrl: "https://www.avito.ma/fr/hay_riad/appartements/chambre_88888888.htm", urlHash: "test-avito-2",
+      title: "Chambre pour étudiant à Hay Riad", origin: "SEARCH_LEAD", draftStatus: "DISCOVERED", cityId: rabat.id, regionId: rabat.regionId,
+      priceMonthly: 1800, availabilityStatus: "UNKNOWN",
+    },
+  });
+  const nowhere = await p.externalListing.create({
+    data: { sourceId: blockedSource, canonicalUrl: "https://www.avito.ma/fr/x/appartements/studio_77777777.htm", urlHash: "test-avito-3", title: "Studio à louer, ville non indiquée", origin: "SEARCH_LEAD", draftStatus: "DISCOVERED", availabilityStatus: "UNKNOWN" },
+  });
+  const r = await m.publication.autoPublishDrafts();
+  assert.ok(r.enabled);
+  const [l2, n2, fes, card, dup] = await Promise.all([
+    p.externalListing.findUniqueOrThrow({ where: { id: lead.id } }),
+    p.externalListing.findUniqueOrThrow({ where: { id: nowhere.id } }),
+    p.externalListing.findFirstOrThrow({ where: { title: { contains: "Fès" } } }),
+    p.externalListing.findUniqueOrThrow({ where: { id: taken.id } }),
+    p.externalListing.findFirstOrThrow({ where: { draftStatus: "ARCHIVED" } }),
+  ]);
+  assert.equal(l2.draftStatus, "PUBLISHED");
+  assert.equal(l2.publicationMode, "DISCOVERY_CARD", "a blocked source's advertisement is only ever a link card");
+  assert.equal(l2.sitePublishedById, adminId, "recorded under the administrator who switched it on");
+  assert.equal(fes.draftStatus, "PUBLISHED");
+  assert.equal(fes.publicationMode, "FULL_LISTING", "an approved source's advertisement is published in full");
+  assert.equal(n2.draftStatus, "DISCOVERED", "no city: it stays a draft");
+  assert.equal(card.draftStatus, "APPROVED", "an advertisement an administrator took off the site is not put back");
+  assert.equal(dup.draftStatus, "ARCHIVED", "an archived duplicate stays archived");
+  assert.equal(await publicCount(), before + 2);
+  assert.equal(await p.publicationReview.count({ where: { action: "AUTO_PUBLISH" } }), 2);
+  // Switching it off: nothing more is published.
+  await p.collectorSetting.update({ where: { key: "autoPublish" }, data: { value: { enabled: false } } });
+  assert.equal((await m.publication.autoPublishDrafts()).published, 0);
 });
 
 test("rate limit counts per key and window", { skip: !enabled }, async () => {

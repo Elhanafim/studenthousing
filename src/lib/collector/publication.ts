@@ -15,6 +15,7 @@ import {
   type Checklist, type ChecklistInput,
 } from "./drafts";
 import { enqueueJob } from "./queue";
+import { getAutoPublish } from "./settings";
 
 // ── Agent: assessment ───────────────────────────────────────────────────────
 
@@ -33,6 +34,91 @@ export async function assessPendingDrafts(limit = 2_000): Promise<Record<string,
     if (done.count) counts[a.status] = (counts[a.status] ?? 0) + 1;
   }
   return counts;
+}
+
+// ── Automatic publication ───────────────────────────────────────────────────
+
+const GONE = ["UNAVAILABLE", "REMOVED", "EXPIRED"] as const;
+
+/** The administrator automatic publications are recorded under, or null when there is none. */
+async function autoPublisher(byUserId: string | null | undefined): Promise<{ id: string; label: string } | null> {
+  if (byUserId) {
+    const u = await prisma.user.findFirst({ where: { id: byUserId, role: "ADMIN" }, select: { id: true, name: true, email: true } });
+    if (u) return { id: u.id, label: u.name ?? u.email ?? u.id };
+  }
+  // Switched on by default: recorded under the oldest administrator account.
+  const first = await prisma.user.findFirst({ where: { role: "ADMIN" }, orderBy: { createdAt: "asc" }, select: { id: true, name: true, email: true } });
+  return first ? { id: first.id, label: first.name ?? first.email ?? first.id } : null;
+}
+
+export type AutoPublishResult = { enabled: boolean; published: number; fullListings: number; cards: number; skipped: number; skippedReasons: Record<string, number> };
+
+/**
+ * When automatic publication is on, publishes every draft that passes the automatic
+ * checks: a full listing where the source permits reuse, otherwise a discovery card.
+ * Never touches what an administrator decided: rejected, archived, unpublished, or
+ * sent back for correction. A draft that fails (no city, gone at the source, already
+ * public through a duplicate…) stays a draft, with the reason counted.
+ */
+export async function autoPublishDrafts(opts: { ids?: string[]; limit?: number } = {}): Promise<AutoPublishResult> {
+  const out: AutoPublishResult = { enabled: false, published: 0, fullListings: 0, cards: 0, skipped: 0, skippedReasons: {} };
+  const setting = await getAutoPublish();
+  if (!setting.enabled) return out;
+  out.enabled = true;
+  const publisher = await autoPublisher(setting.byUserId);
+  if (!publisher) {
+    out.skippedReasons["aucun compte administrateur"] = 1;
+    return out;
+  }
+  const rows = await prisma.externalListing.findMany({
+    where: {
+      ...(opts.ids ? { id: { in: opts.ids } } : {}),
+      draftStatus: { in: ["DISCOVERED", "PENDING_REVIEW", "NEEDS_CORRECTION", "PERMISSION_PENDING", "APPROVED"] },
+      availabilityStatus: { notIn: [...GONE] },
+      publicationReviews: { none: { action: { in: ["UNPUBLISH", "NEEDS_CORRECTION", "REJECT", "ARCHIVE"] } } },
+    },
+    orderBy: { firstSeenAt: "asc" },
+    take: opts.limit ?? 500,
+    select: CHECK_SELECT,
+  });
+  const now = new Date();
+  for (const l of rows) {
+    const input = await checklistInput(l);
+    let done = false;
+    for (const mode of allowedModes(l)) {
+      const checklist = publicationChecklist(input, mode, now, { automatic: true });
+      if (!checklist.canPublish) continue;
+      // Re-read the state in the same write: a decision taken meanwhile wins.
+      const r = await prisma.externalListing.updateMany({
+        where: { id: l.id, draftStatus: l.draftStatus },
+        data: {
+          draftStatus: "PUBLISHED", publicationMode: mode, sitePublishedAt: now, sitePublishedById: publisher.id,
+          draftReason: null, reviewedAt: now, reviewedById: publisher.id,
+        },
+      });
+      if (!r.count) break;
+      await prisma.publicationReview.create({
+        data: {
+          listingId: l.id, action: "AUTO_PUBLISH", fromStatus: l.draftStatus, toStatus: "PUBLISHED", mode,
+          checklist: checklist as unknown as Prisma.InputJsonValue, reviewerId: publisher.id,
+          note: `Publication automatique (réglage au nom de ${publisher.label}).`,
+        },
+      });
+      out.published++;
+      if (mode === "FULL_LISTING") out.fullListings++;
+      else out.cards++;
+      done = true;
+      break;
+    }
+    if (!done) {
+      out.skipped++;
+      const first = allowedModes(l)
+        .map((m) => publicationChecklist(input, m, now, { automatic: true }).items.find((i) => i.level === "block")?.label)
+        .find(Boolean) ?? "état modifié pendant la publication";
+      out.skippedReasons[first] = (out.skippedReasons[first] ?? 0) + 1;
+    }
+  }
+  return out;
 }
 
 // ── Checks ──────────────────────────────────────────────────────────────────

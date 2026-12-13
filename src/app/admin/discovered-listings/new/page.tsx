@@ -23,7 +23,7 @@ export default async function NewDiscoveredListingPage() {
           <li>Si le site est une source approuvée, l&apos;agent lit la page (robots.txt et rythme de la source respectés).</li>
           <li>Sinon, l&apos;agent ne contacte pas le site : le brouillon contient les faits que vous saisissez après les avoir lus sur l&apos;annonce. Vous pourrez ajouter votre propre capture d&apos;écran, qui restera privée.</li>
           <li>Ne saisissez pas les coordonnées d&apos;un particulier : seules celles qu&apos;une agence ou une résidence publie pour ses demandes sont conservées.</li>
-          <li>Rien n&apos;est publié : le brouillon attend votre décision.</li>
+          <li>Avec la publication automatique, le brouillon est publié s&apos;il passe les contrôles (une ville est nécessaire) ; sinon il attend votre décision.</li>
         </ul>
       </SectionCard>
 
