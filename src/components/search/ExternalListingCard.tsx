@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { ExternalLink } from "lucide-react";
 import { AVAILABILITY_LABEL } from "@/lib/collector/labels";
 import { FRESHNESS_LABELS, freshnessBucket, freshnessReason } from "@/lib/collector/freshness";
@@ -6,7 +7,11 @@ import type { ExternalCardRow } from "@/lib/queries/externalListings";
 
 const fmt = (d: Date) => d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Casablanca" });
 
-/** An ad published on another website: title, facts and a link to the original, never a copy of it. */
+/**
+ * An ad published on another website, as an administrator published it: title, facts
+ * and a link to the original. A photo appears only on a full listing whose photo reuse
+ * is authorised (served by /api/media/listing-images, which checks it again).
+ */
 export default function ExternalListingCard({ listing }: { listing: ExternalCardRow }) {
   const source = listing.source.name;
   const type = listing.type ? TYPE_LABELS[listing.type] : listing.isColocation ? "Colocation" : "Logement";
@@ -18,8 +23,15 @@ export default function ExternalListingCard({ listing }: { listing: ExternalCard
     listing.availabilityReason ??
     (listing.lastVerifiedAt ? `Annonce contrôlée sur ${source} le ${fmt(listing.lastVerifiedAt)}.` : `Pas encore contrôlée sur ${source}.`);
 
+  const photo = listing.publicationMode === "FULL_LISTING" ? listing.images[0] : undefined;
+
   return (
     <article className="group card-outline relative flex flex-col p-5">
+      {photo && (
+        <div className="relative mb-4 aspect-[4/3] overflow-hidden rounded-2xl bg-cloud">
+          <Image src={`/api/media/listing-images/${photo.id}?size=thumb`} alt="" fill unoptimized sizes="(min-width: 768px) 33vw, 100vw" className="object-cover" />
+        </div>
+      )}
       <p className="flex flex-wrap items-center gap-x-1.5 text-xs font-normal uppercase tracking-[0.02em] text-ink">
         <span>{type}</span>
         <span aria-hidden="true">·</span>

@@ -6,7 +6,8 @@ import { Loader2 } from "lucide-react";
 import type { ActionResult } from "@/lib/actions/collector";
 import { ACTION_BUTTON, ACTION_TONE, type Tone } from "./ui";
 
-function Message({ state }: { state: ActionResult }) {
+/** The answer of an admin action: a refusal in red, a success in green. */
+export function Message({ state }: { state: ActionResult }) {
   if (state.error) {
     return (
       <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-danger">
