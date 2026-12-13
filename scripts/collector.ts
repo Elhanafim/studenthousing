@@ -9,6 +9,11 @@
  *   npm run collector -- test <source>        compliance checks and a dry run (nothing stored)
  *   npm run collector -- pause | resume
  *   npm run collector -- report               counts measured in the database
+ *   npm run collector -- session [mode] [arg]  start a discovery session and run it to the end:
+ *        mode ALL | LISTINGS | RESIDENCES | RECENT [days] | RETRY | SOURCE <key> | CITY <name> | REGION <slug>
+ *
+ * The worker registers a Playwright page capturer when Playwright is installed, so
+ * agent screenshots (CAPTURE_SCREENSHOTS jobs) run there and nowhere else.
  */
 import { prisma } from "../src/lib/prisma";
 import type { CollectionJobType } from "@prisma/client";
@@ -17,6 +22,8 @@ import { runCollectorTick } from "../src/lib/collector/runner";
 import { seedGeography, seedSources } from "../src/lib/collector/seed";
 import { setPaused } from "../src/lib/collector/settings";
 import { getAdapter } from "../src/lib/collector/adapters";
+import { registerPageCapturer } from "../src/lib/collector/screenshots";
+import { SESSION_MODES, measureSession, startSession, type SessionMode } from "../src/lib/collector/sessions";
 
 const [, , command, ...args] = process.argv;
 
@@ -73,6 +80,73 @@ async function report() {
   }, null, 2));
 }
 
+/** The few Playwright calls used here (Playwright is optional, so it is not a dependency). */
+type Route = { request(): { url(): string }; continue(): Promise<void>; abort(): Promise<void> };
+type Page = { goto(url: string, o: { waitUntil: string; timeout: number }): Promise<unknown>; screenshot(o: Record<string, unknown>): Promise<Buffer> };
+type Context = { route(p: string, h: (r: Route) => Promise<void>): Promise<void>; newPage(): Promise<Page>; close(): Promise<void> };
+type Browser = { newContext(o: Record<string, unknown>): Promise<Context>; close(): Promise<void> };
+
+async function registerPlaywright(): Promise<Browser | null> {
+  const name = "playwright";
+  let chromium: { launch(o?: Record<string, unknown>): Promise<Browser> };
+  try {
+    chromium = ((await import(name)) as { chromium: typeof chromium }).chromium;
+  } catch {
+    console.log("Playwright absent : les captures d'écran par l'agent restent en file.");
+    return null;
+  }
+  const browser = await chromium.launch();
+  registerPageCapturer(async (url, opts) => {
+    const context = await browser.newContext({ userAgent: opts.userAgent, viewport: { width: 1280, height: 1000 }, serviceWorkers: "block", acceptDownloads: false });
+    try {
+      await context.route("**/*", async (route) => ((await opts.allowRequest(route.request().url())) ? route.continue() : route.abort()));
+      const page = await context.newPage();
+      await page.goto(url, { waitUntil: "load", timeout: opts.timeoutMs });
+      return await page.screenshot({ type: "jpeg", quality: 70, fullPage: true, clip: { x: 0, y: 0, width: 1280, height: 3000 } });
+    } finally {
+      await context.close();
+    }
+  });
+  console.log("Captures d'écran par l'agent : activées (Playwright).");
+  return browser;
+}
+
+async function runSession(args: string[]) {
+  const mode = (args[0] ?? "ALL").toUpperCase() as SessionMode;
+  if (!(mode in SESSION_MODES)) fail(`Mode inconnu : ${mode}. Modes : ${Object.keys(SESSION_MODES).join(", ")}`);
+  let sourceId: string | undefined;
+  let cityId: string | undefined;
+  let regionId: string | undefined;
+  let recentDays: number | undefined;
+  if (mode === "SOURCE") sourceId = (await sourceByKey(args[1])).id;
+  if (mode === "CITY") cityId = (await prisma.city.findFirst({ where: { name: { equals: args[1] ?? "", mode: "insensitive" } } }))?.id ?? fail(`Ville « ${args[1]} » introuvable.`);
+  if (mode === "REGION") regionId = (await prisma.region.findUnique({ where: { slug: args[1] ?? "" } }))?.id ?? fail(`Région « ${args[1]} » introuvable.`);
+  if (mode === "RECENT") recentDays = Number(args[1]) || 7;
+  const r = await startSession({ mode, trigger: "MANUAL", triggeredBy: "cli", sourceId, cityId, regionId, recentDays });
+  if (!r.ok) fail(r.error);
+  const s = r.session;
+  console.log(`Session n° ${s.number} (${s.id}) : ${s.label}${r.created ? "" : " — déjà en cours"}`);
+  console.log(JSON.stringify(s.plan, null, 2));
+  for (let pass = 1; pass <= 500; pass++) {
+    const cur = await prisma.collectionSession.findUniqueOrThrow({ where: { id: s.id } });
+    if (cur.status === "COMPLETED" || cur.status === "CANCELLED") break;
+    const summary = await runCollectorTick({ ownerPrefix: "cli", plan: false, budgetMs: 280_000 });
+    for (const j of summary.jobs) console.log(`  passage ${pass} : ${j.type} → ${j.outcome} (${Math.round(j.ms / 1000)} s)${j.error ? ` — ${j.error}` : ""}`);
+    if (!summary.jobs.length) {
+      const next = await prisma.collectionJob.findFirst({ where: { sessionId: s.id, status: "QUEUED" }, orderBy: { runAfter: "asc" } });
+      const wait = next ? next.runAfter.getTime() - Date.now() : 0;
+      if (wait > 10 * 60_000) {
+        console.log(`Prochain essai dans ${Math.round(wait / 60_000)} min : la session continuera au prochain passage planifié.`);
+        break;
+      }
+      if (wait > 0) await new Promise((res) => setTimeout(res, wait));
+    }
+  }
+  const final = await prisma.collectionSession.findUniqueOrThrow({ where: { id: s.id } });
+  console.log(`Statut : ${final.status}`);
+  console.log(JSON.stringify(final.report ?? (await measureSession(s.id)), null, 2));
+}
+
 async function main() {
   switch (command) {
     case "seed": {
@@ -84,7 +158,11 @@ async function main() {
       console.log(JSON.stringify(await runCollectorTick({ ownerPrefix: "cli" }), null, 2));
       break;
     }
+    case "session":
+      await runSession(args);
+      break;
     case "worker": {
+      const browser = await registerPlaywright();
       const pauseMs = Number(process.env.COLLECTOR_WORKER_IDLE_MS ?? 60_000);
       let stop = false;
       process.on("SIGINT", () => (stop = true));
@@ -94,6 +172,7 @@ async function main() {
         console.log(`[${new Date().toISOString()}] ${s.jobs.length} tâche(s), ${s.planned.length} planifiée(s)${s.paused ? " — collecte en pause" : ""}`);
         if (!s.jobs.length) await new Promise((r) => setTimeout(r, pauseMs));
       }
+      await browser?.close();
       break;
     }
     case "run":

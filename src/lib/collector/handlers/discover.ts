@@ -70,7 +70,7 @@ export async function discoverHandler(ctx: HandlerContext): Promise<HandlerResul
         } else {
           const out =
             ev.kind === "listing"
-              ? await ingestListing(ev.item, { source, geo, log })
+              ? await ingestListing(ev.item, { source, geo, log, sessionId: job.sessionId, jobId: job.id })
               : ev.kind === "residence"
                 ? await ingestResidence(ev.item, { source, geo })
                 : await ingestUniversity(ev.item, { source, geo });
@@ -110,7 +110,8 @@ export async function discoverHandler(ctx: HandlerContext): Promise<HandlerResul
   await prisma.housingSource.update({ where: { id: source.id }, data: { lastDiscoveryAt: new Date() } });
 
   if (what === "listings") {
-    if (Number(stats.created) + Number(stats.updated) > 0) {
+    // A session runs duplicate detection once, after all its sources (sessions.ts).
+    if (!job.sessionId && Number(stats.created) + Number(stats.updated) > 0) {
       await enqueueJob({ type: "DEDUPE", triggeredBy: `job:${job.id}`, priority: 1 });
     }
     const cfg = (source.config ?? {}) as { feedIsComplete?: boolean };

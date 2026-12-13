@@ -8,10 +8,11 @@ import { prisma } from "@/lib/prisma";
 import { adapterExists } from "./adapters";
 import { evaluateCompliance, prohibitedReason } from "./compliance";
 import { CITIES, REGIONS, cityCoords } from "./geo/morocco";
+import { STUDENT_NEIGHBORHOODS } from "./geo/neighborhoods";
 import { fold, slugify } from "./normalize/text";
 import { SOURCE_SEEDS, type SourceSeed } from "./sources-registry";
 
-export async function seedGeography(): Promise<{ regions: number; cities: number }> {
+export async function seedGeography(): Promise<{ regions: number; cities: number; neighborhoods: number }> {
   const regionIds = new Map<string, string>();
   for (const r of REGIONS) {
     const row = await prisma.region.upsert({
@@ -34,7 +35,21 @@ export async function seedGeography(): Promise<{ regions: number; cities: number
     };
     await prisma.city.upsert({ where: { name: c.name }, create: { name: c.name, ...data }, update: data });
   }
-  return { regions: REGIONS.length, cities: CITIES.length };
+  // Student neighbourhoods: created or flagged, never renamed or removed (an admin may have edited them).
+  const cityIds = new Map((await prisma.city.findMany({ select: { id: true, name: true } })).map((c) => [c.name, c.id]));
+  let neighborhoods = 0;
+  for (const n of STUDENT_NEIGHBORHOODS) {
+    const cityId = cityIds.get(n.city);
+    if (!cityId) continue;
+    const slug = slugify(n.name);
+    await prisma.neighborhood.upsert({
+      where: { cityId_slug: { cityId, slug } },
+      create: { cityId, slug, name: n.name, nameAr: n.nameAr, aliases: [...new Set([n.name, ...(n.aliases ?? [])].map(fold))], isStudentArea: true },
+      update: { isStudentArea: true },
+    });
+    neighborhoods++;
+  }
+  return { regions: REGIONS.length, cities: CITIES.length, neighborhoods };
 }
 
 type Decision = ReturnType<typeof evaluateCompliance>;

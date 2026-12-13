@@ -115,7 +115,7 @@ export type DiscoveryEvent =
 export type VerifyOutcome = "OK" | "GONE" | "RENTED" | "EXPIRED" | "ERROR" | "ROBOTS_BLOCKED";
 export type VerifyResult = { outcome: VerifyOutcome; httpStatus?: number; reason: string; availableHint?: boolean };
 
-export type JobScope = { cityIds?: string[]; regionId?: string; listingIds?: string[] };
+export type JobScope = { cityIds?: string[]; regionId?: string; listingIds?: string[]; recentDays?: number };
 
 export type AdapterContext = {
   source: HousingSource;

@@ -1,5 +1,9 @@
 import type { CollectionJobType } from "@prisma/client";
+import { captureScreenshotsHandler } from "./capture-screenshots";
+import { collectImagesHandler } from "./collect-images";
+import { collectUrlHandler } from "./collect-url";
 import { discoverHandler } from "./discover";
+import { discoverLeadsHandler } from "./discover-leads";
 import { discoverSourcesHandler } from "./discover-sources";
 import { dedupeHandler, refreshComplianceHandler, rerankHandler, reviewStaleHandler } from "./maintenance";
 import { testSourceHandler } from "./test-source";
@@ -17,4 +21,8 @@ export const HANDLERS: Record<CollectionJobType, JobHandler> = {
   TEST_SOURCE: testSourceHandler,
   REFRESH_COMPLIANCE: refreshComplianceHandler,
   DISCOVER_SOURCES: discoverSourcesHandler,
+  DISCOVER_LEADS: discoverLeadsHandler,
+  COLLECT_URL: collectUrlHandler,
+  COLLECT_IMAGES: collectImagesHandler,
+  CAPTURE_SCREENSHOTS: captureScreenshotsHandler,
 };

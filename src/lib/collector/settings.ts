@@ -52,3 +52,79 @@ export async function getWatermark(key: string): Promise<string | null> {
 export async function setWatermark(key: string, value: string) {
   await set(`watermark:${key}`, value, null);
 }
+
+// ── Scheduled discovery sessions (sessions.ts) ──────────────────────────────
+
+export type SchedulerSettings = {
+  /** Off: no scheduled session or scheduled job at all. Manual sessions still run. */
+  enabled: boolean;
+  /** Session over every listing source (and the search engine, if configured). */
+  listingsEveryHours: number;
+  /** Session limited to advertisements published recently. */
+  recentEveryHours: number;
+  /** Session over the residence sources. */
+  residencesEveryDays: number;
+  /** Drafts from approved sources not checked for this long are checked again. */
+  reverifyDraftsEveryDays: number;
+};
+
+export const DEFAULT_SCHEDULER: SchedulerSettings = {
+  enabled: true,
+  listingsEveryHours: 24,
+  recentEveryHours: 12,
+  residencesEveryDays: 7,
+  reverifyDraftsEveryDays: 3,
+};
+
+/** Allowed range of each cadence. */
+export const SCHEDULER_BOUNDS = {
+  listingsEveryHours: [6, 168],
+  recentEveryHours: [6, 24],
+  residencesEveryDays: [1, 30],
+  reverifyDraftsEveryDays: [1, 30],
+} as const;
+
+function clamp(v: unknown, [min, max]: readonly [number, number], fallback: number): number {
+  return typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : fallback;
+}
+
+export function normalizeScheduler(v: Partial<SchedulerSettings>): SchedulerSettings {
+  const d = DEFAULT_SCHEDULER;
+  return {
+    enabled: typeof v.enabled === "boolean" ? v.enabled : d.enabled,
+    listingsEveryHours: clamp(v.listingsEveryHours, SCHEDULER_BOUNDS.listingsEveryHours, d.listingsEveryHours),
+    recentEveryHours: clamp(v.recentEveryHours, SCHEDULER_BOUNDS.recentEveryHours, d.recentEveryHours),
+    residencesEveryDays: clamp(v.residencesEveryDays, SCHEDULER_BOUNDS.residencesEveryDays, d.residencesEveryDays),
+    reverifyDraftsEveryDays: clamp(v.reverifyDraftsEveryDays, SCHEDULER_BOUNDS.reverifyDraftsEveryDays, d.reverifyDraftsEveryDays),
+  };
+}
+
+export async function getScheduler(): Promise<SchedulerSettings> {
+  return normalizeScheduler(await get<Partial<SchedulerSettings>>("scheduler", {}));
+}
+
+export async function setScheduler(values: Partial<SchedulerSettings>, userId: string): Promise<SchedulerSettings> {
+  const clean = normalizeScheduler({ ...(await getScheduler()), ...values });
+  await set("scheduler", clean, userId);
+  return clean;
+}
+
+// ── Search engine for advertisement leads ───────────────────────────────────
+
+/**
+ * Leads are stored search results, so the search plan must grant storage rights
+ * (Brave: "Data with storage rights" plans). SEARCH_RESULTS_STORAGE_PERMITTED=1 records
+ * that the plan in use does; without it the agent does not run the search.
+ */
+export function searchLeadsConfig(): { configured: true } | { configured: false; reason: string } {
+  if (!process.env.BRAVE_SEARCH_API_KEY) {
+    return { configured: false, reason: "Moteur de recherche non configuré (variable BRAVE_SEARCH_API_KEY absente)." };
+  }
+  if (process.env.SEARCH_RESULTS_STORAGE_PERMITTED !== "1") {
+    return {
+      configured: false,
+      reason: "Conserver des résultats de recherche demande une offre Brave Search API avec droits de stockage : indiquez SEARCH_RESULTS_STORAGE_PERMITTED=1 une fois cette offre souscrite.",
+    };
+  }
+  return { configured: true };
+}

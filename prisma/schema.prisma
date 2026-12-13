@@ -1113,6 +1113,10 @@ enum CollectionJobType {
   TEST_SOURCE
   REFRESH_COMPLIANCE
   DISCOVER_SOURCES // web search for candidate sources (registered as PENDING_REVIEW, never activated)
+  DISCOVER_LEADS // web search for advertisement URLs: stored as DISCOVERED drafts; the sites are not contacted
+  COLLECT_URL // reads one known advertisement page on an approved source
+  COLLECT_IMAGES // downloads pictures, only from sources whose image policy is STORE
+  CAPTURE_SCREENSHOTS // private screenshot of a page on an approved source (needs Playwright)
 }
 
 enum CollectionJobStatus {

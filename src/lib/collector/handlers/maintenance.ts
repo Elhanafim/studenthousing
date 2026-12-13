@@ -10,6 +10,7 @@ import { evaluateCompliance, prohibitedReason } from "../compliance";
 import { dedupeBatch, type DedupeCursor, type DedupeStats } from "../dedupe/run";
 import { freshnessBucket } from "../freshness";
 import { getRobots } from "../http/robots";
+import { assessPendingDrafts } from "../publication";
 import { computeRank } from "../ranking";
 import { getWatermark, setWatermark } from "../settings";
 import { initStats, type HandlerContext, type HandlerResult } from "./types";
@@ -26,6 +27,9 @@ export async function dedupeHandler(ctx: HandlerContext): Promise<HandlerResult>
     await ctx.checkpoint({ cursor, stats });
   }
   await setWatermark("dedupe", ctx.job.createdAt.toISOString());
+  // Pipeline order: duplicates first, then each fresh draft goes to the state its content supports.
+  const assessed = await assessPendingDrafts();
+  for (const [k, v] of Object.entries(assessed)) stats[`assessed:${k}`] = v;
   return { kind: "done", stats, items: Number(stats.compared) };
 }
 

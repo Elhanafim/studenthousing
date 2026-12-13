@@ -56,6 +56,10 @@ export const JOB_TYPE: Record<CollectionJobType, string> = {
   TEST_SOURCE: "Test de source",
   REFRESH_COMPLIANCE: "Revue de conformité",
   DISCOVER_SOURCES: "Recherche de nouvelles sources",
+  DISCOVER_LEADS: "Recherche d'annonces (moteur de recherche)",
+  COLLECT_URL: "Lecture d'annonces repérées",
+  COLLECT_IMAGES: "Téléchargement des photos autorisées",
+  CAPTURE_SCREENSHOTS: "Capture d'écran par l'agent",
 };
 
 export const DUP_STATUS: Labeled<DuplicateStatus> = {

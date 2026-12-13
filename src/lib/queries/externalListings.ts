@@ -1,5 +1,8 @@
-// Ads found on other websites by the collector, as the public pages may show them:
-// approved by an admin, still believed available, from a source that is active and approved.
+// Ads found on other websites by the discovery agent, as the public pages may show them:
+// published by an administrator (draftStatus PUBLISHED — the database refuses that state
+// without one), still believed available, and either a discovery card (title, checked
+// facts, link) or a full listing from a source that is still active and approved.
+// Drafts in any other state never reach a public page or API.
 
 import type { AvailabilityStatus, HousingType, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -44,18 +47,23 @@ export const EXTERNAL_CARD_SELECT = {
   lastVerifiedAt: true,
   availabilityStatus: true,
   availabilityReason: true,
+  publicationMode: true,
   source: { select: { name: true } },
+  images: {
+    where: { reuseAllowed: true, status: { not: "BROKEN" }, blobId: { not: null } },
+    orderBy: { order: "asc" },
+    take: 1,
+    select: { id: true },
+  },
 } satisfies Prisma.ExternalListingSelect;
 
 export type ExternalCardRow = Prisma.ExternalListingGetPayload<{ select: typeof EXTERNAL_CARD_SELECT }>;
 
 export function publicExternalWhere(f: ExternalFilters, now = new Date()): Prisma.ExternalListingWhereInput {
   const and: Prisma.ExternalListingWhereInput[] = [
-    // Waiting for review is shown too (the card says "non vérifiée par Bayt-Talib");
-    // only what an administrator rejected stays hidden.
-    { reviewStatus: { not: "REJECTED" } },
+    { draftStatus: "PUBLISHED" },
     { availabilityStatus: { notIn: HIDDEN } },
-    { source: { isActive: true, complianceDecision: "APPROVED" } },
+    { OR: [{ publicationMode: "DISCOVERY_CARD" }, { source: { isActive: true, complianceDecision: "APPROVED" } }] },
   ];
   if (f.city) and.push({ OR: [{ city: { name: f.city } }, { cityName: { equals: f.city, mode: "insensitive" } }] });
   if (f.regionCities) and.push({ OR: [{ city: { name: { in: f.regionCities } } }, { cityName: { in: f.regionCities, mode: "insensitive" } }] });

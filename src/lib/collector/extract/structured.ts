@@ -1,7 +1,7 @@
 // schema.org (JSON-LD) → RawListing / RawResidence. Only fields the page states.
 
 import type { RawListing, RawResidence, RawRoomType } from "../adapters/types";
-import { absoluteUrl, ldText, ldTypes } from "./html";
+import { absoluteUrl, ldText, ldTypes, metaTags, pageTitle } from "./html";
 
 const LISTING_TYPES = new Set([
   "RealEstateListing", "Apartment", "SingleFamilyResidence", "House", "Room", "Accommodation", "Residence",
@@ -94,6 +94,35 @@ export function listingFromJsonLd(objects: Obj[], pageUrl: string, fetchedAt: Da
     availabilityHint: availability && /InStock|Available|PreOrder/i.test(availability) ? "AVAILABLE" : availability && /SoldOut|OutOfStock|Discontinued/i.test(availability) ? "UNAVAILABLE" : null,
     fetchedAt,
     extraction: { method: "JSON_LD", dateField: main.datePosted ? "JSON_LD.datePosted" : main.datePublished ? "JSON_LD.datePublished" : undefined },
+  };
+}
+
+/**
+ * Fallback for a page without schema.org data: what its meta tags (Open Graph, product
+ * price) state. Used only for one known advertisement page on an approved source.
+ */
+export function listingFromMeta(html: string, pageUrl: string, fetchedAt: Date): RawListing | null {
+  const m = metaTags(html);
+  const title = m["og:title"] ?? m["twitter:title"] ?? pageTitle(html);
+  if (!title) return null;
+  const description = m["og:description"] ?? m["twitter:description"] ?? m.description ?? null;
+  const amount = m["product:price:amount"] ?? m["og:price:amount"] ?? null;
+  const image = m["og:image:secure_url"] ?? m["og:image"] ?? null;
+  const published = m["article:published_time"] ?? m["og:published_time"] ?? null;
+  return {
+    url: pageUrl,
+    title,
+    description,
+    priceText: amount,
+    currency: m["product:price:currency"] ?? m["og:price:currency"] ?? null,
+    // Without a stated price, the title often carries it ("Studio meublé 3 000 DH/mois").
+    ...(amount ? {} : { priceText: title }),
+    location: { city: m["og:locality"] ?? null, region: m["og:region"] ?? null },
+    images: image ? [{ url: absoluteUrl(image, pageUrl) ?? image }].filter((i) => /^https?:/i.test(i.url)) : [],
+    publishedAt: published,
+    amenities: [],
+    fetchedAt,
+    extraction: { method: "META", dateField: published ? "META.article:published_time" : undefined, notes: ["Page sans données structurées : balises meta seulement"] },
   };
 }
 

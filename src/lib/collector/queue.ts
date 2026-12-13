@@ -16,6 +16,8 @@ export type EnqueueInput = {
   runAfter?: Date;
   triggeredBy: string;
   maxAttempts?: number;
+  /** Discovery session the job belongs to (sessions.ts). */
+  sessionId?: string | null;
 };
 
 function scopeKey(scope: JobScope | null | undefined): string {
@@ -24,6 +26,7 @@ function scopeKey(scope: JobScope | null | undefined): string {
     cityIds: scope.cityIds?.length ? [...scope.cityIds].sort() : undefined,
     regionId: scope.regionId || undefined,
     listingIds: scope.listingIds?.length ? [...scope.listingIds].sort() : undefined,
+    recentDays: scope.recentDays || undefined,
   };
   return JSON.stringify(norm);
 }
@@ -41,7 +44,14 @@ export async function enqueueJob(input: EnqueueInput): Promise<{ job: Collection
       take: 50,
     });
     const same = active.find((j) => scopeKey(j.scope as JobScope | null) === scopeKey(input.scope));
-    if (same) return { job: same, created: false };
+    if (same) {
+      // The same work is already planned: a session that asks for it follows that job.
+      if (input.sessionId && !same.sessionId) {
+        const job = await tx.collectionJob.update({ where: { id: same.id }, data: { sessionId: input.sessionId } });
+        return { job, created: false };
+      }
+      return { job: same, created: false };
+    }
     const job = await tx.collectionJob.create({
       data: {
         type: input.type,
@@ -51,6 +61,7 @@ export async function enqueueJob(input: EnqueueInput): Promise<{ job: Collection
         runAfter: input.runAfter ?? new Date(),
         triggeredBy: input.triggeredBy,
         maxAttempts: input.maxAttempts ?? 5,
+        sessionId: input.sessionId ?? null,
       },
     });
     return { job, created: true };
@@ -61,10 +72,11 @@ export function newWorkerId(prefix: string): string {
   return `${prefix}:${randomUUID().slice(0, 8)}`;
 }
 
-/** Leases the next runnable job. `types` restricts the job types (used while paused). */
-export async function claimNextJob(owner: string, opts: { types?: CollectionJobType[]; jobId?: string } = {}): Promise<CollectionJob | null> {
+/** Leases the next runnable job. `types` restricts the job types (used while paused). Jobs of a paused session wait. */
+export async function claimNextJob(owner: string, opts: { types?: CollectionJobType[]; excludeTypes?: CollectionJobType[]; jobId?: string } = {}): Promise<CollectionJob | null> {
   const leaseUntil = new Date(Date.now() + COLLECTOR.runner.leaseMs);
   const typeFilter = opts.types?.length ? opts.types : null;
+  const excluded = opts.excludeTypes?.length ? opts.excludeTypes : null;
   const rows = await prisma.$queryRaw<{ id: string }[]>`
     UPDATE "CollectionJob"
        SET "status" = 'RUNNING',
@@ -78,6 +90,9 @@ export async function claimNextJob(owner: string, opts: { types?: CollectionJobT
           AND "runAfter" <= now()
           AND (${opts.jobId ?? null}::text IS NULL OR "id" = ${opts.jobId ?? null})
           AND (${typeFilter}::text[] IS NULL OR "type"::text = ANY(${typeFilter}::text[]))
+          AND (${excluded}::text[] IS NULL OR NOT ("type"::text = ANY(${excluded}::text[])))
+          AND ("sessionId" IS NULL OR NOT EXISTS (
+                SELECT 1 FROM "CollectionSession" s WHERE s."id" = "CollectionJob"."sessionId" AND s."status" = 'PAUSED'))
         ORDER BY "priority" DESC, "runAfter" ASC, "createdAt" ASC
         FOR UPDATE SKIP LOCKED
         LIMIT 1
