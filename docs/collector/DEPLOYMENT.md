@@ -20,7 +20,10 @@ Set them in Vercel → Project → Settings → Environment Variables (Productio
 | `COLLECTOR_TICK_BUDGET_MS` | no | Time one tick may spend on jobs (default 240000; the route caps it at 270000, under the function's 300 s) |
 | `COLLECTOR_HTTP_TIMEOUT_MS`, `COLLECTOR_HTTP_MAX_BYTES` | no | Per-request timeout (20 s) and body cap (5 MB) |
 | `OVERPASS_ENDPOINTS` | no | Comma-separated Overpass interpreter URLs, tried in order. Default: overpass-api.de, overpass.private.coffee, maps.mail.ru. Each host must also be in the OpenStreetMap source's `allowedHosts` |
-| `BRAVE_SEARCH_API_KEY` | no | Enables the "find candidate sources" job (Brave Search API key, from the Brave Search API dashboard). Without it that job refuses to start |
+| `BRAVE_SEARCH_API_KEY` | no | Enables the "find candidate sources" job and, with the next variable, search-engine leads in discovery sessions (Brave Search API key, from the Brave Search API dashboard). Without it both are skipped |
+| `SEARCH_RESULTS_STORAGE_PERMITTED` | no | Set to `1` only once the Brave plan grants storage rights: leads are stored search results (DISCOVERY_AGENT.md). Without it, sessions run without the search engine |
+| `SEARCH_MAX_QUERIES_PER_SESSION` | no | Search queries per session (default 60, at most 500) |
+| `MEDIA_MAX_TOTAL_MB` | no | Total size of stored pictures and screenshots, kept in the database (default 300) |
 | `PARTNER_<NAME>_TOKEN` | per partner | Bearer token for one partner feed. Its **name** goes in the source config (`tokenEnv`) |
 | `COLLECTOR_DEBUG` | no | `1` stores DEBUG lines in `CollectionLog` (verbose) |
 | `COLLECTOR_WORKER_IDLE_MS` | no | Pause of the CLI worker when the queue is empty (default 60000) |
@@ -139,3 +142,25 @@ in Tâches requeues it with its saved cursor, so it resumes where it stopped.
 - **Stop one source:** deactivate it. Its listings leave the public pages at once.
 - **Remove the schedule:** delete `collector-tick` from `vercel.json` and redeploy.
 - **Code rollback:** the migration is additive. Older code ignores the new tables and columns, so redeploying a previous build is safe without touching the database. To remove the tables as well, restore the backup taken in step 2.1.
+
+## 7. The discovery agent (December 2026)
+
+- **Migration** `20261213120000_discovery_agent` is additive and is applied by the
+  next production deploy, like the others (section 2). It adds the draft workflow,
+  sessions, change records, media and publication reviews, and a database trigger
+  that refuses to publish an advertisement without an administrator. Its backfill
+  keeps advertisements an administrator approved as published, and returns those
+  approved automatically to review.
+- **Scheduling** needs nothing new: the `collector-tick` schedule starts the
+  scheduled sessions. Their cadence, and switching them off, is in
+  `/admin/discovered-listings/sessions`.
+- **Agent screenshots** need a long-running worker with Playwright:
+  ```bash
+  npm i playwright && npx playwright install chromium
+  ```
+  ```bash
+  npm run collector -- worker
+  ```
+  Without it, screenshot jobs wait in the queue; uploads by administrators work anywhere.
+- **From the command line**: `npm run collector -- session LISTINGS` starts a session,
+  runs it to the end and prints its report (modes in DISCOVERY_AGENT.md).

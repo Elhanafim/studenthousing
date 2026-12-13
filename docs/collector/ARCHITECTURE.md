@@ -200,7 +200,7 @@ Long work is queued and continues after the response (`after()`), so no request 
 
 | Route | Contents |
 |---|---|
-| `/search`, `/rooms`, `/studios`, `/colocation` | One `SearchView`. Host listings first, then "Annonces repérées sur d'autres sites" (external cards with a link to the original, "non vérifiée par Bayt-Talib", and the reasons behind the freshness and availability labels) |
+| `/search`, `/rooms`, `/studios`, `/colocation` | One `SearchView`. Host listings first, then "Annonces repérées sur d'autres sites": only advertisements an administrator published (DISCOVERY_AGENT.md), as cards with a link to the original, "non vérifiée par Bayt-Talib", and the reasons behind the freshness and availability labels |
 | `/residences`, `/residences/[slug]`, `/residences/compare` | Directory with filters (text, region, city, kind, room type, maximum price, gender policy (offered only as stated by sources), verified, available now, facilities), detail page and side-by-side comparison of up to 4 |
 | `/cities`, `/universities` | Coverage by region, from the database |
 | `/collecte` | Who the crawler is, what it collects and never collects, active sources, how to block it or ask for removal |
