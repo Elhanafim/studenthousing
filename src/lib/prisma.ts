@@ -8,7 +8,7 @@ const adapter = new PrismaPg(pool);
 function createPrismaClient() {
   return new PrismaClient({
     adapter,
-    log: ["query"],
+    log: process.env.NODE_ENV === "development" ? ["query", "warn", "error"] : ["warn", "error"],
     // The password hash is left out of every User row this client returns, nested ones
     // included, so a broad `include: { host: true }` can never hand it to a page.
     // Sign-in (src/lib/auth.ts) is the one query that asks for it by name.
