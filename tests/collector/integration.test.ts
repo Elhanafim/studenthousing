@@ -111,6 +111,8 @@ before(async () => {
     "ResidenceSourceRef","ResidencePrice","ResidenceAvailability","ResidenceRoomType","Residence","University","SourcePermission","HousingSource",
     "CollectorSetting","FetchCache","RobotsCache","HostThrottle","Neighborhood","City","Region" CASCADE`);
   await m.seed.seedGeography();
+  // These tests are about collection: advertisements stay drafts (automatic publication off).
+  await p.collectorSetting.create({ data: { key: "autoPublish", value: { enabled: false } } });
   const common = {
     category: "AGENCY" as const, websiteUrl: `${base}/`, domain: "127.0.0.1", permissionStatus: "GRANTED" as const,
     permissionEvidence: "Accord de test", robotsStatus: "ALLOWED" as const, termsStatus: "PERMITS" as const,

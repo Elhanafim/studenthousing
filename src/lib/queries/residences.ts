@@ -180,3 +180,63 @@ export function findResidence(slug: string) {
 export function findResidencesById(ids: string[]) {
   return prisma.residence.findMany({ where: { id: { in: ids.slice(0, MAX_COMPARED) }, reviewStatus: PUBLIC_REVIEW }, select: RESIDENCE_DETAIL_SELECT });
 }
+
+// ── Residences in the search pages (/search and its map) ─────────────────────
+
+export const SEARCH_RESIDENCE_LIMIT = 12;
+
+export type SearchResidenceFilters = {
+  q?: string;
+  /** City.name, as the search pages name cities. */
+  city?: string;
+  /** Region.slug. */
+  region?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  verified?: boolean;
+  available?: boolean;
+};
+
+/** The same public residences as /residences (all but rejected), with the search pages' filters. */
+export function searchResidenceWhere(f: SearchResidenceFilters): Prisma.ResidenceWhereInput {
+  const and: Prisma.ResidenceWhereInput[] = [
+    residenceWhere({ region: f.city ? undefined : f.region, maxPrice: f.maxPrice, verified: f.verified, available: f.available }),
+  ];
+  if (f.city) and.push({ city: { name: f.city } });
+  if (f.minPrice !== undefined) and.push({ roomTypes: { some: { prices: { some: { monthlyPrice: { gte: f.minPrice } } } } } });
+  if (f.q) {
+    // As for listings, the search box also matches the city name.
+    and.push({
+      OR: [
+        { name: { contains: f.q, mode: "insensitive" } },
+        { nameAr: { contains: f.q } },
+        { neighborhoodName: { contains: f.q, mode: "insensitive" } },
+        { city: { name: { contains: f.q, mode: "insensitive" } } },
+      ],
+    });
+  }
+  return { AND: and };
+}
+
+/** Cards for the results column, and every match with a position for the map. */
+export async function findSearchResidences(f: SearchResidenceFilters) {
+  const where = searchResidenceWhere(f);
+  const [rows, total, placed] = await Promise.all([
+    prisma.residence.findMany({
+      where,
+      select: RESIDENCE_CARD_SELECT,
+      orderBy: [{ reviewStatus: "desc" }, { completenessScore: "desc" }, { name: "asc" }],
+      take: SEARCH_RESIDENCE_LIMIT,
+    }),
+    prisma.residence.count({ where }),
+    prisma.residence.findMany({
+      where,
+      select: {
+        id: true, slug: true, name: true, lat: true, lng: true, city: { select: { name: true } },
+        roomTypes: { select: { prices: { select: { monthlyPrice: true }, orderBy: { observedAt: "desc" }, take: 1 } } },
+      },
+      take: 400,
+    }),
+  ]);
+  return { rows, total, placed };
+}

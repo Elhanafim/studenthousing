@@ -13,6 +13,8 @@ import { RobotsDisallowedError } from "./http/source-http";
 import { JobLogger } from "./log";
 import { checkpoint, claimNextJob, completeJob, continueJob, failJob, newWorkerId, reclaimExpiredLeases } from "./queue";
 import { planScheduledJobs } from "./scheduler";
+import { pageCapturer } from "./screenshots";
+import { advanceActiveSessions, advanceSession } from "./sessions";
 import { getPauseState } from "./settings";
 
 export type TickSummary = {
@@ -120,15 +122,22 @@ export async function runCollectorTick(opts: { budgetMs?: number; ownerPrefix?: 
   const deadline = Date.now() + (opts.budgetMs ?? COLLECTOR.runner.tickBudgetMs);
   const summary: TickSummary = { owner, paused: false, reclaimed: 0, planned: [], jobs: [] };
   summary.reclaimed = await reclaimExpiredLeases();
+  await advanceActiveSessions();
   const pause = await getPauseState();
   summary.paused = pause.paused;
   if (!pause.paused && opts.plan !== false) summary.planned = (await planScheduledJobs()).planned;
 
   while (deadline - Date.now() > 20_000 && summary.jobs.length < COLLECTOR.runner.maxJobsPerTick) {
     // While paused, only an admin's explicit source test may run.
-    const job = await claimNextJob(owner, { types: pause.paused ? ["TEST_SOURCE"] : undefined, jobId: opts.jobId });
+    // Screenshot jobs wait for a worker that has a browser engine (screenshots.ts).
+    const job = await claimNextJob(owner, {
+      types: pause.paused ? ["TEST_SOURCE"] : undefined,
+      excludeTypes: pageCapturer() ? undefined : ["CAPTURE_SCREENSHOTS"],
+      jobId: opts.jobId,
+    });
     if (!job) break;
     summary.jobs.push(await runJob(job, owner, deadline));
+    if (job.sessionId) await advanceSession(job.sessionId);
     if (opts.jobId) break;
   }
   return summary;

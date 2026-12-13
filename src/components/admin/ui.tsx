@@ -151,9 +151,15 @@ export function formatDate(d: Date | null | undefined, withTime = false): string
     : new Date(d).toLocaleDateString("fr-MA");
 }
 
-/** Builds an /admin URL from the current filters, dropping empty values. */
-export function adminHref(params: Record<string, string | number | null | undefined>): string {
+/** Builds a URL under `base` from the current filters, dropping empty values. */
+export function hrefWith(base: string, params: Record<string, string | number | null | undefined>): string {
   const q = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) if (v !== null && v !== undefined && v !== "") q.set(k, String(v));
-  return `/admin?${q.toString()}`;
+  const s = q.toString();
+  return s ? `${base}?${s}` : base;
+}
+
+/** Builds an /admin URL from the current filters, dropping empty values. */
+export function adminHref(params: Record<string, string | number | null | undefined>): string {
+  return hrefWith("/admin", params);
 }

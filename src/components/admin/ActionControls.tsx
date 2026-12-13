@@ -6,7 +6,8 @@ import { Loader2 } from "lucide-react";
 import type { ActionResult } from "@/lib/actions/collector";
 import { ACTION_BUTTON, ACTION_TONE, type Tone } from "./ui";
 
-function Message({ state }: { state: ActionResult }) {
+/** The answer of an admin action: a refusal in red, a success in green. */
+export function Message({ state }: { state: ActionResult }) {
   if (state.error) {
     return (
       <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-danger">
@@ -79,15 +80,18 @@ export function ActionForm({
   submitLabel,
   children,
   className = "space-y-4",
+  id,
 }: {
   action: (prev: ActionResult, formData: FormData) => Promise<ActionResult>;
   submitLabel: string;
   children: ReactNode;
   className?: string;
+  /** Lets fields elsewhere on the page join this form (their `form` attribute). */
+  id?: string;
 }) {
   const [state, formAction] = useActionState(action, {});
   return (
-    <form action={formAction} className={className}>
+    <form id={id} action={formAction} className={className}>
       {children}
       <Message state={state} />
       <div>

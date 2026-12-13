@@ -148,8 +148,8 @@ Every residence is shown except those an administrator rejected. Entries still w
 for review (OpenStreetMap entries not yet confirmed as student housing) are listed after
 the approved ones, their card says "Public non confirmé", and their page is not offered to search engines (`noindex`); the sitemap lists approved
 entries only. On the development database: 92 residences shown, 76 approved and 16
-waiting, 1 rejected and hidden. External listings follow the same rule: waiting for
-review is shown, with "non vérifiée par Bayt-Talib" on the card.
+waiting, 1 rejected and hidden. External listings no longer follow this rule: since the
+discovery agent (below), an advertisement is public only once an administrator published it.
 
 Possible duplicates for an administrator to look at. Each is an OpenStreetMap entry in a city
 where the ONOUSC lists cités under other names, so they were not merged automatically:
@@ -177,7 +177,52 @@ The external-listings sections of `/search`, `/rooms`, `/studios` and `/colocati
 until a partner feed or an approved source is switched on. No listing was invented to fill them,
 and the test fixtures used to check the pages were removed from the database afterwards.
 
+## Discovery agent — first sessions (13 December 2026)
+
+Run from a development environment against a local PostgreSQL copy of the schema
+(migration `20261213120000_discovery_agent` applied), through the environment's
+outbound proxy, with the same code and pace as production, with
+`npm run collector -- session …`. **Production has not run them.** Every figure
+comes from the stored session reports, which are measured from the jobs and the
+database.
+
+| Session | Mode | Requests | Result |
+|---|---|---|---|
+| n° 1 | One source: ONOUSC | 2 | 65 residences created |
+| n° 2 | All listing sources | 0 | **No listing source accessible**: 18 sources and the search engine reported not accessible, each with its reason (below). 0 advertisements, 0 drafts |
+| n° 3 | One source: Wikidata | 1 | 85 universities created, 14 set aside (no place in Morocco identified) |
+| n° 4 | One source: ONOUSC, second pass | 2 | 65 unchanged: nothing rewritten |
+| n° 5 | One source: Bayt Al Maârifa | 4 | 4 residences completed (merged into the ONOUSC entries) |
+| n° 6 | One source: Al Akhawayn | 1 | 1 residence created |
+
+OpenStreetMap was not run in these sessions: its 138 tiles at 10 s per request,
+with the public servers' failures, take hours (see above).
+
+**Advertisements.** Real advertisements discovered by the agent: **0**. Drafts
+created: **0**. Pictures collected: **0**. Duplicates: **0**. The reasons, as the
+session report gives them:
+
+- Avito, Mubawab, Agenz, Sarouty, MarocAnnonces, Yakeey, HousingAnywhere: blocked
+  (terms, robots.txt or anti-bot protection).
+- Facebook, Instagram, TikTok, Telegram, WhatsApp, 9rayti, Etudiant.ma: manual only.
+- OpenSooq, Logic-Immo, Dyar, Home in Morocco: review not done (terms, robots.txt,
+  permission), no adapter.
+- Search engine: `BRAVE_SEARCH_API_KEY` not set in this environment.
+
+What would bring real advertisements, in order of effort: the Brave key with a plan
+that grants storage rights (leads to the advertisements on the blocked platforms,
+without contacting them); manual capture of advertisements found by hand; a review
+of the pending sources; partner feeds.
+
+**Workflow checks on a separate test database** (not counted above): a URL captured
+by hand on a blocked platform became a draft without any request to that site; it
+was absent from `/search` until an administrator published it as a discovery card,
+then present; publishing without acknowledging the warnings was refused; a file
+that was not an image was refused at upload; screenshots answered 403 to a visitor
+who was not signed in.
+
 ## Tests
 
-61 tests in `tests/collector/`. All 61 pass against a throwaway database. Without a database, 48
-pass and the 13 database tests are skipped. No test contacts a real website.
+79 tests in `tests/collector/` (61 before the discovery agent). All 79 pass against a throwaway
+database. Without a database, 57 pass and the 22 database tests are skipped. No test contacts a
+real website.

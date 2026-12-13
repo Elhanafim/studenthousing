@@ -15,7 +15,7 @@
     "seed:admin:reset": "npx tsx --env-file=.env scripts/seed-admin.ts --reset-password",
     "reset:users": "npx tsx --env-file=.env scripts/reset-users.ts",
     "collector": "npx tsx --env-file-if-exists=.env scripts/collector.ts",
-    "test": "npx tsx --test \"tests/**/*.test.ts\""
+    "test": "npx tsx --test --test-concurrency=1 \"tests/**/*.test.ts\""
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

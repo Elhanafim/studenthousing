@@ -1,7 +1,7 @@
 // French labels and pill tones for the collection engine's states.
 
 import type {
-  AvailabilityStatus, CollectionJobStatus, CollectionJobType, ComplianceDecision,
+  AvailabilityStatus, CollectionJobStatus, CollectionJobType, ComplianceDecision, DraftStatus, SessionStatus,
   DuplicateConfidence, DuplicateStatus, HousingType, ImagePolicy, ContentPolicy, PermissionStatus,
   ResidenceVerification, ReviewStatus, RobotsStatus, SourceCategory, TermsStatus,
   ApiAvailability, LogLevel,
@@ -9,6 +9,7 @@ import type {
 import type { Tone } from "../ui";
 import { AVAILABILITY_LABEL, GENDER_LABEL, METHOD_LABEL, RESIDENCE_KIND_LABEL, RESIDENCE_VERIFICATION_LABEL, STUDENT_CLASS_LABEL } from "@/lib/collector/labels";
 import { TYPE_LABELS } from "@/lib/listingFormat";
+import { DRAFT_STATUS_LABEL } from "@/lib/collector/drafts";
 
 type Labeled<T extends string> = Record<T, { label: string; tone: Tone }>;
 
@@ -56,6 +57,10 @@ export const JOB_TYPE: Record<CollectionJobType, string> = {
   TEST_SOURCE: "Test de source",
   REFRESH_COMPLIANCE: "Revue de conformité",
   DISCOVER_SOURCES: "Recherche de nouvelles sources",
+  DISCOVER_LEADS: "Recherche d'annonces (moteur de recherche)",
+  COLLECT_URL: "Lecture d'annonces repérées",
+  COLLECT_IMAGES: "Téléchargement des photos autorisées",
+  CAPTURE_SCREENSHOTS: "Capture d'écran par l'agent",
 };
 
 export const DUP_STATUS: Labeled<DuplicateStatus> = {
@@ -158,3 +163,32 @@ export function formatPrice(v: number | null | undefined): string {
   if (v == null) return "—";
   return `${Math.round(v).toLocaleString("fr-MA")} MAD`;
 }
+
+export const DRAFT: Labeled<DraftStatus> = {
+  DISCOVERED: { label: DRAFT_STATUS_LABEL.DISCOVERED, tone: "info" },
+  COLLECTING: { label: DRAFT_STATUS_LABEL.COLLECTING, tone: "info" },
+  DRAFT_CREATED: { label: DRAFT_STATUS_LABEL.DRAFT_CREATED, tone: "info" },
+  PENDING_REVIEW: { label: DRAFT_STATUS_LABEL.PENDING_REVIEW, tone: "warning" },
+  NEEDS_CORRECTION: { label: DRAFT_STATUS_LABEL.NEEDS_CORRECTION, tone: "warning" },
+  PERMISSION_PENDING: { label: DRAFT_STATUS_LABEL.PERMISSION_PENDING, tone: "warning" },
+  APPROVED: { label: DRAFT_STATUS_LABEL.APPROVED, tone: "info" },
+  PUBLISHED: { label: DRAFT_STATUS_LABEL.PUBLISHED, tone: "success" },
+  REJECTED: { label: DRAFT_STATUS_LABEL.REJECTED, tone: "danger" },
+  ARCHIVED: { label: DRAFT_STATUS_LABEL.ARCHIVED, tone: "neutral" },
+};
+
+export const SESSION_STATUS: Labeled<SessionStatus> = {
+  RUNNING: { label: "En cours", tone: "warning" },
+  PAUSED: { label: "En pause", tone: "neutral" },
+  ASSESSING: { label: "Analyse des brouillons", tone: "info" },
+  COMPLETED: { label: "Terminée", tone: "success" },
+  CANCELLED: { label: "Annulée", tone: "neutral" },
+};
+
+export const CHECK_LEVEL: Record<"ok" | "warn" | "block", { label: string; tone: Tone }> = {
+  ok: { label: "Conforme", tone: "success" },
+  warn: { label: "Avertissement", tone: "warning" },
+  block: { label: "Bloquant", tone: "danger" },
+};
+
+export { ORIGIN_LABEL as ORIGIN, MODE_LABEL as MODE } from "@/lib/collector/drafts";

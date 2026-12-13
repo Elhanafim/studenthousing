@@ -5,7 +5,8 @@ import { lowestPrice, type ResidenceCardRow } from "@/lib/queries/residences";
 
 export const COMPARE_FORM_ID = "compare-residences";
 
-export default function ResidenceCard({ residence }: { residence: ResidenceCardRow }) {
+/** `compare`: the "Comparer" box, tied to the comparison form of /residences (off elsewhere). */
+export default function ResidenceCard({ residence, compare = true }: { residence: ResidenceCardRow; compare?: boolean }) {
   const price = lowestPrice(residence);
   const verified = residence.verificationStatus === "ADMIN_VERIFIED" || residence.verificationStatus === "PROVIDER_CONFIRMED";
   const place = [residence.neighborhoodName, residence.city?.name].filter(Boolean).join(", ");
@@ -55,10 +56,12 @@ export default function ResidenceCard({ residence }: { residence: ResidenceCardR
         {residence.studentClassification === "NOT_CONFIRMED" && <span className="tag tag-cloud">Public non confirmé</span>}
       </div>
 
-      <label className="relative z-10 mt-auto inline-flex cursor-pointer items-center gap-2 pt-4 text-sm">
-        <input type="checkbox" name="ids" value={residence.id} form={COMPARE_FORM_ID} className="h-5 w-5 shrink-0 accent-terracotta" />
-        Comparer
-      </label>
+      {compare && (
+        <label className="relative z-10 mt-auto inline-flex cursor-pointer items-center gap-2 pt-4 text-sm">
+          <input type="checkbox" name="ids" value={residence.id} form={COMPARE_FORM_ID} className="h-5 w-5 shrink-0 accent-terracotta" />
+          Comparer
+        </label>
+      )}
     </article>
   );
 }

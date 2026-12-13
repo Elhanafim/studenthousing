@@ -63,3 +63,17 @@ export function assertSafeUrl(raw: string | URL): URL {
 export function isTestAllowedHost(host: string): boolean {
   return testAllowed(host);
 }
+
+/** True when every address the host name resolves to is public (for requests made by a browser engine). */
+export async function resolvesToPublic(host: string): Promise<boolean> {
+  const h = host.replace(/^\[|\]$/g, "").toLowerCase();
+  if (testAllowed(h)) return true;
+  if (isIP(h)) return isPublicAddress(h);
+  try {
+    const { lookup } = await import("node:dns/promises");
+    const list = await lookup(h, { all: true, verbatim: true });
+    return list.length > 0 && list.every((a) => isPublicAddress(a.address));
+  } catch {
+    return false;
+  }
+}

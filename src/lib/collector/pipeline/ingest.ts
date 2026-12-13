@@ -1,5 +1,8 @@
 // Normalisation → validation → storage of one advertisement read by an adapter.
 // Missing information stays NULL: nothing here fills a field the source did not give.
+// What is stored is always a draft (DRAFT_CREATED): nothing here can publish it. A
+// change the source makes to a known advertisement becomes a ListingChange, and the
+// fields an administrator corrected keep their corrected values.
 
 import { createHash } from "node:crypto";
 import type { AvailabilityStatus, ExternalListing, GeoPrecision, HousingSource, Prisma } from "@prisma/client";
@@ -16,13 +19,22 @@ import { parsePrice, plausibleMonthlyRent } from "../normalize/price";
 import { cleanText, excerpt, fold, slugify } from "../normalize/text";
 import { computeRank, listingCompleteness } from "../ranking";
 import { simhash } from "../dedupe/similarity";
+import { applyOverrides, diffListing, readOverrides, statusAfterSourceChange } from "../drafts";
 import { canonicalizeUrl, urlHash } from "./url";
 
 export type IngestOutcome =
   | { status: "created" | "updated" | "unchanged"; id: string; issues: string[] }
   | { status: "rejected"; reason: string };
 
-export type IngestEnv = { source: HousingSource; geo: GeoIndex; log: JobLogger; now?: Date };
+export type IngestEnv = {
+  source: HousingSource;
+  geo: GeoIndex;
+  log: JobLogger;
+  now?: Date;
+  /** Discovery session and job that read this advertisement (for the session report and change records). */
+  sessionId?: string | null;
+  jobId?: string | null;
+};
 
 const BUSINESS_CATEGORIES = new Set(["AGENCY", "RESIDENCE_OPERATOR", "UNIVERSITY", "PUBLIC_INSTITUTION", "PARTNER_FEED"]);
 const MAX_IMAGES = 12;
@@ -201,8 +213,7 @@ export async function ingestListing(raw: RawListing, env: IngestEnv): Promise<In
   const digest = contentHash({ ...data, images: images.map((i) => i.url), hint: raw.availabilityHint ?? null });
 
   const existing = await prisma.externalListing.findUnique({ where: { sourceId_urlHash: { sourceId: source.id, urlHash: hash } } });
-  // Auto-approval (trusted sources only) needs at least a city and a plausible monthly rent.
-  const valid = !!city && priceMonthly != null;
+  const sessionId = env.sessionId ?? null;
   const extractionMeta = {
     method: raw.extraction.method,
     dateField: raw.extraction.dateField ?? null,
@@ -214,7 +225,7 @@ export async function ingestListing(raw: RawListing, env: IngestEnv): Promise<In
   } satisfies Prisma.InputJsonValue;
 
   if (existing && (existing.extractionMeta as { contentHash?: string } | null)?.contentHash === digest) {
-    await prisma.externalListing.update({ where: { id: existing.id }, data: { lastSeenAt: now } });
+    await prisma.externalListing.update({ where: { id: existing.id }, data: { lastSeenAt: now, ...(sessionId ? { lastSessionId: sessionId } : {}) } });
     return { status: "unchanged", id: existing.id, issues };
   }
 
@@ -231,41 +242,80 @@ export async function ingestListing(raw: RawListing, env: IngestEnv): Promise<In
     geoPrecision,
   });
 
+  // An administrator's corrections win over what the source says now.
+  const collected = existing ? applyOverrides(data, readOverrides(existing.adminOverrides)) : data;
   const common = {
-    ...data,
+    ...collected,
     ...status,
     freshness,
     rankScore: rank.score,
     rankReasons: rank.reasons as unknown as Prisma.InputJsonValue,
     extractionMeta,
     lastSeenAt: now,
+    ...(sessionId ? { lastSessionId: sessionId } : {}),
   };
 
   let id: string;
   if (existing) {
-    await prisma.externalListing.update({ where: { id: existing.id }, data: common });
+    // A search lead or a submitted URL now read from its (approved) source is completed,
+    // not "changed": only a draft that already had details records a change.
+    const hadDetails = existing.draftStatus !== "DISCOVERED" && existing.draftStatus !== "COLLECTING";
+    const changes = hadDetails ? diffListing(existing, collected) : {};
+    const changed = Object.keys(changes).length > 0;
+    await prisma.externalListing.update({
+      where: { id: existing.id },
+      data: {
+        ...common,
+        origin: existing.origin === "MANUAL" ? "MANUAL" : "COLLECTOR",
+        ...(hadDetails ? (changed ? { draftStatus: statusAfterSourceChange(existing.draftStatus) } : {}) : { draftStatus: "DRAFT_CREATED", draftReason: null }),
+      },
+    });
+    if (changed) {
+      await prisma.listingChange.create({
+        data: {
+          listingId: existing.id,
+          sessionId,
+          jobId: env.jobId ?? null,
+          changes: changes as Prisma.InputJsonValue,
+          wasPublished: existing.draftStatus === "PUBLISHED",
+          detectedAt: now,
+        },
+      });
+    }
     id = existing.id;
   } else {
+    // Always a draft. Publication is an administrator's action (src/lib/collector/publication.ts),
+    // and the database refuses PUBLISHED without an administrator.
     const created = await prisma.externalListing.create({
       data: {
         ...common,
         sourceId: source.id,
         urlHash: hash,
         firstSeenAt: now,
-        reviewStatus: source.autoApprove && valid ? "APPROVED" : "PENDING",
-        reviewedAt: source.autoApprove && valid ? now : null,
-        reviewNote: source.autoApprove && valid ? "Approuvée automatiquement (source de confiance, validation réussie)" : null,
+        origin: "COLLECTOR",
+        draftStatus: "DRAFT_CREATED",
+        firstSessionId: sessionId,
       },
     });
     id = created.id;
   }
 
-  // Images: keep the set in step with the source
+  // Images read from the source: keep that set in step with the source. Pictures an
+  // administrator or a partner uploaded are never touched here.
   const urls = images.map((i) => i.url);
-  await prisma.externalListingImage.deleteMany({ where: { listingId: id, url: { notIn: urls } } });
+  await prisma.externalListingImage.deleteMany({ where: { listingId: id, origin: "SOURCE", url: { notIn: urls } } });
   if (images.length) {
+    const reusable = source.imagePolicy === "HOTLINK" || source.imagePolicy === "STORE";
     await prisma.externalListingImage.createMany({
-      data: images.map((i, order) => ({ listingId: id, url: i.url, attribution: cleanText(i.attribution, 200), order })),
+      data: images.map((i, order) => ({
+        listingId: id,
+        url: i.url,
+        attribution: cleanText(i.attribution, 200),
+        order,
+        origin: "SOURCE" as const,
+        reuseAllowed: reusable,
+        permissionBasis: reusable ? `Politique de la source ${source.name} : ${source.imagePolicy}` : null,
+      })),
       skipDuplicates: true,
     });
   }
