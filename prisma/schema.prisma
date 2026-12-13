@@ -21,10 +21,10 @@ enum HousingType {
 }
 
 enum ListingType {
-  COLOC      // Je cherche un(e) colocataire
-  SUBLEASE   // Sous-location temporaire
-  CESSION    // Cession de chambre définitive
-  STANDARD   // Annonce standard (hôte professionnel)
+  COLOC // Je cherche un(e) colocataire
+  SUBLEASE // Sous-location temporaire
+  CESSION // Cession de chambre définitive
+  STANDARD // Annonce standard (hôte professionnel)
 }
 
 enum VisitRequestStatus {
@@ -43,34 +43,34 @@ enum BookingStatus {
 }
 
 model User {
-  id              String    @id @default(cuid())
-  name            String?
-  email           String?   @unique
-  emailVerified   DateTime?
-  password        String?
-  image           String?
-  role            Role      @default(STUDENT)
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  password      String?
+  image         String?
+  role          Role      @default(STUDENT)
 
   // Profile details
-  phone           String?
-  profession      String?
-  university      String?
-  studyLevel      String?
-  city            String?
-  age             Int?
-  gender          String?
+  phone      String?
+  profession String?
+  university String?
+  studyLevel String?
+  city       String?
+  age        Int?
+  gender     String?
 
   // Safety & Trust
-  isVerified         Boolean   @default(false)
-  phoneVerified      Boolean   @default(false)
-  identityVerified   Boolean   @default(false)
-  responseTimeAvg    Int?      // average response time in minutes
-  safetyAnswers      Json?
-  about              String?   @db.Text
+  isVerified       Boolean @default(false)
+  phoneVerified    Boolean @default(false)
+  identityVerified Boolean @default(false)
+  responseTimeAvg  Int? // average response time in minutes
+  safetyAnswers    Json?
+  about            String? @db.Text
 
   // Email preferences — activity notifications (messages, bookings, visits).
   // Account emails (verification, security notices) are always sent.
-  emailNotifications Boolean   @default(true)
+  emailNotifications Boolean                  @default(true)
   verificationTokens EmailVerificationToken[]
   sentEmails         SentEmail[]
 
@@ -95,11 +95,11 @@ model User {
 }
 
 model Listing {
-  id           String      @id @default(cuid())
-  title        String
-  description  String      @db.Text
-  type         HousingType @default(ROOM)
-  listingType  ListingType @default(STANDARD)
+  id          String      @id @default(cuid())
+  title       String
+  description String      @db.Text
+  type        HousingType @default(ROOM)
+  listingType ListingType @default(STANDARD)
 
   // Location
   city         String
@@ -110,25 +110,32 @@ model Listing {
   lng          Float?
 
   // Details
-  price        Float
-  currency     String  @default("MAD")
-  size         Int?
-  bedrooms     Int?
-  bathrooms    Int?
-  isFurnished  Boolean @default(true)
-  amenities    Json?
+  price         Float
+  currency      String    @default("MAD")
+  size          Int?
+  bedrooms      Int?
+  bathrooms     Int?
+  isFurnished   Boolean   @default(true)
+  amenities     Json?
   availableFrom DateTime?
-  availableTo   DateTime?   // null = indefinite
-  minDuration  Int     @default(1) // months
-  isStudentHost Boolean @default(false)
+  availableTo   DateTime? // null = indefinite
+  minDuration   Int       @default(1) // months
+  isStudentHost Boolean   @default(false)
 
   // Safety & Rules
   safetyFeatures Json?
   houseRules     Json?
 
   // Status
-  isActive   Boolean @default(true)
-  isVerified Boolean @default(false)
+  isActive   Boolean   @default(true)
+  isVerified Boolean   @default(false)
+  verifiedAt DateTime? // set when an admin approves the listing
+
+  // Search ranking, shared with imported listings (src/lib/collector/ranking.ts).
+  // Recomputed by the RERANK job; freshness decays, so these are never final.
+  rankScore         Float     @default(0)
+  completenessScore Int       @default(0)
+  rankedAt          DateTime?
 
   // Relations
   hostId          String
@@ -144,6 +151,10 @@ model Listing {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([isActive, city])
+  @@index([isActive, createdAt])
+  @@index([isActive, rankScore])
 }
 
 model Image {
@@ -155,10 +166,10 @@ model Image {
 }
 
 model Video {
-  id        String  @id @default(cuid())
-  url       String
-  listingId String
-  listing   Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  id              String  @id @default(cuid())
+  url             String
+  listingId       String
+  listing         Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
   durationSeconds Int?
 }
 
@@ -177,9 +188,9 @@ model VisitSlot {
 }
 
 model Review {
-  id        String @id @default(cuid())
-  rating    Int    @default(5)
-  comment   String @db.Text
+  id      String @id @default(cuid())
+  rating  Int    @default(5)
+  comment String @db.Text
 
   reviewerId String
   reviewer   User   @relation("Reviewer", fields: [reviewerId], references: [id])
@@ -217,11 +228,11 @@ model Message {
 }
 
 model Favorite {
-  id        String  @id @default(cuid())
+  id        String   @id @default(cuid())
   userId    String
-  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   listingId String
-  listing   Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
 
   @@unique([userId, listingId])
@@ -234,7 +245,7 @@ model EmailVerificationToken {
   tokenHash String   @unique
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  email     String   // the address this link confirms; must still match the user's email
+  email     String // the address this link confirms; must still match the user's email
   expiresAt DateTime
   createdAt DateTime @default(now())
 
@@ -271,9 +282,9 @@ model ApplicationFile {
   guarantorRelation String?
 
   // Self-description
-  about         String?   @db.Text
-  budget        Int?      // MAD/month max
-  moveInDate    DateTime?
+  about          String?   @db.Text
+  budget         Int? // MAD/month max
+  moveInDate     DateTime?
   durationMonths Int?
 
   isComplete Boolean @default(false)
@@ -323,4 +334,846 @@ model BookingRequest {
   updatedAt DateTime @updatedAt
 
   @@unique([tenantId, listingId])
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+// Nationwide collection engine (src/lib/collector). Everything below is additive:
+// host-published listings stay in Listing; listings imported from other sites live
+// in ExternalListing and always link back to their original advertisement.
+// Documentation: docs/collector/ARCHITECTURE.md
+// ═════════════════════════════════════════════════════════════════════════════
+
+// ─── Geography ───────────────────────────────────────────────────────────────
+
+/// The 12 administrative regions (2015 regionalisation). code = ISO 3166-2:MA.
+model Region {
+  id       String  @id @default(cuid())
+  code     String  @unique
+  slug     String  @unique
+  name     String  @unique
+  nameAr   String?
+  priority Int // product priority, 1 = covered first
+
+  cities           City[]
+  externalListings ExternalListing[]
+  residences       Residence[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// name matches the strings stored in Listing.city (src/lib/moroccoCities.ts).
+model City {
+  id               String   @id @default(cuid())
+  slug             String   @unique
+  name             String   @unique
+  nameAr           String?
+  aliases          String[] // normalised spellings (see src/lib/collector/normalize/text.ts)
+  regionId         String
+  region           Region   @relation(fields: [regionId], references: [id])
+  lat              Float?
+  lng              Float?
+  isUniversityCity Boolean  @default(false)
+
+  neighborhoods    Neighborhood[]
+  universities     University[]
+  externalListings ExternalListing[]
+  residences       Residence[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([regionId])
+}
+
+model Neighborhood {
+  id      String   @id @default(cuid())
+  cityId  String
+  city    City     @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  name    String
+  slug    String
+  aliases String[]
+  lat     Float?
+  lng     Float?
+
+  externalListings ExternalListing[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([cityId, slug])
+}
+
+enum UniversityKind {
+  PUBLIC
+  PRIVATE
+  PUBLIC_PRIVATE_PARTNERSHIP
+  UNKNOWN
+}
+
+model University {
+  id          String         @id @default(cuid())
+  slug        String         @unique
+  name        String
+  nameAr      String?
+  shortName   String?
+  kind        UniversityKind @default(UNKNOWN)
+  cityId      String?
+  city        City?          @relation(fields: [cityId], references: [id], onDelete: SetNull)
+  lat         Float?
+  lng         Float?
+  website     String?
+  wikidataId  String?        @unique
+  osmId       String?        @unique // "way/123", "node/456"
+  sourceId    String?
+  source      HousingSource? @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  attribution String?
+
+  nearestToListings   ExternalListing[] @relation("NearestUniversity")
+  nearestToResidences Residence[]       @relation("ResidenceNearestUniversity")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([cityId])
+  @@index([lat, lng])
+}
+
+// ─── Source registry & compliance ────────────────────────────────────────────
+
+enum SourceCategory {
+  MARKETPLACE
+  CLASSIFIEDS
+  AGENCY
+  AGGREGATOR
+  RESIDENCE_OPERATOR
+  UNIVERSITY
+  PUBLIC_INSTITUTION
+  OPEN_DATA
+  PARTNER_FEED
+  SOCIAL_MEDIA
+  MANUAL
+}
+
+enum AcquisitionMethod {
+  OFFICIAL_API
+  OPEN_DATA_API
+  PARTNER_FEED
+  RSS
+  SITEMAP
+  JSON_LD
+  HTML
+  MANUAL
+}
+
+enum ApiAvailability {
+  OFFICIAL_PUBLIC
+  PARTNER_ONLY
+  NONE
+  UNKNOWN
+}
+
+enum PermissionStatus {
+  GRANTED // written agreement with the source (evidence required)
+  OPEN_LICENSE // data published under an open licence (CC0, ODbL…)
+  NOT_REQUIRED // official site of the business itself, factual data only
+  UNKNOWN
+  DENIED
+}
+
+enum RobotsStatus {
+  ALLOWED
+  PARTIAL
+  DISALLOWED
+  NOT_APPLICABLE // documented API, not crawling
+  UNREACHABLE
+  UNKNOWN
+}
+
+enum TermsStatus {
+  PERMITS
+  SILENT
+  PROHIBITS
+  NOT_REVIEWED
+  NOT_APPLICABLE
+}
+
+enum ComplianceDecision {
+  APPROVED
+  BLOCKED
+  PENDING_REVIEW
+}
+
+/// What may be republished from a source.
+enum ContentPolicy {
+  FULL // full text (open licence or agreement)
+  EXCERPT // short excerpt (≤ 280 characters) + link
+  FACTS_ONLY // factual fields only (price, city, type…) + link
+  LINK_ONLY // not displayed beyond title and link
+}
+
+enum ImagePolicy {
+  STORE // may be copied (agreement or open licence)
+  HOTLINK // may be displayed from the source's own URL
+  NONE // never displayed
+}
+
+/// A site or feed the engine may collect from. Activation is gated by the
+/// compliance decision (src/lib/collector/compliance.ts), and by a database CHECK
+/// constraint: an active source is always APPROVED.
+model HousingSource {
+  id                  String            @id @default(cuid())
+  key                 String            @unique
+  name                String
+  category            SourceCategory
+  websiteUrl          String
+  domain              String
+  country             String            @default("MA")
+  supportedCities     String[] // city slugs; empty = nationwide
+  supportedCategories String[] // HousingType values or "RESIDENCE"
+  acquisitionMethod   AcquisitionMethod
+  adapterKey          String?
+  config              Json?
+
+  apiAvailability    ApiAvailability    @default(UNKNOWN)
+  permissionStatus   PermissionStatus   @default(UNKNOWN)
+  permissionEvidence String?            @db.Text
+  robotsStatus       RobotsStatus       @default(UNKNOWN)
+  robotsCheckedAt    DateTime?
+  robotsNotes        String?            @db.Text
+  termsStatus        TermsStatus        @default(NOT_REVIEWED)
+  termsUrl           String?
+  termsReviewedAt    DateTime?
+  termsNotes         String?            @db.Text
+  contentPolicy      ContentPolicy      @default(LINK_ONLY)
+  imagePolicy        ImagePolicy        @default(NONE)
+  complianceDecision ComplianceDecision @default(PENDING_REVIEW)
+  complianceReason   String?            @db.Text
+  isActive           Boolean            @default(false)
+  autoApprove        Boolean            @default(false)
+  trustLevel         Int                @default(50)
+
+  discoveryIntervalMinutes Int @default(360)
+  verifyIntervalMinutes    Int @default(2880)
+  minRequestIntervalMs     Int @default(5000)
+  maxRequestsPerRun        Int @default(200)
+
+  lastDiscoveryAt    DateTime?
+  lastSuccessAt      DateTime?
+  lastFailureAt      DateTime?
+  lastFailureMessage String?   @db.Text
+  totalRuns          Int       @default(0)
+  failedRuns         Int       @default(0)
+  avgItemsPerRun     Float     @default(0)
+  errorRate          Float     @default(0)
+  notes              String?   @db.Text
+
+  permissions      SourcePermission[]
+  externalListings ExternalListing[]
+  residenceRefs    ResidenceSourceRef[]
+  residences       Residence[]
+  universities     University[]
+  jobs             CollectionJob[]
+  logs             CollectionLog[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isActive, complianceDecision])
+  @@index([domain])
+}
+
+enum PermissionReviewKind {
+  ROBOTS_CHECK
+  TERMS_REVIEW
+  PERMISSION_GRANTED
+  PERMISSION_REVOKED
+  API_CHECK
+  DECISION
+}
+
+/// Audit trail of every compliance check and decision on a source.
+model SourcePermission {
+  id          String               @id @default(cuid())
+  sourceId    String
+  source      HousingSource        @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  kind        PermissionReviewKind
+  status      String
+  evidenceUrl String?
+  notes       String?              @db.Text
+  reviewedBy  String // a user id, or "system"
+  createdAt   DateTime             @default(now())
+
+  @@index([sourceId, createdAt])
+}
+
+// ─── Imported advertisements ─────────────────────────────────────────────────
+
+enum Occupancy {
+  PRIVATE
+  SHARED
+}
+
+enum GeoPrecision {
+  EXACT
+  NEIGHBORHOOD
+  CITY
+}
+
+enum AvailabilityStatus {
+  AVAILABLE
+  PROBABLY_AVAILABLE
+  UNKNOWN
+  UNAVAILABLE
+  REMOVED
+  EXPIRED
+  PENDING_VERIFICATION
+}
+
+enum FreshnessBucket {
+  H24
+  D3
+  D7
+  D15
+  D30
+  OLDER
+  UNKNOWN
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+/// One advertisement on one source. The same flat advertised on three sites is three
+/// rows linked to one Property; each keeps its own URL, price, dates and status.
+model ExternalListing {
+  id              String        @id @default(cuid())
+  sourceId        String
+  source          HousingSource @relation(fields: [sourceId], references: [id], onDelete: Restrict)
+  sourceListingId String?
+  canonicalUrl    String
+  urlHash         String
+  propertyId      String?
+  property        Property?     @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+
+  title            String
+  titleNorm        String?
+  description      String?      @db.Text
+  type             HousingType?
+  occupancy        Occupancy?
+  isColocation     Boolean      @default(false)
+  propertyType     String?
+  studentRelevance Int          @default(0) // 0–100
+
+  country               String        @default("MA")
+  regionId              String?
+  region                Region?       @relation(fields: [regionId], references: [id], onDelete: SetNull)
+  cityId                String?
+  city                  City?         @relation(fields: [cityId], references: [id], onDelete: SetNull)
+  neighborhoodId        String?
+  neighborhood          Neighborhood? @relation(fields: [neighborhoodId], references: [id], onDelete: SetNull)
+  cityName              String?
+  neighborhoodName      String?
+  address               String?
+  lat                   Float?
+  lng                   Float?
+  geoPrecision          GeoPrecision?
+  nearestUniversityId   String?
+  nearestUniversity     University?   @relation("NearestUniversity", fields: [nearestUniversityId], references: [id], onDelete: SetNull)
+  distanceToUniversityM Int?
+
+  price             Float?
+  currency          String   @default("MAD")
+  pricePeriod       String? // MONTH | WEEK | DAY | YEAR | null when unknown
+  priceMonthly      Float?
+  deposit           Float?
+  agencyFee         Float?
+  additionalCharges String?
+  utilitiesIncluded Boolean?
+  minDurationMonths Int?
+
+  bedrooms  Int?
+  bathrooms Int?
+  sizeM2    Float?
+  furnished Boolean?
+  amenities String[] // internet, heating, air_conditioning, kitchen, laundry, balcony, parking, …
+
+  publishedAt          DateTime?
+  publishedAtSource    String? // JSON_LD | META | API | FEED | PAGE_TEXT | RELATIVE_TEXT
+  publishedAtPrecision String? // EXACT | DAY | APPROXIMATE
+  sourceUpdatedAt      DateTime?
+  firstSeenAt          DateTime  @default(now())
+  lastSeenAt           DateTime  @default(now())
+  lastVerifiedAt       DateTime?
+  nextVerificationAt   DateTime?
+  expiresAt            DateTime?
+  availableFrom        DateTime?
+
+  availabilityStatus     AvailabilityStatus @default(PENDING_VERIFICATION)
+  availabilityReason     String?
+  consecutiveGoneChecks  Int                @default(0)
+  goneSince              DateTime?
+  consecutiveErrorChecks Int                @default(0)
+  freshness              FreshnessBucket    @default(UNKNOWN)
+
+  // Contact details are kept only when the source publishes them for business
+  // enquiries (agency, residence). Private individuals' numbers are never stored:
+  // contactHash keeps a SHA-256 for duplicate detection only.
+  isBusinessContact Boolean @default(false)
+  contactName       String?
+  contactPhone      String?
+  contactEmail      String?
+  contactUrl        String?
+  bookingUrl        String?
+  contactHash       String?
+
+  completenessScore Int     @default(0)
+  rankScore         Float   @default(0)
+  rankReasons       Json?
+  imageCount        Int     @default(0)
+  fingerprint       String? // 64-bit simhash of title + description, hex
+
+  reviewStatus ReviewStatus @default(PENDING)
+  reviewedAt   DateTime?
+  reviewedById String?
+  reviewNote   String?
+
+  extractionMeta Json?
+
+  images             ExternalListingImage[]
+  verificationLogs   VerificationLog[]
+  duplicatesAsFirst  DuplicateCandidate[]   @relation("DuplicateA")
+  duplicatesAsSecond DuplicateCandidate[]   @relation("DuplicateB")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([sourceId, urlHash])
+  @@index([reviewStatus, availabilityStatus, cityId])
+  @@index([reviewStatus, regionId])
+  @@index([reviewStatus, type])
+  @@index([priceMonthly])
+  @@index([publishedAt])
+  @@index([rankScore])
+  @@index([lastVerifiedAt])
+  @@index([nextVerificationAt])
+  @@index([propertyId])
+  @@index([cityId, priceMonthly])
+  @@index([lat, lng])
+  @@index([contactHash])
+  @@index([sourceId, lastSeenAt])
+}
+
+enum ImageStatus {
+  UNCHECKED
+  OK
+  BROKEN
+  BLOCKED
+}
+
+model ExternalListingImage {
+  id          String          @id @default(cuid())
+  listingId   String
+  listing     ExternalListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  url         String
+  attribution String?
+  order       Int             @default(0)
+  status      ImageStatus     @default(UNCHECKED)
+  sha256      String?
+  dhash       String? // 64-bit perceptual hash, hex
+  width       Int?
+  height      Int?
+  checkedAt   DateTime?
+
+  @@unique([listingId, url])
+  @@index([sha256])
+  @@index([dhash])
+}
+
+/// A physical accommodation that may be advertised several times.
+model Property {
+  id           String       @id @default(cuid())
+  title        String
+  cityId       String?
+  type         HousingType?
+  bedrooms     Int?
+  lat          Float?
+  lng          Float?
+  listingCount Int          @default(0)
+
+  listings ExternalListing[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([cityId])
+}
+
+enum DuplicateConfidence {
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum DuplicateStatus {
+  PENDING
+  AUTO_LINKED
+  CONFIRMED
+  REJECTED
+}
+
+model DuplicateCandidate {
+  id           String              @id @default(cuid())
+  listingAId   String
+  listingA     ExternalListing     @relation("DuplicateA", fields: [listingAId], references: [id], onDelete: Cascade)
+  listingBId   String
+  listingB     ExternalListing     @relation("DuplicateB", fields: [listingBId], references: [id], onDelete: Cascade)
+  score        Float
+  confidence   DuplicateConfidence
+  signals      Json
+  status       DuplicateStatus     @default(PENDING)
+  reviewedById String?
+  reviewedAt   DateTime?
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+
+  @@unique([listingAId, listingBId])
+  @@index([status, confidence])
+}
+
+// ─── Student residences directory ────────────────────────────────────────────
+
+enum ResidenceKind {
+  PRIVATE_STUDENT_RESIDENCE
+  PUBLIC_UNIVERSITY_RESIDENCE // cité universitaire (ONOUSC / public university)
+  UNIVERSITY_CAMPUS_HOUSING // on-campus housing of a private university or school
+  FOYER
+  INTERNAT
+  COLIVING
+  OTHER
+}
+
+/// Never assume a residence is for students only: say what its public information supports.
+enum StudentClassification {
+  STUDENT_ONLY_CONFIRMED
+  STUDENT_ORIENTED
+  NOT_CONFIRMED
+}
+
+enum GenderPolicy {
+  MIXED
+  FEMALE_ONLY
+  MALE_ONLY
+  SEPARATE_BUILDINGS
+  NOT_SPECIFIED
+}
+
+enum ResidenceVerification {
+  UNVERIFIED
+  AUTO_CHECKED
+  ADMIN_VERIFIED
+  PROVIDER_CONFIRMED
+}
+
+model Residence {
+  id                    String                @id @default(cuid())
+  slug                  String                @unique
+  name                  String
+  nameAr                String?
+  kind                  ResidenceKind         @default(OTHER)
+  studentClassification StudentClassification @default(NOT_CONFIRMED)
+  genderPolicy          GenderPolicy          @default(NOT_SPECIFIED)
+  genderPolicySource    String? // URL where the policy is explicitly published
+  description           String?               @db.Text
+
+  regionId              String?
+  region                Region?       @relation(fields: [regionId], references: [id], onDelete: SetNull)
+  cityId                String?
+  city                  City?         @relation(fields: [cityId], references: [id], onDelete: SetNull)
+  neighborhoodName      String?
+  address               String?
+  lat                   Float?
+  lng                   Float?
+  geoPrecision          GeoPrecision?
+  nearestUniversityId   String?
+  nearestUniversity     University?   @relation("ResidenceNearestUniversity", fields: [nearestUniversityId], references: [id], onDelete: SetNull)
+  distanceToUniversityM Int?
+
+  website              String?
+  email                String? // published for business enquiries only
+  phone                String? // published for business enquiries only
+  bookingUrl           String?
+  applicationProcedure String?  @db.Text
+  facilities           String[] // security_24h, wifi, laundry, restaurant, cafeteria, study_room, accessibility, …
+  furnishing           String?
+  capacityBeds         Int?
+  images               Json? // [{ url, attribution }] — only under the source's image policy
+
+  verificationStatus ResidenceVerification @default(UNVERIFIED)
+  lastVerifiedAt     DateTime?
+  verificationNote   String?
+  reviewStatus       ReviewStatus          @default(PENDING)
+  reviewedAt         DateTime?
+  reviewedById       String?
+  submittedById      String? // provider submission (a signed-in user)
+
+  sourceId    String?
+  source      HousingSource? @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  sourceUrl   String?
+  osmId       String?        @unique
+  wikidataId  String?        @unique
+  attribution String?
+
+  completenessScore Int @default(0)
+
+  roomTypes    ResidenceRoomType[]
+  availability ResidenceAvailability[]
+  sourceRefs   ResidenceSourceRef[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([reviewStatus, cityId])
+  @@index([reviewStatus, regionId])
+  @@index([kind])
+  @@index([lat, lng])
+}
+
+enum RoomKind {
+  SINGLE
+  DOUBLE
+  SHARED
+  STUDIO
+  APARTMENT
+  PREMIUM
+  OTHER
+}
+
+model ResidenceRoomType {
+  id              String    @id @default(cuid())
+  residenceId     String
+  residence       Residence @relation(fields: [residenceId], references: [id], onDelete: Cascade)
+  kind            RoomKind
+  name            String
+  description     String?
+  sizeM2          Float?
+  capacity        Int?
+  furnished       Boolean?
+  privateBathroom Boolean?
+
+  prices       ResidencePrice[]
+  availability ResidenceAvailability[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([residenceId])
+}
+
+model ResidencePrice {
+  id                String            @id @default(cuid())
+  roomTypeId        String
+  roomType          ResidenceRoomType @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
+  monthlyPrice      Float?
+  currency          String            @default("MAD")
+  deposit           Float?
+  utilitiesIncluded Boolean?
+  includedServices  String[]
+  contractMonths    Int?
+  additionalCharges String?
+  academicYear      String? // "2026-2027"
+  sourceUrl         String?
+  observedAt        DateTime          @default(now())
+
+  @@index([roomTypeId, observedAt])
+  @@index([monthlyPrice])
+}
+
+model ResidenceAvailability {
+  id            String             @id @default(cuid())
+  residenceId   String
+  residence     Residence          @relation(fields: [residenceId], references: [id], onDelete: Cascade)
+  roomTypeId    String?
+  roomType      ResidenceRoomType? @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
+  status        AvailabilityStatus
+  academicYear  String?
+  availableFrom DateTime?
+  note          String?
+  sourceUrl     String?
+  verifiedAt    DateTime           @default(now())
+
+  @@index([residenceId, verifiedAt])
+}
+
+/// Every source that mentions a residence (OpenStreetMap, its website, a submission…).
+model ResidenceSourceRef {
+  id          String        @id @default(cuid())
+  residenceId String
+  residence   Residence     @relation(fields: [residenceId], references: [id], onDelete: Cascade)
+  sourceId    String
+  source      HousingSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  externalId  String
+  url         String?
+  data        Json?
+  lastSeenAt  DateTime      @default(now())
+
+  @@unique([sourceId, externalId])
+  @@index([residenceId])
+}
+
+// ─── Jobs, logs and reviews ──────────────────────────────────────────────────
+
+enum CollectionJobType {
+  DISCOVER_LISTINGS
+  DISCOVER_RESIDENCES
+  SYNC_UNIVERSITIES
+  VERIFY_LISTINGS
+  DEDUPE
+  RERANK
+  REVIEW_STALE
+  TEST_SOURCE
+  REFRESH_COMPLIANCE
+  DISCOVER_SOURCES // web search for candidate sources (registered as PENDING_REVIEW, never activated)
+}
+
+enum CollectionJobStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+}
+
+/// A unit of work in the database-backed queue. Workers lease a job with
+/// FOR UPDATE SKIP LOCKED, checkpoint `cursor`, and give it back before their time runs out.
+model CollectionJob {
+  id             String              @id @default(cuid())
+  type           CollectionJobType
+  status         CollectionJobStatus @default(QUEUED)
+  sourceId       String?
+  source         HousingSource?      @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  scope          Json? // { cityIds?, regionId?, listingIds? }
+  priority       Int                 @default(0)
+  attempts       Int                 @default(0)
+  maxAttempts    Int                 @default(5)
+  runAfter       DateTime            @default(now())
+  leaseOwner     String?
+  leaseExpiresAt DateTime?
+  cursor         Json?
+  progressDone   Int                 @default(0)
+  progressTotal  Int?
+  stats          Json?
+  lastError      String?             @db.Text
+  triggeredBy    String
+  startedAt      DateTime?
+  finishedAt     DateTime?
+
+  logs CollectionLog[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, runAfter, priority])
+  @@index([sourceId, type, status])
+  @@index([createdAt])
+}
+
+enum LogLevel {
+  DEBUG
+  INFO
+  WARN
+  ERROR
+}
+
+/// Structured engine log. Never holds personal data (see src/lib/collector/log.ts).
+model CollectionLog {
+  id        String         @id @default(cuid())
+  jobId     String?
+  job       CollectionJob? @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  sourceId  String?
+  source    HousingSource? @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  level     LogLevel
+  message   String
+  url       String?
+  data      Json?
+  createdAt DateTime       @default(now())
+
+  @@index([jobId, createdAt])
+  @@index([sourceId, createdAt])
+  @@index([level, createdAt])
+}
+
+enum VerificationOutcome {
+  OK
+  GONE
+  RENTED
+  EXPIRED
+  ERROR
+  ROBOTS_BLOCKED
+  SKIPPED
+}
+
+model VerificationLog {
+  id             String              @id @default(cuid())
+  listingId      String
+  listing        ExternalListing     @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  outcome        VerificationOutcome
+  httpStatus     Int?
+  previousStatus AvailabilityStatus
+  newStatus      AvailabilityStatus
+  reason         String
+  jobId          String?
+  checkedAt      DateTime            @default(now())
+
+  @@index([listingId, checkedAt])
+}
+
+/// Every admin decision on collected data.
+model AdminReview {
+  id         String   @id @default(cuid())
+  entityType String // EXTERNAL_LISTING | RESIDENCE | SOURCE | DUPLICATE
+  entityId   String
+  action     String // APPROVE | REJECT | EDIT | MARK_UNAVAILABLE | MERGE | SEPARATE | ACTIVATE | DEACTIVATE | VERIFY
+  reviewerId String
+  note       String?
+  changes    Json?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
+
+/// Key–value engine settings (pause flag, schedule overrides).
+model CollectorSetting {
+  key         String   @id
+  value       Json
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+}
+
+/// Conditional-request cache (ETag / Last-Modified) per URL.
+model FetchCache {
+  urlHash      String   @id
+  url          String
+  etag         String?
+  lastModified String?
+  status       Int
+  contentHash  String?
+  fetchedAt    DateTime @default(now())
+}
+
+model RobotsCache {
+  origin    String   @id // scheme://host[:port]
+  status    Int
+  body      String?  @db.Text
+  fetchedAt DateTime @default(now())
+  expiresAt DateTime
+}
+
+/// Cross-instance politeness: the next moment a request to this host may start.
+model HostThrottle {
+  host          String   @id
+  nextAllowedAt DateTime
 }

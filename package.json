@@ -13,7 +13,9 @@
     "postinstall": "prisma generate",
     "seed:admin": "npx tsx --env-file=.env scripts/seed-admin.ts",
     "seed:admin:reset": "npx tsx --env-file=.env scripts/seed-admin.ts --reset-password",
-    "reset:users": "npx tsx --env-file=.env scripts/reset-users.ts"
+    "reset:users": "npx tsx --env-file=.env scripts/reset-users.ts",
+    "collector": "npx tsx --env-file-if-exists=.env scripts/collector.ts",
+    "test": "npx tsx --test \"tests/**/*.test.ts\""
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

@@ -11,6 +11,18 @@ const COLUMNS = [
       { href: "/guarantees", label: "Nos garanties" },
       { href: "/help", label: "Centre d'aide" },
       { href: "/search", label: "Tous les logements" },
+      { href: "/collecte", label: "Notre collecteur" },
+    ],
+  },
+  {
+    title: "Explorer",
+    links: [
+      { href: "/rooms", label: "Chambres" },
+      { href: "/studios", label: "Studios" },
+      { href: "/colocation", label: "Colocations" },
+      { href: "/residences", label: "Résidences étudiantes" },
+      { href: "/cities", label: "Villes universitaires" },
+      { href: "/universities", label: "Universités et écoles" },
     ],
   },
   {
@@ -45,7 +57,7 @@ export default function Footer() {
   return (
     <footer className="bg-sand" aria-label="Pied de page">
       <div className="container-page py-16">
-        <div className="grid grid-cols-2 gap-x-8 gap-y-10 md:grid-cols-3 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-x-8 gap-y-10 md:grid-cols-3 lg:grid-cols-6">
           {COLUMNS.map((col) => (
             <div key={col.title}>
               <h2 className="mb-4 text-xs font-medium uppercase tracking-[0.08em] text-ink">{col.title}</h2>

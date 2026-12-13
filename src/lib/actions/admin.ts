@@ -1,17 +1,14 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { requireUser } from "@/lib/auth-guard";
+import { requireAdmin as requireAdminGuard } from "@/lib/auth-guard";
 import type { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { notifyListingModerated } from "@/lib/notifications";
 
 async function requireAdmin() {
-  const guard = await requireUser();
-  if (!guard.ok) return null;
-  const user = await prisma.user.findUnique({ where: { id: guard.userId }, select: { role: true } });
-  if (user?.role !== "ADMIN") return null;
-  return guard.userId;
+  const guard = await requireAdminGuard();
+  return guard.ok ? guard.userId : null;
 }
 
 export async function getAdminStats() {
@@ -62,7 +59,7 @@ export async function approveListing(listingId: string) {
   if (!adminId) return { error: "Accès réservé." };
   const listing = await prisma.listing.update({
     where: { id: listingId },
-    data: { isVerified: true, isActive: true },
+    data: { isVerified: true, isActive: true, verifiedAt: new Date() },
     select: { id: true, title: true, hostId: true },
   });
   notifyListingModerated({ listing, approved: true });

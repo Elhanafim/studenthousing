@@ -16,10 +16,20 @@ import Link from "next/link";
 import {
   Building, CheckCircle, XCircle, MapPin, User,
   ShieldCheck, Users, MessageSquare, LayoutDashboard, Trash2,
-  AlertCircle, Clock,
+  AlertCircle, Clock, Radar, Database, Layers, Copy, Building2, ListChecks,
 } from "lucide-react";
+import CollecteOverview from "@/components/admin/collector/CollecteOverview";
+import SourcesTab from "@/components/admin/collector/SourcesTab";
+import SourceDetail from "@/components/admin/collector/SourceDetail";
+import ExternalListingsTab from "@/components/admin/collector/ExternalListingsTab";
+import ExternalListingDetail from "@/components/admin/collector/ExternalListingDetail";
+import DuplicatesTab from "@/components/admin/collector/DuplicatesTab";
+import { ResidencesTab, ResidenceDetail } from "@/components/admin/collector/ResidencesTab";
+import JobsTab from "@/components/admin/collector/JobsTab";
 
 export const dynamic = "force-dynamic";
+// Collection runs started from this page continue after the response (see src/lib/actions/collector.ts).
+export const maxDuration = 300;
 export const metadata = { title: "Administration | Bayt-Talib" };
 
 type StatusFilter = "all" | "pending" | "active" | "rejected";
@@ -27,7 +37,10 @@ type StatusFilter = "all" | "pending" | "active" | "rejected";
 export default async function AdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; status?: string }>;
+  searchParams: Promise<{
+    tab?: string; status?: string; id?: string; page?: string; level?: string;
+    availability?: string; sourceId?: string; cityId?: string; q?: string;
+  }>;
 }) {
   const session = await auth();
   const userId = (session?.user as { id?: string } | undefined)?.id;
@@ -43,11 +56,15 @@ export default async function AdminPage({
   const activeTab = params.tab ?? "overview";
   const statusFilter = (params.status ?? "all") as StatusFilter;
 
-  const [statsResult, listingsResult, usersResult] = await Promise.all([
-    getAdminStats(),
-    getAllListings(statusFilter === "all" ? undefined : statusFilter),
-    getAllUsers(),
-  ]);
+  // The platform tabs read their data here; each collection tab reads its own.
+  const platformTab = activeTab === "overview" || activeTab === "listings" || activeTab === "users";
+  const [statsResult, listingsResult, usersResult] = platformTab
+    ? await Promise.all([
+        getAdminStats(),
+        getAllListings(statusFilter === "all" ? undefined : statusFilter),
+        getAllUsers(),
+      ])
+    : [{}, {}, {}];
 
   const stats = "totalUsers" in statsResult ? statsResult : null;
   const listings = "listings" in listingsResult ? (listingsResult.listings ?? []) : [];
@@ -71,6 +88,15 @@ export default async function AdminPage({
     { id: "users",     label: "Utilisateurs",       icon: Users },
   ];
 
+  const COLLECTION_TABS = [
+    { id: "collecte",   label: "Pilotage",           icon: Radar },
+    { id: "sources",    label: "Sources",            icon: Database },
+    { id: "imported",   label: "Annonces importées", icon: Layers },
+    { id: "duplicates", label: "Doublons",           icon: Copy },
+    { id: "residences", label: "Résidences",         icon: Building2 },
+    { id: "jobs",       label: "Tâches",             icon: ListChecks },
+  ];
+
   const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
     { value: "all",      label: "Toutes" },
     { value: "pending",  label: "En attente" },
@@ -86,20 +112,24 @@ export default async function AdminPage({
           <span className="font-display text-lg font-bold text-ink">Bayt-Talib</span>
           <p className="text-xs text-danger font-semibold mt-0.5">Administration</p>
         </div>
-        <nav className="space-y-1 flex-1">
-          {TABS.map(({ id, label, icon: Icon }) => (
-            <Link
-              key={id}
-              href={`/admin?tab=${id}`}
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
-                activeTab === id
-                  ? "bg-brand-50 text-brand-700"
-                  : "text-ink-soft hover:bg-cloud hover:text-ink"
-              }`}
-            >
-              <Icon className="w-4 h-4 shrink-0" />
-              {label}
-            </Link>
+        <nav className="space-y-1 flex-1 overflow-y-auto">
+          {[...TABS, ...COLLECTION_TABS].map(({ id, label, icon: Icon }) => (
+            <div key={id}>
+              {id === COLLECTION_TABS[0].id && (
+                <p className="px-3 pt-4 pb-1 text-xs font-semibold text-ink-soft uppercase tracking-wider">Collecte</p>
+              )}
+              <Link
+                href={`/admin?tab=${id}`}
+                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+                  activeTab === id
+                    ? "bg-brand-50 text-brand-700"
+                    : "text-ink-soft hover:bg-cloud hover:text-ink"
+                }`}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                {label}
+              </Link>
+            </div>
           ))}
         </nav>
         <Link href="/" className="flex items-center gap-2 px-3 py-2 text-xs text-ink-soft hover:text-ink-soft mt-4">
@@ -111,7 +141,7 @@ export default async function AdminPage({
       <div className="flex-1 min-w-0">
         {/* Mobile tabs */}
         <div className="lg:hidden flex gap-1 border-b border-line-soft bg-white px-4 py-2 overflow-x-auto">
-          {TABS.map(({ id, label }) => (
+          {[...TABS, ...COLLECTION_TABS].map(({ id, label }) => (
             <Link
               key={id}
               href={`/admin?tab=${id}`}
@@ -354,6 +384,14 @@ export default async function AdminPage({
               )}
             </div>
           )}
+
+          {/* ── COLLECTION ENGINE ── */}
+          {activeTab === "collecte" && <CollecteOverview />}
+          {activeTab === "sources" && (params.id ? <SourceDetail id={params.id} /> : <SourcesTab status={params.status ?? "all"} />)}
+          {activeTab === "imported" && (params.id ? <ExternalListingDetail id={params.id} /> : <ExternalListingsTab filters={params} />)}
+          {activeTab === "duplicates" && <DuplicatesTab status={params.status} page={params.page} />}
+          {activeTab === "residences" && (params.id ? <ResidenceDetail id={params.id} /> : <ResidencesTab status={params.status} page={params.page} />)}
+          {activeTab === "jobs" && <JobsTab status={params.status} level={params.level} page={params.page} />}
 
         </div>
       </div>
