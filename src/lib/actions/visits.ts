@@ -119,9 +119,10 @@ export async function sendVisitRequest(data: {
   // The request goes to the listing's host, never to a user id sent by the client.
   const listing = await prisma.listing.findUnique({
     where: { id: data.listingId },
-    select: { title: true, hostId: true },
+    select: { title: true, hostId: true, isActive: true },
   });
   if (!listing) return { error: "Annonce introuvable." };
+  if (!listing.isActive) return { error: "Cette annonce n'est plus disponible." };
   const hostId = listing.hostId;
   if (tenantId === hostId) return { error: "Vous ne pouvez pas vous envoyer une demande." };
 
