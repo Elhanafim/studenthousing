@@ -27,8 +27,6 @@ export function escapeHtml(value: string): string {
 const esc = (v: string) => escapeHtml(v).replace(/\n/g, "<br>");
 
 type LayoutOptions = {
-  /** Hidden inbox preview text. */
-  preheader: string;
   greetingName?: string | null;
   title: string;
   paragraphs: string[];
@@ -70,7 +68,6 @@ function render(subject: string, o: LayoutOptions): EmailContent {
 <html lang="fr">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(subject)}</title></head>
 <body style="margin:0;padding:0;background:${COLORS.surface};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
-  <span style="display:none;max-height:0;overflow:hidden;opacity:0;">${esc(o.preheader)}</span>
   <div style="max-width:560px;margin:32px auto;padding:0 12px;">
     <div style="background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid ${COLORS.border};">
       <div style="padding:28px 28px 0;">
@@ -124,7 +121,6 @@ function render(subject: string, o: LayoutOptions): EmailContent {
 
 export function verificationEmail(p: { name?: string | null; url: string }): EmailContent {
   return render(`Confirmez votre adresse email — ${BRAND}`, {
-    preheader: "Un clic pour activer toutes les fonctionnalités de votre compte.",
     greetingName: p.name,
     title: "Confirmez votre adresse email",
     paragraphs: [
@@ -140,7 +136,6 @@ export function verificationReminderEmail(p: { name?: string | null; url: string
   return render(
     p.final ? `Dernier rappel : confirmez votre email — ${BRAND}` : `Confirmez votre email pour activer votre compte — ${BRAND}`,
     {
-      preheader: "Votre adresse email n'est pas encore confirmée.",
       greetingName: p.name,
       title: p.final ? "Dernier rappel : confirmez votre adresse email" : "Votre compte attend votre confirmation",
       paragraphs: [
@@ -158,7 +153,6 @@ export function verificationReminderEmail(p: { name?: string | null; url: string
 /** Sent once, when the user confirms their email address for the first time. */
 export function welcomeEmail(p: { name?: string | null; isHost: boolean; url: string }): EmailContent {
   return render(`Bienvenue sur ${BRAND} !`, {
-    preheader: "Votre adresse email est confirmée : votre compte est prêt.",
     greetingName: p.name,
     title: "Votre compte est prêt 🎉",
     paragraphs: p.isHost
@@ -178,7 +172,6 @@ export function welcomeEmail(p: { name?: string | null; isHost: boolean; url: st
 
 export function emailChangedNotice(p: { name?: string | null; newEmail: string; url: string }): EmailContent {
   return render(`Votre adresse email a été modifiée — ${BRAND}`, {
-    preheader: "L'adresse email de votre compte vient d'être modifiée.",
     greetingName: p.name,
     title: "Votre adresse email a été modifiée",
     paragraphs: [
@@ -200,7 +193,6 @@ export function onboardingNudgeEmail(p: {
 }): EmailContent {
   return p.isHost
     ? render(`Publiez votre premier logement — ${BRAND}`, {
-        preheader: "Des étudiants cherchent un logement près de chez vous.",
         greetingName: p.name,
         title: "Votre premier logement vous attend",
         paragraphs: [
@@ -210,7 +202,6 @@ export function onboardingNudgeEmail(p: {
         manageUrl: p.manageUrl,
       })
     : render(`Complétez votre dossier locataire — ${BRAND}`, {
-        preheader: "Les hôtes répondent en priorité aux dossiers complets.",
         greetingName: p.name,
         title: "Un dossier complet, des réponses plus rapides",
         paragraphs: [
@@ -231,7 +222,6 @@ export function newMessageEmail(p: {
 }): EmailContent {
   const preview = p.preview.length > 300 ? `${p.preview.slice(0, 300)}…` : p.preview;
   return render(`Nouveau message de ${p.senderName}`, {
-    preheader: preview.slice(0, 90),
     greetingName: p.recipientName,
     title: `${p.senderName} vous a envoyé un message`,
     paragraphs: [
@@ -259,7 +249,6 @@ export function bookingRequestEmail(p: {
   if (p.moveInDate) details.push(["Emménagement souhaité", p.moveInDate]);
   if (p.durationMonths) details.push(["Durée", `${p.durationMonths} mois`]);
   return render(`Nouvelle demande pour « ${p.listingTitle} »`, {
-    preheader: `${p.tenantName} est intéressé(e) par votre logement.`,
     greetingName: p.hostName,
     title: "Vous avez reçu une nouvelle demande",
     paragraphs: [`${p.tenantName} souhaite louer votre logement. Répondez rapidement pour ne pas manquer ce candidat.`],
@@ -301,7 +290,6 @@ export function bookingStatusEmail(p: {
   const copy = BOOKING_STATUS_COPY[p.status];
   if (!copy) return null;
   return render(`${copy.subject} — « ${p.listingTitle} »`, {
-    preheader: copy.title,
     greetingName: p.recipientName,
     title: copy.title,
     paragraphs: [copy.body],
@@ -321,7 +309,6 @@ export function visitRequestEmail(p: {
   manageUrl: string;
 }): EmailContent {
   return render(`Demande de visite pour « ${p.listingTitle} »`, {
-    preheader: `${p.tenantName} propose une visite le ${p.when}.`,
     greetingName: p.hostName,
     title: "Nouvelle demande de visite",
     paragraphs: [`${p.tenantName} aimerait visiter votre logement. Acceptez ou refusez la date proposée depuis votre messagerie.`],
@@ -345,7 +332,6 @@ export function visitResponseEmail(p: {
   return render(
     p.accepted ? `Visite confirmée — « ${p.listingTitle} »` : `Visite refusée — « ${p.listingTitle} »`,
     {
-      preheader: p.accepted ? `Rendez-vous le ${p.when}.` : "L'hôte n'est pas disponible à cette date.",
       greetingName: p.tenantName,
       title: p.accepted ? "Votre visite est confirmée" : "Votre demande de visite a été refusée",
       paragraphs: [
@@ -372,7 +358,6 @@ export function visitSlotBookedEmail(p: {
   manageUrl: string;
 }): EmailContent {
   return render(`Créneau de visite réservé — « ${p.listingTitle} »`, {
-    preheader: `${p.tenantName} a réservé une visite le ${p.when}.`,
     greetingName: p.hostName,
     title: "Un créneau de visite a été réservé",
     paragraphs: [`${p.tenantName} a réservé l'un de vos créneaux de visite.`],
@@ -395,7 +380,6 @@ export function listingModeratedEmail(p: {
   return render(
     p.approved ? `Annonce validée — « ${p.listingTitle} »` : `Annonce non validée — « ${p.listingTitle} »`,
     {
-      preheader: p.approved ? "Votre annonce est maintenant visible." : "Votre annonce n'a pas été validée.",
       greetingName: p.hostName,
       title: p.approved ? "Votre annonce est en ligne" : "Votre annonce n'a pas été validée",
       paragraphs: [

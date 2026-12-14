@@ -33,8 +33,8 @@ const STATUS_CONFIG: Record<string, { label: string; cls: string }> = {
 // Second line of the email-confirmation banner, by ?verify=… outcome
 // (set by /api/auth/verify-email and the resend action).
 const VERIFY_BANNER_TEXT: Record<string, string> = {
-  sent: "Un nouveau lien vient de vous être envoyé. Il est valable 24 heures.",
-  cooldown: "Un lien vient d'être envoyé. Patientez une minute avant d'en demander un autre.",
+  sent: "Un nouveau lien vient de vous être envoyé. Il est valable 24 heures. Pensez à vérifier vos spams.",
+  cooldown: "Un lien vient d'être envoyé. Patientez une minute avant d'en demander un autre. Pensez à vérifier vos spams.",
   failed: "L'envoi a échoué. Réessayez dans quelques instants.",
   expired: "Ce lien de confirmation a expiré : demandez-en un nouveau.",
   invalid: "Ce lien de confirmation n'est plus valide : demandez-en un nouveau.",
@@ -156,7 +156,7 @@ export default async function DashboardPage({
                     <p className="text-sm text-warning mt-0.5">
                       {Object.prototype.hasOwnProperty.call(VERIFY_BANNER_TEXT, verifyStatus)
                         ? VERIFY_BANNER_TEXT[verifyStatus]
-                        : <>Cliquez sur le lien envoyé à <strong className="break-all">{dbUser.email}</strong> pour contacter des hôtes, envoyer des demandes et publier des annonces.</>}
+                        : <>Cliquez sur le lien envoyé à <strong className="break-all">{dbUser.email}</strong> pour contacter des hôtes, envoyer des demandes et publier des annonces. Pas reçu ? Pensez à vérifier vos spams.</>}
                     </p>
                   </div>
                 </div>
